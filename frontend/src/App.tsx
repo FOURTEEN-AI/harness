@@ -5,6 +5,15 @@ type Note = components['schemas']['NoteResponse'];
 
 const MAX_LENGTH = 280;
 
+// Spring hands the CSRF token out in this cookie; every write sends it back in this header.
+function csrfHeader(): Record<string, string> {
+  const token = document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
+    ?.slice('XSRF-TOKEN='.length);
+  return token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {};
+}
+
 export function App() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [text, setText] = useState('');
@@ -25,7 +34,7 @@ export function App() {
     setError(null);
     const response = await fetch('/api/notes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...csrfHeader() },
       body: JSON.stringify({ text }),
     });
     if (!response.ok) {
@@ -39,7 +48,7 @@ export function App() {
 
   async function remove(id: number) {
     setError(null);
-    const response = await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+    const response = await fetch(`/api/notes/${id}`, { method: 'DELETE', headers: csrfHeader() });
     if (!response.ok && response.status !== 404) {
       setError('Notiz konnte nicht gelöscht werden.');
       return;

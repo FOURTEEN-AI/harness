@@ -1,8 +1,10 @@
 package de.fourteen.notes;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,12 +36,14 @@ class NotesApiTest {
     void saved_note_appears_first_in_the_list() throws Exception {
         mvc.perform(
                         post("/api/notes")
+                                .with(csrf())
                                 .header(HttpHeaders.AUTHORIZATION, LOGIN)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"text\":\"first\"}"))
                 .andExpect(status().isCreated());
         mvc.perform(
                         post("/api/notes")
+                                .with(csrf())
                                 .header(HttpHeaders.AUTHORIZATION, LOGIN)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"text\":\"second\"}"))
@@ -58,6 +62,7 @@ class NotesApiTest {
         String body =
                 mvc.perform(
                                 post("/api/notes")
+                                        .with(csrf())
                                         .header(HttpHeaders.AUTHORIZATION, LOGIN)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content("{\"text\":\"to delete\"}"))
@@ -66,11 +71,17 @@ class NotesApiTest {
                         .getContentAsString();
         long id = new tools.jackson.databind.json.JsonMapper().readTree(body).get("id").asLong();
 
-        mvc.perform(delete("/api/notes/" + id).header(HttpHeaders.AUTHORIZATION, LOGIN))
+        mvc.perform(
+                        delete("/api/notes/" + id)
+                                .with(csrf())
+                                .header(HttpHeaders.AUTHORIZATION, LOGIN))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/notes").header(HttpHeaders.AUTHORIZATION, LOGIN))
                 .andExpect(jsonPath("$[?(@.id == " + id + ")]").isEmpty());
-        mvc.perform(delete("/api/notes/" + id).header(HttpHeaders.AUTHORIZATION, LOGIN))
+        mvc.perform(
+                        delete("/api/notes/" + id)
+                                .with(csrf())
+                                .header(HttpHeaders.AUTHORIZATION, LOGIN))
                 .andExpect(status().isNotFound());
     }
 
@@ -78,6 +89,7 @@ class NotesApiTest {
     void blank_note_is_rejected() throws Exception {
         mvc.perform(
                         post("/api/notes")
+                                .with(csrf())
                                 .header(HttpHeaders.AUTHORIZATION, LOGIN)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"text\":\"  \"}"))
@@ -88,10 +100,30 @@ class NotesApiTest {
     void form_post_is_rejected() throws Exception {
         mvc.perform(
                         post("/api/notes")
+                                .with(csrf())
                                 .header(HttpHeaders.AUTHORIZATION, LOGIN)
                                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                                 .content("text=evil"))
                 .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void write_without_csrf_token_is_refused() throws Exception {
+        mvc.perform(
+                        post("/api/notes")
+                                .header(HttpHeaders.AUTHORIZATION, LOGIN)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"text\":\"cross-site\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/notes/1").header(HttpHeaders.AUTHORIZATION, LOGIN))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void page_hands_out_the_csrf_token_in_a_cookie() throws Exception {
+        mvc.perform(get("/api/notes").header(HttpHeaders.AUTHORIZATION, LOGIN))
+                .andExpect(cookie().exists("XSRF-TOKEN"))
+                .andExpect(cookie().httpOnly("XSRF-TOKEN", false));
     }
 
     @Test

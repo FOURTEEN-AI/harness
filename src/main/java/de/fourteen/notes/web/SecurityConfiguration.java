@@ -10,10 +10,10 @@ import org.springframework.security.web.SecurityFilterChain;
  * One user with HTTP Basic, set through SPRING_SECURITY_USER_NAME and
  * SPRING_SECURITY_USER_PASSWORD. Only the health check is public, for Fly.
  *
- * <p>CSRF tokens are off. Every write is a POST that must declare {@code consumes = JSON}, even
- * without a body, or a DELETE. A cross-site form cannot send that content type, and a cross-site
- * fetch with it needs a CORS preflight that this app never allows. A new write without it would be
- * open to CSRF, because the browser sends the cached Basic login along.
+ * <p>CSRF protection is on, in the form for a single-page app: the token is in the cookie {@code
+ * XSRF-TOKEN}, which the page reads, and every write sends it back in the header {@code
+ * X-XSRF-TOKEN}. Without it a write is refused with 403, whatever else it carries. The browser
+ * sends the cached Basic login along with a cross-site request, so this check is what stops it.
  */
 @Configuration
 class SecurityConfiguration {
@@ -26,7 +26,7 @@ class SecurityConfiguration {
                                 .anyRequest()
                                 .authenticated())
                 .httpBasic(Customizer.withDefaults())
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf.spa())
                 .build();
     }
 }
