@@ -64,8 +64,11 @@
   section.grp.collapsed > h2::before{transform:rotate(-90deg)}
   section.grp.collapsed > h2{border-bottom:0}
   section.grp.collapsed > ul{display:none}
-  section.grp > h2 .sum{display:none;font-weight:600;font-size:12px;color:var(--cov)}
-  section.grp.collapsed > h2 .sum{display:inline}
+  section.grp > h2 .sum{display:none;gap:10px;font-weight:600;font-size:12px}
+  .sc{display:inline-flex;align-items:center;gap:4px}
+  .sc i{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .sc.G{color:var(--green)} .sc.A{color:var(--amber)} .sc.R{color:var(--red)} .sc.N{color:var(--muted)}
+  section.grp.collapsed > h2 .sum{display:inline-flex}
   ul{list-style:none;margin:0;padding:6px 0}
   li{display:flex;align-items:center;gap:10px;padding:5px 14px;font-size:13.5px}
   li.hl{background:#fff7e6}
@@ -286,9 +289,15 @@ const groups=[...document.querySelectorAll('#inv .grp')].map(g=>({
 }));
 // Collapsible sections: the header shows how many checks are ticked while the list is folded.
 document.querySelectorAll('#inv .grp').forEach(g=>{
-  const h=g.querySelector('h2'), lis=[...g.querySelectorAll('li:not([data-na])')];
-  const done=lis.filter(li=>li.querySelector('input').checked).length;
-  h.querySelector('.sum').textContent=done+' / '+lis.length+' checked';
+  const h=g.querySelector('h2'), all=[...g.querySelectorAll('li')];
+  const parts=['G','A','R'].map(c=>{
+    const l=all.filter(li=>li.dataset.class===c&&!li.hasAttribute('data-na'));
+    if(!l.length) return '';
+    return '<span class="sc '+c+'"><i></i>'+l.filter(li=>li.querySelector('input').checked).length+'/'+l.length+'</span>';
+  });
+  const na=all.filter(li=>li.hasAttribute('data-na')).length;
+  if(na) parts.push('<span class="sc N">n/a '+na+'</span>');
+  h.querySelector('.sum').innerHTML=parts.join('');
   const toggle=()=>h.setAttribute('aria-expanded',!g.classList.toggle('collapsed'));
   h.addEventListener('click',toggle);
   h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
