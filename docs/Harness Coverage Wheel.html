@@ -58,6 +58,14 @@
   section.grp > h2{font-size:14px;margin:0;padding:10px 14px;background:#f0f4f9;border-bottom:1px solid var(--line);
     display:flex;justify-content:space-between;align-items:center}
   section.grp > h2 .cnt{font-weight:500;color:var(--muted);font-size:12px}
+  section.grp > h2{cursor:pointer;user-select:none;gap:10px}
+  section.grp > h2 .ttl{flex:1 1 auto}
+  section.grp > h2::before{content:"\25BE";color:var(--muted);transition:transform .15s}
+  section.grp.collapsed > h2::before{transform:rotate(-90deg)}
+  section.grp.collapsed > h2{border-bottom:0}
+  section.grp.collapsed > ul{display:none}
+  section.grp > h2 .sum{display:none;font-weight:600;font-size:12px;color:var(--cov)}
+  section.grp.collapsed > h2 .sum{display:inline}
   ul{list-style:none;margin:0;padding:6px 0}
   li{display:flex;align-items:center;gap:10px;padding:5px 14px;font-size:13.5px}
   li.hl{background:#fff7e6}
@@ -119,7 +127,7 @@
     <!-- The inventory is the data: the checked boxes are the current state, the script draws the wheel from it. -->
     <div id="inv">
       <section class="grp" data-section="Build &amp; Language" data-short="Build">
-        <h2>Build &amp; Language <span class="cnt">5 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Build &amp; Language</span> <span class="sum"></span><span class="cnt">5 layers</span></h2>
         <ul>
           <li data-class="G" data-id="compiler" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Compiler"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Compiler</span><span class="prop">syntactic correctness</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> javac on Java 25 with <code>-Werror</code> and Error Prone (<code>compileJava</code> in <code>build.gradle</code>); <code>tsc --noEmit</code> runs before every frontend build. The pre-commit hook compiles staged Java and TypeScript.</p><p><b>What it checks:</b> Catches syntax errors, type mismatches, and other language-rule violations that prevent the code from building.</p></div></li>
           <li data-class="G" data-id="type-checker" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Type checker (mypy, tsc strict)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Type checker (mypy, tsc strict)</span><span class="prop">type soundness</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> NullAway fails the build for every <code>@NullMarked</code> package of <code>src/main</code>, as does a <code>switch</code> over an enum that misses a case. The frontend uses <code>tsc</code> with <code>strict</code>, <code>noUncheckedIndexedAccess</code> and <code>exactOptionalPropertyTypes</code>.</p><p><b>What it checks:</b> Catches type errors and interface mismatches that a permissive compiler would let through.</p></div></li>
@@ -130,7 +138,7 @@
       </section>
 
       <section class="grp" data-section="Testing" data-short="Testing">
-        <h2>Testing <span class="cnt">13 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Testing</span> <span class="sum"></span><span class="cnt">13 layers</span></h2>
         <ul>
           <li data-class="G" data-id="test-integrity" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Test integrity"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Test integrity</span><span class="prop">unchanged approved tests</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> <code>TypeSensorTest</code> compiles snippets that must not compile and so proves the NullAway and enum checks still fail. The <code>smells</code> job reads its configuration from <code>main</code>, so a branch cannot loosen it. The helper scripts have tests of their own (<code>image-scan.test.sh</code>, <code>links.test.sh</code>, <code>infra/test/run.sh</code>).</p><p><b>What it checks:</b> Catches changes that make a check pass without fixing the code: weakened, deleted or skipped tests, and loosened check configuration.</p></div></li>
           <li data-class="R" data-id="unit-tests" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Unit tests"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip R" aria-hidden="true">I</span><button class="name" type="button"><span class="nm">Unit tests</span><span class="prop">unit-level behaviour</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> JUnit 5 in <code>src/test</code>: <code>NoteTextTest</code>, <code>DomainTypesTest</code>, <code>SecretMaskingConverterTest</code>, <code>DatabaseUrlEnvironmentPostProcessorTest</code>. They run in <code>./gradlew build</code>.</p><p><b>What it checks:</b> Catches incorrect behavior in individual functions or units against expected results.</p></div></li>
@@ -149,7 +157,7 @@
       </section>
 
       <section class="grp" data-section="Security" data-short="Security">
-        <h2>Security <span class="cnt">12 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Security</span> <span class="sum"></span><span class="cnt">12 layers</span></h2>
         <ul>
           <li data-class="G" data-id="secret-scanning" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Secret scanning (gitleaks)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Secret scanning (gitleaks)</span><span class="prop">leaked credentials</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> gitleaks with <code>.gitleaks.toml</code> in the pre-commit hook and in the <code>secret-scan</code> CI job (all commits, plus the text of the pull request). GitHub secret scanning with push protection is the third layer. The app masks secret environment values in its logs (<code>SecretMaskingConverter</code>).</p><p><b>What it checks:</b> Catches committed credentials, API keys, and tokens leaking into the repository.</p></div></li>
           <li data-class="G" data-id="sca" data-closed="Yes"><input type="checkbox" checked disabled aria-label="SCA (Dependabot, Snyk, Trivy)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">SCA (Dependabot, Snyk, Trivy)</span><span class="prop">dependency vulnerabilities</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> Dependabot checks Gradle, pnpm, the base image and GitHub Actions daily (<code>.github/dependabot.yml</code>); <code>dependency-updates.yml</code> merges a pull request when the required checks are green. Trivy scans the image packages in CI.</p><p><b>What it checks:</b> Catches known vulnerabilities in third-party dependencies.</p></div></li>
@@ -167,7 +175,7 @@
       </section>
 
       <section class="grp" data-section="Architecture" data-short="Architecture">
-        <h2>Architecture &amp; Design <span class="cnt">11 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Architecture &amp; Design</span> <span class="sum"></span><span class="cnt">11 layers</span></h2>
         <ul>
           <li data-class="G" data-id="complexity-metrics" data-closed="Yes"><input type="checkbox" disabled aria-label="Complexity metrics (cyclomatic)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Complexity metrics (cyclomatic)</span><span class="prop">code complexity</span></button><div class="body" hidden><p><b>What it checks:</b> Catches overly complex functions likely to be hard to test and maintain.</p></div></li>
           <li data-class="A" data-id="api-contract-lint" data-closed="Yes"><input type="checkbox" disabled aria-label="API contract lint (Spectral)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">API contract lint (Spectral)</span><span class="prop">api definition quality</span></button><div class="body" hidden><p><b>What it checks:</b> Catches API definition problems such as missing responses or inconsistent naming.</p></div></li>
@@ -184,7 +192,7 @@
       </section>
 
       <section class="grp" data-section="Data &amp; Schema" data-short="Data">
-        <h2>Data &amp; Schema <span class="cnt">5 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Data &amp; Schema</span> <span class="sum"></span><span class="cnt">5 layers</span></h2>
         <ul>
           <li data-class="A" data-id="json-schema-openapi-validation" data-closed="Yes"><input type="checkbox" checked disabled aria-label="JSON Schema / OpenAPI validation"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">JSON Schema / OpenAPI validation</span><span class="prop">schema conformance</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> <code>OpenApiSpecTest</code> writes the OpenAPI description of the API; <code>frontend/src/api.d.ts</code> is generated from it (<code>.github/api-types.sh</code>), and <code>apiTypesCheck</code> in <code>./gradlew build</code> fails when the committed file differs.</p><p><b>What it checks:</b> Catches payloads or documents that violate a declared JSON Schema or OpenAPI definition.</p></div></li>
           <li data-class="A" data-id="db-migration-dry-run" data-closed="Yes"><input type="checkbox" disabled aria-label="DB migration dry-run (Flyway)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">DB migration dry-run (Flyway)</span><span class="prop">migration safety</span></button><div class="body" hidden><p><b>What it checks:</b> Catches broken or unsafe database migrations before they run against real data.</p></div></li>
@@ -195,7 +203,7 @@
       </section>
 
       <section class="grp" data-section="UX &amp; A11y" data-short="UX/A11y">
-        <h2>UX / Accessibility / i18n <span class="cnt">7 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">UX / Accessibility / i18n</span> <span class="sum"></span><span class="cnt">7 layers</span></h2>
         <ul>
           <li data-class="G" data-id="accessibility-automated" data-closed="Yes"><input type="checkbox" disabled aria-label="Accessibility automated (axe-core)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Accessibility automated (axe-core)</span><span class="prop">automated accessibility</span></button><div class="body" hidden><p><b>What it checks:</b> Catches automatable accessibility violations such as missing labels or bad ARIA usage.</p></div></li>
           <li data-class="G" data-id="contrast-checker" data-closed="Partial"><input type="checkbox" disabled aria-label="Contrast checker"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Contrast checker</span><span class="prop">color contrast</span></button><div class="body" hidden><p><b>What it checks:</b> Catches text and UI color combinations with insufficient contrast ratios.</p></div></li>
@@ -208,7 +216,7 @@
       </section>
 
       <section class="grp" data-section="Operations" data-short="Ops">
-        <h2>Operations &amp; Runtime <span class="cnt">8 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Operations &amp; Runtime</span> <span class="sum"></span><span class="cnt">8 layers</span></h2>
         <ul>
           <li data-class="G" data-id="distributed-tracing" data-closed="Yes"><input type="checkbox" disabled aria-label="Distributed tracing (Jaeger)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Distributed tracing (Jaeger)</span><span class="prop">cross-service latency</span></button><div class="body" hidden><p><b>What it checks:</b> Catches latency and failure points by tracing requests across service boundaries.</p></div></li>
           <li data-class="A" data-id="canary-progressive-delivery" data-closed="Yes"><input type="checkbox" disabled aria-label="Canary / progressive delivery"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">Canary / progressive delivery</span><span class="prop">release safety</span></button><div class="body" hidden><p><b>What it checks:</b> Catches bad releases by exposing them to a small slice of traffic before full rollout.</p></div></li>
@@ -222,7 +230,7 @@
       </section>
 
       <section class="grp" data-section="Formal Methods" data-short="Formal">
-        <h2>Formal Methods <span class="cnt">4 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Formal Methods</span> <span class="sum"></span><span class="cnt">4 layers</span></h2>
         <ul>
           <li data-class="G" data-id="symbolic-execution" data-na data-closed="Partial"><input type="checkbox" disabled aria-label="Symbolic execution (KLEE)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Symbolic execution (KLEE)</span><span class="prop">path-exhaustive correctness</span></button><div class="body" hidden><p class="why-na"><b>Not applicable:</b> Symbolic execution tools such as KLEE work on C and C++ code compiled to LLVM. This project is Java 25 and TypeScript, where no established, practical tool exists, and the code is a small CRUD service whose invariants the type checks, <code>DomainTypesTest</code> and the integration tests already cover.</p><p><b>What it checks:</b> Catches bugs by exploring program paths symbolically to find inputs that trigger failures.</p></div></li>
           <li data-class="G" data-id="type-driven-design" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Type-driven design (F*, Idris)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Type-driven design (F*, Idris)</span><span class="prop">type-encoded invariants</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> <code>NoteText</code> and <code>NoteId</code> wrap raw values; <code>DomainTypesTest</code> fails on a <code>String</code>, number or boxed number as a field or in a public signature of the domain, and NullAway makes absence explicit with <code>@Nullable</code>.</p><p><b>What it checks:</b> Catches whole classes of errors at compile time by encoding invariants in rich types.</p></div></li>
@@ -232,7 +240,7 @@
       </section>
 
       <section class="grp" data-section="Documentation" data-short="Docs">
-        <h2>Documentation &amp; Spec <span class="cnt">7 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Documentation &amp; Spec</span> <span class="sum"></span><span class="cnt">7 layers</span></h2>
         <ul>
           <li data-class="G" data-id="markdown-asciidoc-lint" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Markdown / AsciiDoc lint"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Markdown / AsciiDoc lint</span><span class="prop">markup validity</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> markdownlint-cli2 (<code>.markdownlint.jsonc</code>) via <code>markdownLint</code> in <code>./gradlew build</code> and in the pre-commit hook.</p><p><b>What it checks:</b> Catches malformed or inconsistent markup in documentation source files.</p></div></li>
           <li data-class="G" data-id="link-checker" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Link checker (lychee)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Link checker (lychee)</span><span class="prop">link integrity</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> lychee (<code>.lychee.toml</code>): <code>.github/links.sh offline</code> in <code>build</code> checks relative links and anchors; <code>links-nightly.yml</code> checks every URL and the live app and keeps one issue while links are broken.</p><p><b>What it checks:</b> Catches broken or dead links in documentation and content.</p></div></li>
@@ -276,6 +284,15 @@ const groups=[...document.querySelectorAll('#inv .grp')].map(g=>({
       human:closed!=='Yes', toolAssist:closed==='Partial'};
   })
 }));
+// Collapsible sections: the header shows how many checks are ticked while the list is folded.
+document.querySelectorAll('#inv .grp').forEach(g=>{
+  const h=g.querySelector('h2'), lis=[...g.querySelectorAll('li:not([data-na])')];
+  const done=lis.filter(li=>li.querySelector('input').checked).length;
+  h.querySelector('.sum').textContent=done+' / '+lis.length+' checked';
+  const toggle=()=>h.setAttribute('aria-expanded',!g.classList.toggle('collapsed'));
+  h.addEventListener('click',toggle);
+  h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+});
 // Not applicable layers (data-na) stay in the list but are neither covered nor a gap.
 groups.forEach(g=>{g.all=g.items; g.items=g.items.filter(it=>!it.na);});
 const items=groups.flatMap(g=>g.items);
