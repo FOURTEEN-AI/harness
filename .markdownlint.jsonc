@@ -1,0 +1,9 @@
+{
+  // markdownlint defaults, minus the rules that only police style.
+  "default": true,
+  "MD013": false, // line length
+  "MD033": false, // inline HTML
+  "MD036": false, // bold labels like "**Scope**" are not headings
+  "MD041": false, // first line a heading
+  "MD060": false  // table pipe spacing
+}

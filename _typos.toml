@@ -1,0 +1,24 @@
+# English spell check (typos, installed by .devcontainer/install-typos.sh). The German files are
+# checked by cspell instead (cspell.json).
+[files]
+extend-exclude = [
+  "frontend/pnpm-lock.yaml",
+  # German like the scenarios they implement; cspell checks them.
+  "src/test/java/de/fourteen/notes/acceptance/",
+]
+
+# Words that typos would take for English typos: German words in the UI texts, the scenarios and
+# the domain model, and `fo`, the prefix of Fly tokens (`fo1_`) in .gitleaks.toml.
+[default.extend-words]
+fo = "fo"
+als = "als"
+deine = "deine"
+ein = "ein"
+ist = "ist"
+manuell = "manuell"
+passt = "passt"
+produktion = "produktion"
+sie = "sie"
+szenario = "szenario"
+titel = "titel"
+vor = "vor"

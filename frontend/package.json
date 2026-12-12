@@ -1,0 +1,40 @@
+{
+  "name": "notes-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "format": "prettier --write src *.ts *.js *.json index.html",
+    "format:check": "prettier --check src *.ts *.js *.json index.html",
+    "lint": "eslint . && knip",
+    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/notes/acceptance/**\"",
+    "lint:md": "cd .. && frontend/node_modules/.bin/markdownlint-cli2"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cspell/dict-de-de": "^4.1.4",
+    "@eslint/js": "^10.0.1",
+    "@mermaid-js/mermaid-cli": "^12.2.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "cspell": "^10.6.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "knip": "^6.49.0",
+    "markdownlint-cli2": "^0.24.2",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "3.10.1",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "typescript7": "npm:typescript@7.0.2",
+    "vite": "^8.4.0"
+  }
+}

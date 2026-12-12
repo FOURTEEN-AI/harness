@@ -1,0 +1,119 @@
+# harness
+
+A harness of quality gates, security checks and infrastructure as code, around a small example
+app: a notes app (write a note, see all notes, newest first, delete a note) behind one login.
+
+- Stack: Spring Boot 4 (Java 25, Gradle) serves a React app (Vite, pnpm) from `frontend/`.
+  PostgreSQL. Fly.io.
+- Backend in onion rings under `de.fourteen.notes` (`domain`, `application`, `infrastructure`,
+  `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
+
+## Develop
+
+Open the repository in the devcontainer (`.devcontainer/`). It brings Java, Node, pnpm, Docker,
+GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, lychee, habit-hooks), and
+sets up the git hooks in `.githooks/`. Then:
+
+```sh
+./gradlew build         # build frontend and backend, run all tests and checks (needs Docker)
+./gradlew format        # fix formatting of Java (Spotless) and frontend (Prettier)
+./gradlew bootTestRun   # app on http://localhost:8080 with a throwaway database, login dev/dev
+cd frontend && pnpm dev # optional: frontend with hot reload on http://localhost:5173
+```
+
+## Checks
+
+### In `./gradlew build`
+
+| Check | What fails the build |
+|-------|----------------------|
+| Tests | JUnit, the API against PostgreSQL (Testcontainers), JGiven acceptance tests (German, `src/test/java/.../acceptance`) |
+| Formatting | Spotless (google-java-format, AOSP style) and Prettier; `./gradlew format` fixes both |
+| Lint | Error Prone (errors in `src/main`, warnings in `src/test`), ESLint and knip for the frontend |
+| Nulls and enums | NullAway: every package of `src/main` is `@NullMarked`, a value that may be null is `@Nullable`. A `switch` over an enum without a case for every value. `TypeSensorTest` proves that both still fail on snippets |
+| Frontend types | `tsc` with `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` |
+| API types | `frontend/src/api.d.ts` is generated from the API and must match it. After an API change: `./gradlew test -x frontendBuild --tests '*OpenApiSpecTest'`, then `.github/api-types.sh write`, and commit the file |
+| Domain types | `DomainTypesTest`: no `String`, number or boxed number as a field or in a public signature of the domain (wrap it: `NoteText`, `NoteId`), and a class with a collection has no other field |
+| Spelling | typos for English (`_typos.toml`), cspell with a German dictionary for the UI and the acceptance tests (`frontend/cspell.json`). A correct unknown word goes into the word list, not into an inline ignore |
+| Markdown | markdownlint-cli2 (`.markdownlint.jsonc`) |
+| Diagrams | every ```` ```mermaid ```` block must render (`.github/diagrams.sh`, needs Chrome; skipped locally without one, fails in CI) |
+
+Fix the type, do not silence the check. A suppression (`@SuppressWarnings` for NullAway or Error
+Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real reason.
+
+### In CI (`.github/workflows/ci.yml`)
+
+| Job | Required | What it does |
+|-----|----------|--------------|
+| `build` | yes | `./gradlew build`, the tests of the infra scripts against fakes (`infra/test/run.sh`), the link check offline (`.github/links.sh offline`) and its test |
+| `smells` | yes | habit-hooks (`.github/smells.sh`) over the files a pull request changes: PMD for Java, ESLint and knip for the frontend. Enforced smells in production code fail it; findings in tests are suggestions in the summary. Tools, script and configuration come from `main`. Skipped for Dependabot |
+| `secret-scan` | yes | gitleaks over every commit and over the description and comments of the pull request |
+| `image-scan` | yes | builds the image from the jar and scans it with Trivy (`.github/image-scan.sh`): OS packages with a fixable HIGH or CRITICAL vulnerability, and the Dockerfile. Accepted findings go into `.trivyignore` with a reason and an expiry |
+| `deploy` | | on `main` only, after `build` and `image-scan`: `flyctl deploy` |
+
+### Locally, before a commit
+
+`.githooks/pre-commit` refuses a commit with a secret (gitleaks), a typo, a Markdown finding, a
+diagram that does not render, or Java or TypeScript that does not compile under the type checks.
+It also refuses a commit on `main` in the main checkout while another git worktree exists.
+`.githooks/pre-push` refuses a push while `origin` has commits of the branch that you do not have.
+
+### Nightly
+
+| Workflow | What it does |
+|----------|--------------|
+| `image-scan-nightly.yml` | scans the pinned base image and keeps one issue "Vulnerabilities in the base image" while there are findings |
+| `links-nightly.yml` | checks every URL of the Markdown files and the live app (logged in) and keeps one issue "Broken links" while there are findings |
+
+### Dependencies
+
+Dependabot (`.github/dependabot.yml`) opens pull requests for outdated and vulnerable dependencies
+of Gradle, pnpm, the base image and the GitHub Actions. `dependency-updates.yml` merges one when
+the required checks are green and starts the deploy; a red one gets a comment and waits for a
+human.
+
+## Infrastructure
+
+Production is built and kept by `.github/workflows/infra.yml` (`infra/reconcile.sh`): on a push
+that changes `infra/` or `fly.toml`, every night, and on request. It only runs code of `main`. In
+this order:
+
+| Script | What it ensures |
+|--------|-----------------|
+| `infra/reconcile.sh` | the Fly app `harness-fourteen-it`, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
+| `infra/dns.sh` | `harness` is a `CNAME` to `harness-fourteen-it.fly.dev` at IONOS; every other record is left alone |
+| `infra/github.sh` | the required checks of `main` and the Dependabot security updates. A new required check is added here, in the commit that adds it |
+| `infra/restore-check.sh` | Monday night and on request: restores the latest snapshot into a scratch Postgres, counts the notes, removes it; fails if it does not work or there are no notes |
+
+Every change a run makes, and a failed run, is written to the issue "Infrastructure drift"; a run
+that finds nothing to do closes it.
+
+Tests: `infra/test/run.sh` (in `build`) runs the scripts against fake `flyctl`, `gh` and `curl`.
+`infra-test.yml` (weekly and on request) builds a copy of production next to it with
+`infra/test/integration.sh`, breaks it, checks the repair, restores a snapshot, creates, breaks
+and repairs a DNS record of the copy, deploys the jar to the copy and calls its API, and removes
+it all.
+
+A human provides these once, as GitHub secrets (and the variable `FLY_ORG`), and nothing else:
+
+| Name | What |
+| --- | --- |
+| `FLY_ORG_TOKEN` | Fly org token (`fly tokens create org`), for `infra.yml` and `infra-test.yml` |
+| `FLY_API_TOKEN` | Fly deploy token of the app, for `ci.yml` (`fly tokens create deploy --app harness-fourteen-it`, after the first run of `infra.yml`) |
+| `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD` | the one login of the app |
+| `IONOS_API_KEY` | key of the IONOS hosting DNS API (`<prefix>.<secret>`) |
+| `INFRA_GITHUB_TOKEN` | GitHub token with administration rights on this repository, for `infra/github.sh` |
+
+A rotated secret takes effect with the next run of `infra.yml` and the next deploy.
+
+## Keeping secrets out of the repository
+
+- GitHub secret scanning with push protection blocks a push that contains a known token.
+- `.gitleaks.toml` adds the tokens of this project; the pre-commit hook and `secret-scan` use it.
+- The app masks the values of environment variables whose name contains PASSWORD, TOKEN, SECRET,
+  KEY or `DATABASE_URL` in its logs.
+
+**A secret that was pushed is compromised.** The repository is public and the history is copied
+within seconds, so removing the commit does not help. Revoke and replace it at once (Fly token:
+`fly tokens revoke`, GitHub token: its settings page, login or database password: set a new one),
+update the secret where it is used, and only then clean up the history.

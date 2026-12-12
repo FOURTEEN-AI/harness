@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Blocks a commit that adds a secret (gitleaks, rules in .gitleaks.toml), a typo in the staged files
+# (typos for English, cspell for the German files), a Markdown finding
+# (markdownlint), a Mermaid diagram that does not render (.github/diagrams.sh), Java that does not
+# compile under the type checks, TypeScript that does not compile, and a commit on main in
+# the main checkout while another worktree exists (parallel sessions work in their own worktree).
+# Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
+if [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] \
+  && [ "$(git branch --show-current)" = "main" ] \
+  && [ "$(git worktree list --porcelain | grep -c '^worktree ')" -gt 1 ]; then
+  echo "pre-commit: another worktree exists, so no commits on main in the main checkout." >&2
+  echo "Work in your own worktree (git worktree add), then: git fetch && git rebase origin/main && git push origin HEAD:main" >&2
+  exit 1
+fi
+# Typos in the staged files (deleted files left out). A missing tool is skipped, CI checks anyway.
+mapfile -d '' staged < <(git diff --cached --name-only --diff-filter=d -z)
+if [ "${#staged[@]}" -gt 0 ]; then
+  if command -v typos > /dev/null; then
+    typos --format brief --force-exclude "${staged[@]}" || exit 1
+  else
+    echo "pre-commit: typos is not installed, skipping (run .devcontainer/install-typos.sh); CI checks anyway." >&2
+  fi
+  german=()
+  for f in "${staged[@]}"; do
+    case "$f" in
+      frontend/src/*.ts | frontend/src/*.tsx) german+=("${f#frontend/}") ;;
+      src/test/java/de/fourteen/notes/acceptance/*) german+=("../$f") ;;
+    esac
+  done
+  if [ "${#german[@]}" -gt 0 ]; then
+    if [ -d frontend/node_modules/cspell ]; then
+      (cd frontend && pnpm exec cspell --no-progress --no-summary "${german[@]}") || exit 1
+    else
+      echo "pre-commit: cspell is not installed (pnpm install in frontend/), skipping; CI checks anyway." >&2
+    fi
+  fi
+fi
+if git diff --cached --name-only --diff-filter=ACM | grep -q '\.md$' && [ -x frontend/node_modules/.bin/markdownlint-cli2 ]; then
+  frontend/node_modules/.bin/markdownlint-cli2 || exit 1
+fi
+if git diff --cached --name-only --diff-filter=ACM | grep -q '\.md$'; then
+  mapfile -t md < <(git diff --cached --name-only --diff-filter=ACM | grep '\.md$')
+  .github/diagrams.sh "${md[@]}" || exit 1
+fi
+# Type checks: main Java code must compile with NullAway and the switch checks (build.gradle), the
+# frontend with tsc. The drift check of frontend/src/api.d.ts needs the tests, so only build runs it.
+if git diff --cached --name-only --diff-filter=ACM | grep -qE '^(src/main/.*\.java|build\.gradle)$'; then
+  ./gradlew compileJava -q || exit 1
+fi
+if git diff --cached --name-only --diff-filter=ACM | grep -qE '^frontend/(src/.*\.tsx?|tsconfig\.json)$' \
+  && [ -x frontend/node_modules/.bin/tsc ]; then
+  (cd frontend && node_modules/.bin/tsc --noEmit) || exit 1
+fi
+if ! command -v gitleaks > /dev/null; then
+  echo "pre-commit: gitleaks is not installed, skipping (run .devcontainer/install-gitleaks.sh); CI scans anyway." >&2
+  exit 0
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner --verbose

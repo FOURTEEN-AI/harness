@@ -1,0 +1,163 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Started by dependency-updates.yml after it merged a pull request of Dependabot: a push made
+  # with the GITHUB_TOKEN starts no workflow, so the deploy would not run.
+  workflow_dispatch:
+
+jobs:
+  # No secret in the history and none in the text of the pull request. Needs no secrets itself
+  # and never runs code of the pull request.
+  secret-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: .devcontainer/install-gitleaks.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Scan the commits
+        run: gitleaks git --redact --no-banner --verbose
+      # The description and the comments of a pull request are public like the code. They are
+      # scanned as they are at this run; a later edit is caught by the next run.
+      - name: Scan the pull request text
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir "$RUNNER_TEMP/text"
+          printf '%s' "$BODY" > "$RUNNER_TEMP/text/description.md"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[].body' \
+            > "$RUNNER_TEMP/text/comments.md"
+          gitleaks dir "$RUNNER_TEMP/text" --redact --no-banner --verbose --config .gitleaks.toml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          BODY: ${{ github.event.pull_request.body }}
+
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      # Without it `typosCheck` of `./gradlew build` is skipped with a warning.
+      - name: Install typos
+        run: .devcontainer/install-typos.sh "$HOME/.local/bin"
+      # Relative links and anchors of the Markdown files, offline.
+      - name: Install lychee
+        run: .devcontainer/install-lychee.sh "$HOME/.local/bin"
+      - run: ./gradlew build
+      - run: infra/test/run.sh
+      - run: .github/links.test.sh
+      - run: .github/links.sh offline
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes-jar
+          path: build/libs/notes.jar
+
+  # Structural smells (habit-hooks) in the files that the pull request changed. It runs tools over
+  # code of the pull request (ESLint and knip load configuration files of it), so it has a read-only
+  # token and no secret. The tools and the script come from `main`, not from the pull request.
+  # Dependabot's pull requests are not scanned.
+  smells:
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install the frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install habit-hooks
+        run: |
+          mkdir "$RUNNER_TEMP/habit-hooks" "$RUNNER_TEMP/bin"
+          for f in install-habit-hooks.sh habit-hooks-requirements.txt; do
+            git show "origin/main:.devcontainer/$f" > "$RUNNER_TEMP/habit-hooks/$f"
+          done
+          chmod +x "$RUNNER_TEMP/habit-hooks/install-habit-hooks.sh"
+          "$RUNNER_TEMP/habit-hooks/install-habit-hooks.sh" "$RUNNER_TEMP/bin"
+          git show origin/main:.github/smells.sh > "$RUNNER_TEMP/bin/smells"
+          chmod +x "$RUNNER_TEMP/bin/smells"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Scan the changed files
+        run: |
+          set +e
+          smells "$RUNNER_TEMP/smells"
+          result=$?
+          cat "$RUNNER_TEMP/smells/enforced.md" "$RUNNER_TEMP/smells/suggested.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$result" != 0 ]; then
+            echo "::error::habit-hooks found enforced smells (or a tool failed), see the summary"
+            exit 1
+          fi
+
+  # The image that deploy builds, scanned before it runs: OS packages of the base image with a fix
+  # for a HIGH or CRITICAL vulnerability, and the Dockerfile. The base image is pinned by digest, so
+  # the build of Fly gets the same one. Needs no secrets.
+  image-scan:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: notes-jar
+          path: build/libs
+      - name: Install Trivy
+        run: .devcontainer/install-trivy.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: .github/image-scan.sh
+      - run: .github/image-scan.test.sh
+
+  deploy:
+    needs: [build, image-scan]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: notes-jar
+          path: build/libs
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+      - run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
