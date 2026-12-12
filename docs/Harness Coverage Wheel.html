@@ -66,7 +66,9 @@
   section.grp.collapsed > ul{display:none}
   section.grp > h2 .sum{display:inline-flex;gap:10px;font-weight:600;font-size:12px}
   .sc{display:inline-flex;align-items:center;gap:4px}
-  .sc i{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .sc i{width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+  .sc.full i{background:currentColor}
+  .sc.half i{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
   .sc.G{color:var(--green)} .sc.A{color:var(--amber)} .sc.R{color:var(--red)} .sc.N{color:var(--muted)}
   ul{list-style:none;margin:0;padding:6px 0}
   li{display:flex;align-items:center;gap:10px;padding:5px 14px;font-size:13.5px}
@@ -292,7 +294,8 @@ document.querySelectorAll('#inv .grp').forEach(g=>{
   const parts=['G','A','R'].map(c=>{
     const l=all.filter(li=>li.dataset.class===c&&!li.hasAttribute('data-na'));
     if(!l.length) return '';
-    return '<span class="sc '+c+'"><i></i>'+l.filter(li=>li.querySelector('input').checked).length+'/'+l.length+'</span>';
+    const n=l.filter(li=>li.querySelector('input').checked).length;
+    return '<span class="sc '+c+(n===l.length?' full':n?' half':'')+'"><i></i>'+n+'/'+l.length+'</span>';
   });
   const na=all.filter(li=>li.hasAttribute('data-na')).length;
   if(na) parts.push('<span class="sc N">n/a '+na+'</span>');
