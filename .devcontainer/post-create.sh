@@ -35,5 +35,8 @@ git config rebase.autoStash true
 # lychee: the link check like CI does it (.github/links.sh).
 .devcontainer/install-lychee.sh "$HOME/.local/bin"
 
-# habit-hooks: the smell check like CI does it (.github/smells.sh).
+# habit-hooks: the smell check like CI does it (.github/smells.sh) and the pre-commit hook. Its
+# venv uses the system Python, and the base image ships only python3.14-minimal without the
+# standard library (no shlex), so that comes first.
+sudo apt-get install -y -qq libpython3.14-stdlib
 .devcontainer/install-habit-hooks.sh "$HOME/.local/bin"

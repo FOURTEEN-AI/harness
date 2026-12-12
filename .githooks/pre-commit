@@ -2,7 +2,8 @@
 # Blocks a commit that adds a secret (gitleaks, rules in .gitleaks.toml), a typo in the staged files
 # (typos for English, cspell for the German files), a Markdown finding
 # (markdownlint), a Mermaid diagram that does not render (.github/diagrams.sh), Java that does not
-# compile under the type checks, TypeScript that does not compile, and a commit on main in
+# compile under the type checks, TypeScript that does not compile, an enforced smell of
+# habit-hooks (.github/smells.sh, as in CI), and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
 if [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] \
@@ -50,6 +51,24 @@ fi
 if git diff --cached --name-only --diff-filter=ACM | grep -qE '^frontend/(src/.*\.tsx?|tsconfig\.json)$' \
   && [ -x frontend/node_modules/.bin/tsc ]; then
   (cd frontend && node_modules/.bin/tsc --noEmit) || exit 1
+fi
+# Smells (habit-hooks), as the `smells` job of CI: only enforced findings in production code block.
+# Suggestions are printed, not blocking. A missing tool is skipped, CI checks anyway.
+if git diff --cached --name-only --diff-filter=ACM | grep -qE '\.(java|tsx?)$'; then
+  if command -v habit-sensors > /dev/null && command -v jq > /dev/null; then
+    smells_out="$(mktemp -d)"
+    .github/smells.sh "$smells_out"
+    smells_code=$?
+    [ -s "$smells_out/enforced.md" ] && cat "$smells_out/enforced.md" >&2
+    [ -s "$smells_out/suggested.md" ] && cat "$smells_out/suggested.md" >&2
+    rm -rf "$smells_out"
+    if [ "$smells_code" -ne 0 ]; then
+      echo "pre-commit: habit-hooks found enforced smells (or a tool failed), see above." >&2
+      exit 1
+    fi
+  else
+    echo "pre-commit: habit-hooks or jq is not installed, skipping (run .devcontainer/install-habit-hooks.sh); CI checks anyway." >&2
+  fi
 fi
 if ! command -v gitleaks > /dev/null; then
   echo "pre-commit: gitleaks is not installed, skipping (run .devcontainer/install-gitleaks.sh); CI scans anyway." >&2
