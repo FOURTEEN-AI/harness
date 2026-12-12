@@ -50,7 +50,6 @@ time {
   color: light-dark(#c62828, #ef9a9a);
 }
 
-
 .icon-button {
   background: none;
   border: none;
@@ -68,4 +67,3 @@ time {
 .icon-button:focus-visible {
   opacity: 1;
 }
-
