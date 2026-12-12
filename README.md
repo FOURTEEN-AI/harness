@@ -14,7 +14,7 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
 ## Develop
 
 Open the repository in the devcontainer (`.devcontainer/`). It brings Java, Node, pnpm, Docker,
-GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, lychee, habit-hooks), and
+GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, lychee, Chromium, habit-hooks), and
 sets up the git hooks in `.githooks/`. Then:
 
 ```sh

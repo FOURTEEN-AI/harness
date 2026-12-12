@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs what the devcontainer features don't: the Node version pinned in
-# .node-version, pnpm, flyctl, gitleaks, typos, Trivy, lychee and habit-hooks.
+# .node-version, pnpm, flyctl, gitleaks, typos, Trivy, lychee, Chromium and habit-hooks.
 set -eo pipefail
 
 # Node: switch the node feature's nvm to the pinned version. Global packages
@@ -34,6 +34,9 @@ git config rebase.autoStash true
 
 # lychee: the link check like CI does it (.github/links.sh).
 .devcontainer/install-lychee.sh "$HOME/.local/bin"
+
+# Chromium: renders the Mermaid diagrams of the check in .github/diagrams.sh.
+.devcontainer/install-chromium.sh
 
 # habit-hooks: the smell check like CI does it (.github/smells.sh) and the pre-commit hook. Its
 # venv uses the system Python, and the base image ships only python3.14-minimal without the
