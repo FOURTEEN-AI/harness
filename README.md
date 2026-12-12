@@ -7,6 +7,9 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
   PostgreSQL. Fly.io.
 - Backend in onion rings under `de.fourteen.notes` (`domain`, `application`, `infrastructure`,
   `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
+- [Harness Coverage Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
+  runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
+  [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
 
 ## Develop
 
