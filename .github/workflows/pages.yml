@@ -1,0 +1,39 @@
+name: Pages
+
+# Publishes docs/Harness Coverage Wheel.html as index.html on the gh-pages branch, which GitHub
+# Pages serves at https://fourteen-ai.github.io/harness/. The branch holds only index.html and
+# .nojekyll.
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/Harness Coverage Wheel.html
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update gh-pages
+        run: |
+          git fetch origin gh-pages
+          git worktree add "$RUNNER_TEMP/pages" origin/gh-pages
+          cd "$RUNNER_TEMP/pages"
+          cp "$GITHUB_WORKSPACE/docs/Harness Coverage Wheel.html" index.html
+          touch .nojekyll
+          git add index.html .nojekyll
+          if git diff --cached --quiet; then
+            echo "gh-pages is up to date"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "deploy: $GITHUB_SHA"
+          git push origin HEAD:gh-pages

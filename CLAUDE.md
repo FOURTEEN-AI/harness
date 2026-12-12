@@ -18,6 +18,6 @@ default `GH_TOKEN` for everything it can do (push, pull requests, reading).
 
 The source is `docs/Harness Coverage Wheel.html`. It is published at
 <https://fourteen-ai.github.io/harness/> from the `gh-pages` branch, which holds only `index.html`
-(a copy of that file) and `.nojekyll`. After a change, commit the source on `main`, then update
-`index.html` on `gh-pages`. A push to `main` starts the deploy to Fly (`ci.yml`), so push it only
-when asked.
+(a copy of that file) and `.nojekyll`. `pages.yml` copies the source to `index.html` on `gh-pages` when a push to `main` changes it, so
+only commit the source on `main`; do not edit `gh-pages` by hand. A push to `main` also starts the
+deploy to Fly (`ci.yml`), so push it only when asked.
