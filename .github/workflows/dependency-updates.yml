@@ -3,15 +3,17 @@ name: Dependency updates
 # Merges the pull requests of Dependabot once the required checks are green, and deploys the
 # result. A red check gets a comment, and the pull request waits for a human.
 #
-# pull_request_target, because it needs a token that can merge, which a pull_request run of
-# Dependabot does not get. Safe here: the job never checks out or runs code of the pull request,
-# and it only handles pull requests that Dependabot opened in this repository.
+# pull_request, not pull_request_target: GitHub blocks pull_request_target in public repositories
+# since 2026-12-02 (every run ended in startup_failure). A run that Dependabot starts gets a
+# read-only token by default; the `permissions` of the job raise it so that it can merge. The job
+# only handles pull requests that Dependabot opened in this repository, and it never checks out or
+# runs code of the pull request.
 #
 # The merge uses the GITHUB_TOKEN, and a push made with it starts no workflow. That is why the job
 # starts ci.yml on `main` itself: the deploy.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 
 concurrency:
