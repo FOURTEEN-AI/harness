@@ -3,7 +3,8 @@
 # (typos for English, cspell for the German files), a Markdown finding
 # (markdownlint), a Mermaid diagram that does not render (.github/diagrams.sh), Java that does not
 # compile under the type checks, TypeScript that does not compile, an enforced smell of
-# habit-hooks (.github/smells.sh, as in CI), and a commit on main in
+# habit-hooks (.github/smells.sh, as in CI), unformatted code (Spotless, Prettier), an ESLint or
+# knip finding, a failing fast test (domain, acceptance, infrastructure, architecture), and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
 if [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] \
@@ -51,6 +52,19 @@ fi
 if git diff --cached --name-only --diff-filter=ACM | grep -qE '^frontend/(src/.*\.tsx?|tsconfig\.json)$' \
   && [ -x frontend/node_modules/.bin/tsc ]; then
   (cd frontend && node_modules/.bin/tsc --noEmit) || exit 1
+fi
+# Format, lint and fast tests: what CI would fail on later. Format and lint need the frontend's
+# node_modules; a missing tool is skipped, CI checks anyway. `./gradlew format` fixes the format.
+staged_changes="$(git diff --cached --name-only --diff-filter=ACM)"
+if grep -qE '^(src/.*\.java|build\.gradle)$' <<< "$staged_changes"; then
+  ./gradlew spotlessCheck -q || { echo "pre-commit: unformatted Java, run ./gradlew format" >&2; exit 1; }
+  ./gradlew test -q --tests 'de.fourteen.notes.domain.*' --tests 'de.fourteen.notes.infrastructure.*' \
+    --tests 'de.fourteen.notes.acceptance.*' --tests 'de.fourteen.notes.OnionArchitectureTest' || exit 1
+fi
+if grep -qE '^frontend/(src/.*|[^/]*\.(js|json|ts|html))$' <<< "$staged_changes" \
+  && [ -x frontend/node_modules/.bin/prettier ]; then
+  (cd frontend && pnpm run format:check) || { echo "pre-commit: unformatted frontend, run ./gradlew format" >&2; exit 1; }
+  (cd frontend && pnpm run lint) || exit 1
 fi
 # Smells (habit-hooks), as the `smells` job of CI: only enforced findings in production code block.
 # Suggestions are printed, not blocking. A missing tool is skipped, CI checks anyway.
