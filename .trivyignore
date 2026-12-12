@@ -3,3 +3,9 @@
 #
 #   # Why this finding does not apply or cannot be fixed yet.
 #   CVE-2026-12345 exp:2026-12-31
+
+# glibc privilege escalation via setuid programs (OUTPUT_CHARSET in AT_SECURE programs): it needs
+# code execution in the container first, and the app runs unprivileged (USER 10001). The fix
+# (2.43-2ubuntu2.8) is in Ubuntu but not yet in eclipse-temurin:25-jre; Dependabot bumps the digest
+# once it is.
+CVE-2026-136270 exp:2026-12-26
