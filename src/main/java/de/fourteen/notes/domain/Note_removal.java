@@ -16,10 +16,10 @@ public class Note_removal {
     }
 
     @CommandHandler
-    public void handle(Delete_note command) {
-        if (!notes.remove(command.id())) {
+    public void Delete_note(NoteId id) {
+        if (!notes.remove(id)) {
             throw new DomainException(DomainException.Kind.NOT_FOUND, "note not found");
         }
-        events.publish(new Note_deleted(command.id()));
+        events.publish(new Note_deleted(id));
     }
 }

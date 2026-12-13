@@ -11,8 +11,8 @@ public record Note(@Identity NoteId id, NoteText text, OffsetDateTime createdAt)
 
     /** Writes a note. The identity comes from the repository, which hands out the next one. */
     @CommandHandler
-    public static Note handle(Create_note command, NoteId id, DomainEvents events) {
-        events.publish(new Note_created(id, command.text()));
-        return new Note(id, command.text(), OffsetDateTime.now(ZoneOffset.UTC));
+    public static Note Create_note(NoteText text, NoteId id, DomainEvents events) {
+        events.publish(new Note_created(id, text));
+        return new Note(id, text, OffsetDateTime.now(ZoneOffset.UTC));
     }
 }

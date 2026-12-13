@@ -1,14 +1,14 @@
 package de.fourteen.notes.application;
 
-import de.fourteen.notes.domain.Create_note;
 import de.fourteen.notes.domain.DomainEvents;
 import de.fourteen.notes.domain.Note;
 import de.fourteen.notes.domain.NoteId;
 import de.fourteen.notes.domain.NoteRepository;
+import de.fourteen.notes.domain.NoteText;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The use case of {@link Create_note}: a new note. */
 @Service
 @Transactional
 public class CreateNote {
@@ -21,9 +21,10 @@ public class CreateNote {
         this.events = events;
     }
 
-    public Note execute(Create_note command) {
+    @CommandHandler
+    public Note Create_note(NoteText text) {
         NoteId id = notes.nextId();
-        Note note = Note.handle(command, id, events);
+        Note note = Note.Create_note(text, id, events);
         notes.add(note);
         return note;
     }

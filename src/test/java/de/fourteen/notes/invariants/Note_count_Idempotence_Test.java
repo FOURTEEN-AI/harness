@@ -3,7 +3,6 @@ package de.fourteen.notes.invariants;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.fourteen.notes.application.CreateNote;
-import de.fourteen.notes.domain.Create_note;
 import de.fourteen.notes.domain.Note;
 import de.fourteen.notes.domain.NoteText;
 import de.fourteen.notes.domain.Note_created;
@@ -14,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-/** Invariant double-delivery-changes-nothing of the read model Note count. */
+/** Invariant double delivery changes nothing of the read model Note count. */
 @SpringBootTest
 @org.springframework.context.annotation.Import(de.fourteen.notes.TestcontainersConfiguration.class)
 class Note_count_Idempotence_Test {
@@ -25,7 +24,7 @@ class Note_count_Idempotence_Test {
     @Test
     void delivered_twice_the_projection_leaves_the_state_as_it_is() {
         long before = noteCount.count();
-        Note note = createNote.execute(new Create_note(new NoteText("counted")));
+        Note note = createNote.Create_note(new NoteText("counted"));
         Note_created event = new Note_created(note.id(), note.text());
 
         noteCount.on(event);

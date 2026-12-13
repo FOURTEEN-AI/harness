@@ -10,17 +10,13 @@ import com.tngtech.jgiven.annotation.ScenarioState;
 import de.fourteen.notes.application.CreateNote;
 import de.fourteen.notes.application.DeleteNote;
 import de.fourteen.notes.application.ListNotes;
-import de.fourteen.notes.domain.Activity_recorded;
-import de.fourteen.notes.domain.Create_note;
-import de.fourteen.notes.domain.Delete_note;
 import de.fourteen.notes.domain.DomainEvents;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.Note;
 import de.fourteen.notes.domain.NoteId;
 import de.fourteen.notes.domain.NoteText;
-import de.fourteen.notes.domain.Note_created;
-import de.fourteen.notes.domain.Note_deleted;
 import de.fourteen.notes.domain.Note_removal;
+import de.fourteen.notes.invariants.DomainEventsFake;
 import java.util.List;
 
 /**
@@ -31,17 +27,7 @@ public class NotizenStage extends Stage<NotizenStage> {
 
     private final InMemoryNoteRepository repository = new InMemoryNoteRepository();
 
-    private final DomainEvents events =
-            new DomainEvents() {
-                @Override
-                public void publish(Note_created event) {}
-
-                @Override
-                public void publish(Note_deleted event) {}
-
-                @Override
-                public void publish(Activity_recorded event) {}
-            };
+    private final DomainEvents events = new DomainEventsFake();
 
     @ProvidedScenarioState private final ListNotes liste = new ListNotes(repository);
 
@@ -52,18 +38,18 @@ public class NotizenStage extends Stage<NotizenStage> {
     @ScenarioState private DomainException fehler;
 
     public NotizenStage eine_Notiz_$_existiert(String text) {
-        anlegen.execute(new Create_note(NoteText.of(text)));
+        anlegen.Create_note(NoteText.of(text));
         return self();
     }
 
     public NotizenStage ich_speichere_die_Notiz_$(String text) {
-        zuletztGespeichert = anlegen.execute(new Create_note(NoteText.of(text)));
+        zuletztGespeichert = anlegen.Create_note(NoteText.of(text));
         return self();
     }
 
     public NotizenStage ich_speichere_eine_leere_Notiz() {
         try {
-            anlegen.execute(new Create_note(NoteText.of("  ")));
+            anlegen.Create_note(NoteText.of("  "));
         } catch (DomainException e) {
             fehler = e;
         }
@@ -77,13 +63,13 @@ public class NotizenStage extends Stage<NotizenStage> {
                         .findFirst()
                         .orElseThrow()
                         .id();
-        loeschen.execute(new Delete_note(id));
+        loeschen.Delete_note(id);
         return self();
     }
 
     public NotizenStage ich_loesche_eine_unbekannte_Notiz() {
         try {
-            loeschen.execute(new Delete_note(new NoteId(4711)));
+            loeschen.Delete_note(new NoteId(4711));
         } catch (DomainException e) {
             fehler = e;
         }
@@ -139,7 +125,7 @@ public class NotizenStage extends Stage<NotizenStage> {
 
     private NotizenStage speichere(String text) {
         try {
-            zuletztGespeichert = anlegen.execute(new Create_note(NoteText.of(text)));
+            zuletztGespeichert = anlegen.Create_note(NoteText.of(text));
         } catch (DomainException e) {
             fehler = e;
         }

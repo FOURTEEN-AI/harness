@@ -3,8 +3,6 @@ package de.fourteen.notes.web;
 import de.fourteen.notes.application.CreateNote;
 import de.fourteen.notes.application.DeleteNote;
 import de.fourteen.notes.application.ListNotes;
-import de.fourteen.notes.domain.Create_note;
-import de.fourteen.notes.domain.Delete_note;
 import de.fourteen.notes.domain.Note;
 import de.fourteen.notes.domain.NoteId;
 import de.fourteen.notes.domain.NoteText;
@@ -56,12 +54,12 @@ class NoteController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     NoteResponse create(@RequestBody NewNote note) {
-        return NoteResponse.of(createNote.execute(new Create_note(NoteText.of(note.text()))));
+        return NoteResponse.of(createNote.Create_note(NoteText.of(note.text())));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable long id) {
-        deleteNote.execute(new Delete_note(new NoteId(id)));
+        deleteNote.Delete_note(new NoteId(id));
     }
 }

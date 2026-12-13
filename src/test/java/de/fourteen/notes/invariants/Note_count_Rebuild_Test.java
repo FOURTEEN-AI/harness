@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.fourteen.notes.application.CreateNote;
 import de.fourteen.notes.application.DeleteNote;
-import de.fourteen.notes.domain.Create_note;
-import de.fourteen.notes.domain.Delete_note;
 import de.fourteen.notes.domain.Note;
 import de.fourteen.notes.domain.NoteText;
 import de.fourteen.notes.infrastructure.Note_count;
@@ -17,7 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Invariant rebuild-equals-projection of the read model Note count. */
+/** Invariant rebuild equals projection of the read model Note count. */
 @SpringBootTest
 @org.springframework.context.annotation.Import(de.fourteen.notes.TestcontainersConfiguration.class)
 class Note_count_Rebuild_Test {
@@ -29,9 +27,9 @@ class Note_count_Rebuild_Test {
 
     @Test
     void the_rebuild_from_the_notes_gives_the_state_of_the_projection() {
-        Note kept = createNote.execute(new Create_note(new NoteText("kept")));
-        Note removed = createNote.execute(new Create_note(new NoteText("removed")));
-        deleteNote.execute(new Delete_note(removed.id()));
+        Note kept = createNote.Create_note(new NoteText("kept"));
+        Note removed = createNote.Create_note(new NoteText("removed"));
+        deleteNote.Delete_note(removed.id());
 
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
