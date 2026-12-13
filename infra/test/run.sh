@@ -108,7 +108,7 @@ t_github_sets_a_missing_required_check_and_keeps_strict() {
 
 t_github_changes_nothing_when_the_checks_are_right() {
   export GH_TOKEN=t GH_REPO=r/r
-  on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"smells\",\"build\",\"secret-scan\",\"image-scan\"]}"
+  on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"smells\",\"build\",\"secret-scan\",\"license-scan\",\"image-scan\"]}"
   out=$("$root/infra/github.sh") || return 1
   not_called 'PATCH' && [ -z "$out" ]
 }

@@ -14,7 +14,7 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
 ## Develop
 
 Open the repository in the devcontainer (`.devcontainer/`). It brings Java, Node, pnpm, Docker,
-GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, lychee, habit-hooks), and
+GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, lychee, Chromium, habit-hooks), and
 sets up the git hooks in `.githooks/`. Then:
 
 ```sh
@@ -52,6 +52,7 @@ Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real
 | `smells` | yes | habit-hooks (`.github/smells.sh`) over the files a pull request changes: PMD for Java, ESLint and knip for the frontend. Enforced smells in production code fail it; findings in tests are suggestions in the summary. Tools, script and configuration come from `main`. Skipped for Dependabot |
 | `secret-scan` | yes | gitleaks over every commit and over the description and comments of the pull request |
 | `image-scan` | yes | builds the image from the jar and scans it with Trivy (`.github/image-scan.sh`): OS packages with a fixable HIGH or CRITICAL vulnerability, and the Dockerfile. Accepted findings go into `.trivyignore` with a reason and an expiry |
+| `license-scan` | yes | FOSSA (`.fossa.yml`): analyzes the Gradle and pnpm dependencies and fails on a violation of the license policy. Needs the secret `FOSSA_API_KEY`, also as Dependabot secret. An accepted finding is ignored in FOSSA with a note, per version |
 | `deploy` | | on `main` only, after `build` and `image-scan`: `flyctl deploy` |
 
 ### Locally, before a commit

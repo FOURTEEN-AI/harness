@@ -144,6 +144,30 @@ jobs:
       - run: .github/image-scan.sh
       - run: .github/image-scan.test.sh
 
+  # Licenses of the dependencies (Gradle and pnpm) against the policy in FOSSA: analyzes the
+  # project, uploads the dependency list and fails on a policy violation. Needs the secret
+  # FOSSA_API_KEY (a push-only API token of FOSSA), also as a Dependabot secret, which is the only
+  # store that Dependabot's pull requests can read. An accepted finding is ignored in FOSSA with a
+  # note, per version, so a new version of a package can raise it again.
+  license-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - uses: fossas/fossa-action@v1
+        with:
+          api-key: ${{ secrets.FOSSA_API_KEY }}
+      - uses: fossas/fossa-action@v1
+        with:
+          api-key: ${{ secrets.FOSSA_API_KEY }}
+          run-tests: true
+
   deploy:
     needs: [build, image-scan]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'

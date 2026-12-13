@@ -1,0 +1,8 @@
+version: 3
+
+# Gradle (root project) and pnpm (frontend) are detected; the build output and the installed
+# packages are not analyzed.
+paths:
+  exclude:
+    - ./build
+    - ./frontend/node_modules
