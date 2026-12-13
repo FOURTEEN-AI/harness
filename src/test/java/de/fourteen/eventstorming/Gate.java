@@ -37,13 +37,15 @@ public final class Gate {
     private final Model model;
     private final Code code;
     private final List<Neighbor> neighbors;
+    private final String root;
     private final List<Violation> violations = new ArrayList<>();
 
-    private Gate(Path modelFile, Model model, Code code, List<Neighbor> neighbors) {
+    private Gate(Path modelFile, Model model, Code code, List<Neighbor> neighbors, String root) {
         this.modelFile = modelFile;
         this.model = model;
         this.code = code;
         this.neighbors = neighbors;
+        this.root = root;
     }
 
     /**
@@ -70,6 +72,23 @@ public final class Gate {
             JavaClasses main,
             JavaClasses tests,
             List<Neighbor> neighbors) {
+        return check(modelFile, ROOT, base, main, tests, neighbors);
+    }
+
+    /**
+     * All findings for a context whose package is not directly below {@code de.fourteen}: the
+     * fixtures of the gate tests live below {@code de.fourteen.fixture}, so that they do not look
+     * like contexts of the product.
+     *
+     * @param root the package below which the package of the context is its name in lower case
+     */
+    public static List<Violation> check(
+            Path modelFile,
+            String root,
+            String base,
+            JavaClasses main,
+            JavaClasses tests,
+            List<Neighbor> neighbors) {
         List<Violation> schema = ModelLoader.validate(modelFile);
         if (!schema.isEmpty()) {
             return schema;
@@ -79,7 +98,7 @@ public final class Gate {
         if (!references.isEmpty()) {
             return references;
         }
-        Gate gate = new Gate(modelFile, model, new Code(base, main, tests), neighbors);
+        Gate gate = new Gate(modelFile, model, new Code(base, main, tests), neighbors, root);
         gate.run();
         return List.copyOf(gate.violations);
     }
@@ -124,15 +143,19 @@ public final class Gate {
 
     /** The package of a context: the root, then the name of the context in lower case. */
     public static String packageOf(String context) {
-        return ROOT + "." + context.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
+        return packageOf(ROOT, context);
+    }
+
+    private static String packageOf(String root, String context) {
+        return root + "." + context.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     /**
-     * Below {@code de.fourteen} the code is split by context: the next package is the name of the
-     * context in lower case, {@code notizen} for Notizen. Its rings are below it.
+     * Below the root ({@code de.fourteen}) the code is split by context: the next package is the
+     * name of the context in lower case, {@code notizen} for Notizen. Its rings are below it.
      */
     private void contextPackage() {
-        String wanted = packageOf(model.context());
+        String wanted = packageOf(root, model.context());
         if (!code.base.equals(wanted)) {
             add(
                     "Package",
@@ -142,7 +165,7 @@ public final class Gate {
                     "the code of a context is in the package "
                             + wanted
                             + " (the root "
-                            + ROOT
+                            + root
                             + ", then the name of the context in lower case), not in "
                             + code.base);
         }

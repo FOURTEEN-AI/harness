@@ -15,14 +15,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The gate must fail for every kind of violation. The context Leistungsantrag (model in the test
- * resources, code in {@code de.fourteen.leistungsantrag}) is green; each test breaks it in one way,
- * in the model (the YAML text is changed) or in the code (a class of a package {@code broken.*} is
- * added), and expects the finding. A change that does nothing fails the test, so no variant is
- * silent.
+ * resources, code in {@code de.fourteen.fixture.leistungsantrag}) is green; each test breaks it in
+ * one way, in the model (the YAML text is changed) or in the code (a class of a package {@code
+ * broken.*} is added), and expects the finding. A change that does nothing fails the test, so no
+ * variant is silent.
  */
 class EventStormingGateNegativeTest {
 
-    private static final String BASE = "de.fourteen.leistungsantrag";
+    private static final String FIXTURES = "de.fourteen.fixture";
+    private static final String BASE = FIXTURES + ".leistungsantrag";
     private static final Path MODEL = Path.of("src/test/resources/contexts/Leistungsantrag.yaml");
 
     @TempDir Path temp;
@@ -52,7 +53,7 @@ class EventStormingGateNegativeTest {
                 mutate("context: Leistungsantrag", "context: Antragswesen"),
                 null,
                 "Package",
-                "de.fourteen.antragswesen");
+                "de.fourteen.fixture.antragswesen");
     }
 
     @Test
@@ -374,7 +375,7 @@ class EventStormingGateNegativeTest {
         Path file = temp.resolve(fileName);
         Files.writeString(file, model);
         JavaClasses classes = classes(brokenPackage);
-        return Gate.check(file, BASE, classes, classes);
+        return Gate.check(file, FIXTURES, BASE, classes, classes, List.of());
     }
 
     /** The fixture classes, plus the classes of one package of {@code broken}. */

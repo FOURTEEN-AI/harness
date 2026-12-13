@@ -18,7 +18,7 @@ class HexagonalRuleTest {
                 new ClassFileImporter()
                         .importPackages(
                                 "de.fourteen.hexagon",
-                                "de.fourteen.leistungsantrag.infrastructure");
+                                "de.fourteen.fixture.leistungsantrag.infrastructure");
 
         var result = JMoleculesArchitectureRules.ensureHexagonal().evaluate(classes);
 

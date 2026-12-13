@@ -17,12 +17,13 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A context that listens to an event of another context imports it: the model lists it under {@code
  * imports}, and the gate compares it with the model and the code of that context. The context
- * Erinnerungen (model in the test resources, code in {@code de.fourteen.erinnerungen}) listens to
- * {@code Notiz entfernt} of Notizen and is green; each test breaks one thing.
+ * Erinnerungen (model in the test resources, code in {@code de.fourteen.fixture.erinnerungen})
+ * listens to {@code Notiz entfernt} of Notizen and is green; each test breaks one thing.
  */
 class EventStormingGateImportTest {
 
-    private static final String BASE = "de.fourteen.erinnerungen";
+    private static final String FIXTURES = "de.fourteen.fixture";
+    private static final String BASE = FIXTURES + ".erinnerungen";
     private static final Path MODEL = Path.of("src/test/resources/contexts/Erinnerungen.yaml");
     private static final Path NOTES = Path.of("eventstorming/Notizen.yaml");
 
@@ -158,7 +159,7 @@ class EventStormingGateImportTest {
                 withNeighbor
                         ? List.of(new Neighbor(notesFile, "de.fourteen.notizen", NOTES_MAIN))
                         : List.of();
-        return Gate.check(file, BASE, classes, classes, neighbors);
+        return Gate.check(file, FIXTURES, BASE, classes, classes, neighbors);
     }
 
     /** The fixture classes, plus the classes of one package of {@code broken}. */

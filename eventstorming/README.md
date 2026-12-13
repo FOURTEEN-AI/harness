@@ -82,9 +82,11 @@ context Erinnerungen is the start for an agent; when the gate is green the file 
 `eventstorming/`.
 
 The gate takes the model file and the base package as parameters
-(`Gate.check(model, base, mainClasses, testClasses)`). The context of the tests,
+(`Gate.check(model, base, mainClasses, testClasses)`). The fixtures live below `de.fourteen.fixture`,
+so they do not look like contexts of the product; for them the root of the check `Package` is a
+parameter (`Gate.check(model, root, base, mainClasses, testClasses, neighbors)`). The context of the tests,
 `src/test/resources/contexts/Leistungsantrag.yaml` with the code in
-`src/test/java/de/fourteen/leistungsantrag`, shows a second one, and `EventStormingGateNegativeTest` breaks it
+`src/test/java/de/fourteen/fixture/leistungsantrag`, shows a second one, and `EventStormingGateNegativeTest` breaks it
 in every way the gate must find.
 
 ## Events of another context
@@ -118,5 +120,5 @@ check `Imports`:
 - the domain of this context has no copy of the event.
 
 `src/test/resources/contexts/Erinnerungen.yaml` with the code in
-`src/test/java/de/fourteen/erinnerungen` listens to `Notiz entfernt` of Notizen;
+`src/test/java/de/fourteen/fixture/erinnerungen` listens to `Notiz entfernt` of Notizen;
 `EventStormingGateImportTest` breaks it in each of these ways.
