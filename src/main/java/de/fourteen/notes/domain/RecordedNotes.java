@@ -4,11 +4,10 @@ import java.util.HashSet;
 import java.util.Set;
 import org.jmolecules.ddd.annotation.ValueObject;
 
-/** The notes that were counted. A note counts once. */
 @ValueObject
-public record CountedNotes(Set<NoteId> notes) {
+public record RecordedNotes(Set<NoteId> notes) {
 
-    public CountedNotes {
+    public RecordedNotes {
         notes = Set.copyOf(notes);
     }
 
@@ -16,10 +15,10 @@ public record CountedNotes(Set<NoteId> notes) {
         return notes.contains(note);
     }
 
-    public CountedNotes with(NoteId note) {
+    public RecordedNotes with(NoteId note) {
         Set<NoteId> all = new HashSet<>(notes);
         all.add(note);
-        return new CountedNotes(all);
+        return new RecordedNotes(all);
     }
 
     public Occurrences total() {

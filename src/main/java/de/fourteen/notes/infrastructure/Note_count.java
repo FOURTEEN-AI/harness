@@ -33,7 +33,7 @@ public class Note_count {
         jdbc.sql(
                         "insert into note_count_entry (note_id) select id from note where id = :id"
                                 + " on conflict do nothing")
-                .param("id", event.id().value())
+                .param("id", event.noteId().value())
                 .update();
     }
 

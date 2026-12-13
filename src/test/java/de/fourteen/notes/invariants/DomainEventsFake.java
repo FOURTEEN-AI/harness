@@ -1,14 +1,13 @@
 package de.fourteen.notes.invariants;
 
-import de.fourteen.notes.domain.Activity_recorded;
+import de.fourteen.notes.domain.Creation_recorded;
 import de.fourteen.notes.domain.DomainEvents;
 import de.fourteen.notes.domain.Note_created;
 import de.fourteen.notes.domain.Note_deleted;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The port, for tests: keeps what was published. */
-public class RecordingEvents implements DomainEvents {
+public class DomainEventsFake implements DomainEvents {
 
     private final List<Object> published = new ArrayList<>();
 
@@ -27,7 +26,7 @@ public class RecordingEvents implements DomainEvents {
     }
 
     @Override
-    public void publish(Activity_recorded event) {
+    public void publish(Creation_recorded event) {
         published.add(event);
     }
 }

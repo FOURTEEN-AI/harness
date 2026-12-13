@@ -6,21 +6,21 @@ deciders:
   - name: Note
     kind: aggregate
     invariants:
-      - id: text-is-never-blank
+      - id: text is never blank
         rule: A note has a text that is not blank and has at most 280 characters.
         test: NoteTextTest
   - name: Note removal
     kind: service
     invariants:
-      - id: unknown-note-is-not-found
+      - id: unknown note is not found
         rule: Removing a note that does not exist fails and sends no event.
         test: Note_removal_Test
-  - name: Activity
+  - name: Creation record
     kind: aggregate
     invariants:
-      - id: note-counts-once
+      - id: note counts once
         rule: A note is counted once, however often it is reported.
-        test: Activity_Test
+        test: Creation_record_Test
 
 commands:
   - name: Create note
@@ -39,32 +39,32 @@ commands:
     payload:
       - { name: id, type: NoteId }
 
-  - name: Record activity
-    handledBy: Activity
-    emits: [Activity recorded]
+  - name: Record creation
+    handledBy: Creation record
+    emits: [Creation recorded]
     payload:
       - { name: note, type: NoteId }
 
 events:
   - name: Note created
     payload:
-      - { name: id, type: NoteId }
+      - { name: noteId, type: NoteId }
       - { name: text, type: NoteText }
 
   - name: Note deleted
     payload:
       - { name: id, type: NoteId }
 
-  - name: Activity recorded
+  - name: Creation recorded
     payload:
       - { name: total, type: Occurrences }
 
 policies:
   - name: Record created notes
     on: Note created
-    issues: [Record activity]
+    issues: [Record creation]
     invariants:
-      - id: double-delivery-changes-nothing
+      - id: double delivery changes nothing
         rule: Delivered twice, the policy has the note counted once.
         test: Record_created_notes_Test
 
@@ -73,9 +73,9 @@ readModels:
     from: [Note created, Note deleted]
     usedBy: [Writer]
     invariants:
-      - id: double-delivery-changes-nothing
+      - id: double delivery changes nothing
         rule: Delivered twice, the projection leaves the state as it is.
         test: Note_count_Idempotence_Test
-      - id: rebuild-equals-projection
+      - id: rebuild equals projection
         rule: The rebuild from the notes gives the state that the projection of the events gave.
         test: Note_count_Rebuild_Test

@@ -1,6 +1,6 @@
 package de.fourteen.notes.infrastructure;
 
-import de.fourteen.notes.domain.Activity_recorded;
+import de.fourteen.notes.domain.Creation_recorded;
 import de.fourteen.notes.domain.DomainEvents;
 import de.fourteen.notes.domain.Note_created;
 import de.fourteen.notes.domain.Note_deleted;
@@ -33,7 +33,7 @@ class SpringDomainEvents implements DomainEvents {
     }
 
     @Override
-    public void publish(Activity_recorded event) {
+    public void publish(Creation_recorded event) {
         publisher.publishEvent(event);
     }
 }

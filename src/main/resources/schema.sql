@@ -4,8 +4,8 @@ create table if not exists note (
     created_at timestamptz not null default now()
 );
 
--- The notes that were counted (aggregate Activity).
-create table if not exists activity_note (
+-- The notes that were counted (aggregate Creation record).
+create table if not exists creation_record_note (
     note_id bigint primary key
 );
 

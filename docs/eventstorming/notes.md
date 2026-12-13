@@ -24,15 +24,15 @@ flowchart LR
     ui_Note_list["Note list"]:::ui
     command_Create_note["Create note"]:::command
     command_Delete_note["Delete note"]:::command
-    command_Record_activity["Record activity"]:::command
-    decider_Note["Note<br/>✓ text-is-never-blank"]:::decider
-    decider_Note_removal["Note removal<br/>✓ unknown-note-is-not-found"]:::decider
-    decider_Activity["Activity<br/>✓ note-counts-once"]:::decider
+    command_Record_creation["Record creation"]:::command
+    decider_Note["Note<br/>✓ text is never blank"]:::decider
+    decider_Note_removal["Note removal<br/>✓ unknown note is not found"]:::decider
+    decider_Creation_record["Creation record<br/>✓ note counts once"]:::decider
     event_Note_created["Note created"]:::event
     event_Note_deleted["Note deleted"]:::event
-    event_Activity_recorded["Activity recorded"]:::event
-    policy_Record_created_notes["Record created notes<br/>✓ double-delivery-changes-nothing"]:::policy
-    readmodel_Note_count["Note count<br/>✓ double-delivery-changes-nothing<br/>✓ rebuild-equals-projection"]:::readmodel
+    event_Creation_recorded["Creation recorded"]:::event
+    policy_Record_created_notes["Record created notes<br/>✓ double delivery changes nothing"]:::policy
+    readmodel_Note_count["Note count<br/>✓ double delivery changes nothing<br/>✓ rebuild equals projection"]:::readmodel
     actor_Writer --> ui_Note_form
     ui_Note_form --> command_Create_note
     command_Create_note --> decider_Note
@@ -41,10 +41,10 @@ flowchart LR
     ui_Note_list --> command_Delete_note
     command_Delete_note --> decider_Note_removal
     decider_Note_removal --> event_Note_deleted
-    command_Record_activity --> decider_Activity
-    decider_Activity --> event_Activity_recorded
+    command_Record_creation --> decider_Creation_record
+    decider_Creation_record --> event_Creation_recorded
     event_Note_created --> policy_Record_created_notes
-    policy_Record_created_notes --> command_Record_activity
+    policy_Record_created_notes --> command_Record_creation
     event_Note_created --> readmodel_Note_count
     event_Note_deleted --> readmodel_Note_count
     readmodel_Note_count --> actor_Writer
