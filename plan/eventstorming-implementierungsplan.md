@@ -1,6 +1,6 @@
 # Implementierungsplan: EventStorming als prüfbares Domänenmodell
 
-Fassung 3, überarbeitet nach dem Review von Fassung 2: ein Command je Entscheider, Spike vor der Referenzimplementierung, Event-Evolution als eigener Schritt, Pilot früher.
+Fassung 4, nach der Umsetzung. Gegenüber Fassung 3 geändert: keine `EventEnvelope` (Ergebnis des Spikes), Wiring über `@Configuration`, Handler mit zusätzlichem ID-Parameter bei neuen Aggregaten, `DomainEvents` auch für Application Services und Wiring erlaubt, Namen des Beispiels englisch, optionale Felder im Format. Stand der Schritte steht am Ende.
 
 ## Ziel
 
@@ -37,12 +37,12 @@ Nicht-Ziele:
 | Emission von Events | Driven Port `DomainEvents` in der Domäne, eine Überladung `publish(E)` pro Event; jederzeit aufrufbar |
 | Nachweis „Entscheider → Event“ und „Policy → Command“ | Die Überladung, die der Compiler wählt; ArchUnit liest den Aufruf. Keine Bytecode-Analyse |
 | Zustellung | Outbox in derselben Transaktion wie der Zustand (Spring Modulith Event Publication Registry), mindestens einmal |
-| Handler | `@DomainEventHandler` (Rolle im Gate) plus `@ApplicationModuleListener` (Zustellung, Wiederholung) |
+| Handler | `@DomainEventHandler` (Rolle im Gate) plus `@ApplicationModuleListener` (Zustellung, Wiederholung); nimmt das Event direkt als Parameter |
 | Idempotenz | Als Invariante mit Testklasse an jeder Policy und jedem Read Model |
-| Event-Metadaten | ID und Zeitpunkt vergibt der Adapter; sie stehen in einer Hülle `EventEnvelope<E>`, nicht in der Payload |
+| Event-Metadaten | Keine Hülle. Spike: Eine generische `EventEnvelope<E>` verliert beim Wiederholen aus der Outbox den Typ von `E` (Jackson 3 lehnt polymorphe Typisierung für `Object` ab). Idempotenz beruht auf der Identität im Event (z. B. `NoteId`), nicht auf einer Event-ID |
 | Read Models | Eigene Tabelle, Projektion idempotent; Neuaufbau aus dem Zustand der Aggregate, ein Test vergleicht beide Wege |
 | Event-Evolution | Nur additiv; Umbenennen oder Brechen nur mit Migration der Outbox im selben Pull Request. Prüfung als eigener Schritt, nicht Teil des Builds |
-| Outbox | Vergänglich. Read Models lassen sich nur aus dem Zustand der lebenden Aggregate neu aufbauen; diese Einschränkung ist akzeptiert |
+| Outbox | Vergänglich; `spring.modulith.events.completion-mode=delete` (im Spike bestätigt). Read Models lassen sich nur aus dem Zustand der lebenden Aggregate neu aufbauen; diese Einschränkung ist akzeptiert |
 | Boilerplate | Je Event eine Überladung in Port und Adapter: akzeptiert. Zyklen zwischen Policy und Command schließt die Fachlichkeit aus |
 | Schutz des Modells | Der Agent ändert Modell und Code frei; der Schutz vor schwachen Invarianten und Tests wird außerhalb dieses Plans gelöst |
 | Ringe | Domäne: Modell und Ports; Application: Application Services, Policies; Infrastructure: Adapter, Read Models |
@@ -122,7 +122,7 @@ jMolecules-Annotationen tragen die Rolle, der Klassenname trägt die Identität 
 | Modellelement | Code | Kante belegt durch |
 | --- | --- | --- |
 | Entscheider (Aggregate) | Domäne: Klasse mit `@AggregateRoot`, ein Feld oder eine Methode mit `@Identity`. Handler-Methode `handle(Command, DomainEvents)` | – |
-| Entscheider (Service) | Domäne: Klasse mit jMolecules-`@Service`, `DomainEvents` per Konstruktor. Wiring über `@Component` | – |
+| Entscheider (Service) | Domäne: Klasse mit jMolecules-`@Service`, `DomainEvents` per Konstruktor. Wiring über eine `@Configuration` in Infrastructure | – |
 | Command | Domäne: Record mit `@Command` | Handler-Methode mit `@CommandHandler` nimmt das Command als ersten Parameter |
 | Event | Domäne: Record mit `@DomainEvent` | Der Entscheider ruft die Überladung `publish(E)` des Ports auf |
 | `EventEnvelope<E>` | Eigenes Package `de.fourteen.notes.eventing` außerhalb der Ringe: generischer Record mit ID, Zeitpunkt und Event, ohne Fachwissen und nur mit JDK-Imports. Application (Policies) und Infrastructure (Adapter, Read Models) dürfen es importieren, die Domäne nicht und sie braucht es nicht | – |
@@ -234,9 +234,9 @@ Die Reihenfolge baut erst einen Spike zu den Annahmen, dann eine von Hand geschr
 
 Offen:
 
-- [ ] Negativtest für die Hexagonal-Regel von jMolecules (greift sie, oder ist sie hier wirkungslos?).
-- [ ] `EventEnvelope<E>`: Ob die Hülle bleibt und wo sie liegt (Package `eventing` außerhalb der Ringe oder Application-Ring), entscheidet der Spike (Schritt 3). Bleibt sie, prüft der Spike auch Zustellung, Typauflösung und Serialisierung; das Gate entpackt den Typparameter.
-- [ ] Aufbewahrung abgeschlossener Einträge in `event_publication`: Klärung im Spike (Schritt 3).
+- [x] Negativtest für die Hexagonal-Regel: `HexagonalRuleTest`; die Regel greift.
+- [x] `EventEnvelope<E>`: entfällt (Spike, Schritt 3).
+- [x] Aufbewahrung abgeschlossener Einträge: `completion-mode=delete`.
 - [ ] Wenn ein zweiter Context das Gate braucht: Extraktion in eine Bibliothek, Schnittstelle mit Modell-Pfad und Basis-Package als Parameter.
 - [ ] Mehrere Contexts: Events über Contexts hinweg, Modulith zeigt nur den Prozess.
 
@@ -249,3 +249,15 @@ Risiken:
 - **Neuaufbau nur aus lebenden Aggregaten.** Die Outbox ist vergänglich. Read Models, die von gelöschten Aggregaten oder von Historie abhängen, lassen sich damit nicht neu aufbauen.
 - **Mindestens einmal.** Doppelte Zustellung ist möglich, wenn ein Handler erfolgreich war und das Abhaken scheitert. Sicherheit gibt allein die Idempotenz der Handler.
 - **Lambdas und Streams.** Ein Aufruf im Lambda zählt für ArchUnit zur umgebenden Klasse und bleibt sichtbar. Wo er steht, und ob er überhaupt erreicht wird, prüft das Gate nicht.
+
+## Stand der Umsetzung
+
+Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Abweichungen und Befunde:
+
+- **Schema:** Eindeutige Namen über Elementtypen und „ein Command je Entscheider“ kann JSON Schema nicht ausdrücken; beides prüft `ModelReferences`. Neu im Format: `optional: true` an Payload-Feldern (Gate: gleichbedeutend mit `@Nullable`).
+- **Handler:** Bei einem neuen Aggregate kommt die ID vom Repository (`nextId()`) als Parameter nach dem Command. Application Services halten `DomainEvents`, weil sie es dem Handler des Aggregates übergeben; erlaubt sind auch Adapter und Wiring.
+- **Beispiel:** Das Notizen-Modell ist englisch (`eventstorming/notes.yaml`) und hat drei Entscheider (`Note` neu, `Note removal` als Service, `Activity` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode.
+- **Umlaute:** Error Prone `UnicodeInCode` lehnt sie ab; die Prüfung ist im Build abgeschaltet.
+- **Reihenfolge:** Asynchrone Zustellung kann Events vertauschen; die Projektion `Note count` prüft deshalb die Notiz selbst.
+- **Event-Evolution:** `./gradlew eventEvolutionCheck`, in CI nur bei Pull Requests. Eine Migration ist eine neue Datei unter `src/main/resources/outbox-migrations/`.
+- **Nicht erledigt:** Schritt 6 (Pilot an einem realen Context, braucht einen Workshop) und der Nachweis in Schritt 9, dass ein Agent das Modell bis zum grünen Gate neu erzeugt. Die Anweisungen stehen in `eventstorming/README.md` und `CLAUDE.md`.

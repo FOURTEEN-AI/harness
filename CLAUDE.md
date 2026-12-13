@@ -21,3 +21,11 @@ The source is `docs/Harness Coverage Wheel.html`. It is published at
 (a copy of that file) and `.nojekyll`. `pages.yml` copies the source to `index.html` on `gh-pages` when a push to `main` changes it, so
 only commit the source on `main`; do not edit `gh-pages` by hand. A push to `main` also starts the
 deploy to Fly (`ci.yml`), so push it only when asked.
+
+## EventStorming model
+
+`eventstorming/<context>.yaml` is the specification of a bounded context, and the build checks that
+the code says the same. Before you change the model, the domain or the application, read
+`eventstorming/README.md`: the naming rule, the conventions, and the loop with the gate
+(`./gradlew test --tests '*EventStormingGate*'`). Fix what a finding says; never weaken the gate or
+the model to make it pass.

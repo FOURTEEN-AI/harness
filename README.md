@@ -9,6 +9,8 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
   `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
 - [Domain model](docs/domain-model.md): the classes of the domain as a diagram, by building block of
   tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
+- [EventStorming](eventstorming/README.md): the specification of a bounded context as a YAML file that the
+  build checks against the code. The [board](docs/eventstorming/notes.md) is generated from it.
 - [Harness Coverage Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
   runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
   [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
@@ -42,6 +44,7 @@ cd frontend && pnpm dev # optional: frontend with hot reload on http://localhost
 | Spelling | typos for English (`_typos.toml`), cspell with a German dictionary for the UI and the acceptance tests (`frontend/cspell.json`). A correct unknown word goes into the word list, not into an inline ignore |
 | Markdown | markdownlint-cli2 (`.markdownlint.jsonc`) |
 | Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model.md` is the generated diagram. The pre-commit hook regenerates the file when the domain changes; by hand: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'` |
+| EventStorming | `EventStormingGateTest`: `eventstorming/notes.yaml` and the code say the same, in both directions (elements, roles, payload, every edge by a signature or a call, invariant tests, dependencies). `EventStormingGateNegativeTest` breaks a second context in every way the gate must find. `BoardTest`: `docs/eventstorming/*.md` is generated from the YAML; the pre-commit hook regenerates it, by hand `UPDATE_EVENTSTORMING_BOARD=1 ./gradlew cleanTest test --tests '*BoardTest'` |
 | Diagrams | every ```` ```mermaid ```` block must render (`.github/diagrams.sh`, needs Chrome; skipped locally without one, fails in CI) |
 
 Fix the type, do not silence the check. A suppression (`@SuppressWarnings` for NullAway or Error
@@ -57,6 +60,9 @@ Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real
 | `image-scan` | yes | builds the image from the jar and scans it with Trivy (`.github/image-scan.sh`): OS packages with a fixable HIGH or CRITICAL vulnerability, and the Dockerfile. Accepted findings go into `.trivyignore` with a reason and an expiry |
 | `license-scan` | yes | FOSSA (`.fossa.yml`): analyzes the Gradle and pnpm dependencies and fails on a violation of the license policy. Needs the secret `FOSSA_API_KEY`, also as Dependabot secret. An accepted finding is ignored in FOSSA with a note, per version |
 | `deploy` | | on `main` only, after `build` and `image-scan`: `flyctl deploy` |
+
+On pull requests CI also runs `./gradlew eventEvolutionCheck` (not part of `build`, it needs the git history):
+an event changes only additively, a break needs a migration of the outbox in the same pull request.
 
 ### Locally, before a commit
 
