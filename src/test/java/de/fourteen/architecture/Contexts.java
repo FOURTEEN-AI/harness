@@ -14,14 +14,14 @@ import java.util.stream.Stream;
  * production sources. The architecture checks run on each of them, so a new context is checked
  * without a change here.
  */
-final class Contexts {
+public final class Contexts {
 
-    static final Path SOURCES = Path.of("src/main/java/de/fourteen");
+    public static final Path SOURCES = Path.of("src/main/java/de/fourteen");
 
     private Contexts() {}
 
     /** The package names in lower case, such as {@code notizen} and {@code erinnerungen}. */
-    static List<String> names() {
+    public static List<String> names() {
         try (Stream<Path> directories = Files.list(SOURCES)) {
             List<String> names =
                     directories
@@ -36,11 +36,11 @@ final class Contexts {
         }
     }
 
-    static Path sources(String context) {
+    public static Path sources(String context) {
         return SOURCES.resolve(context);
     }
 
-    static String packageOf(String context) {
+    public static String packageOf(String context) {
         return "de.fourteen." + context;
     }
 }

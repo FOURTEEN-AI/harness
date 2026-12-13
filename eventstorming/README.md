@@ -1,7 +1,7 @@
 # EventStorming as a checkable domain model
 
 `eventstorming/<context>.yaml` is the specification of a bounded context. The code must say the
-same; the gate (`EventStormingGateTest` for Notizen, `EventStormingGateErinnerungenTest` for Erinnerungen) fails the build on every difference, in both directions. Read this
+same; the gate (`EventStormingGateTest`, one run per context) fails the build on every difference, in both directions. Read this
 file before you change the model or the code of a context.
 
 - Models: [Notizen.yaml](Notizen.yaml) and [Erinnerungen.yaml](Erinnerungen.yaml), validated by
@@ -89,8 +89,9 @@ A model without code is a draft: it lives in `eventstorming/entwurf/` until the 
 the build reads every file of `eventstorming/` and wants the code of its context. When the gate is
 green the file moves to `eventstorming/`, as the model of Erinnerungen did.
 
-The gate has one test class per context (`EventStormingGateErinnerungenTest` is the model for a new
-one); add it with the model. The architecture checks in `de.fourteen.architecture` (onion rings,
+`EventStormingGateTest` runs for every package below `de.fourteen` and needs no change for a new
+context: the model is `eventstorming/<Context>.yaml`, the neighbors are the contexts named in
+`imports`. A package without a model, or a model without a package, fails the build. The architecture checks in `de.fourteen.architecture` (onion rings,
 jMolecules, mutability, domain types) need nothing: they run for every package below `de.fourteen`.
 
 The gate takes the model file and the base package as parameters
