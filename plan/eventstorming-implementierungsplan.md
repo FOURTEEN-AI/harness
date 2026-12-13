@@ -277,7 +277,7 @@ Schritte 1 bis 10 sind umgesetzt, `./gradlew build` ist grün; was offen bleibt,
 
 - **Schema:** Eindeutige Namen über Elementtypen und „ein Command je Entscheider“ kann JSON Schema nicht ausdrücken; beides prüft `ModelReferences`. Neu im Format: `optional: true` an Payload-Feldern (Gate: gleichbedeutend mit `@Nullable`).
 - **Handler:** Bei einem neuen Aggregate kommt die ID vom Repository (`nextId()`) als Parameter nach dem Command. Der Handler gibt seine Events zurück (Decider-Stil); Application Services halten `DomainEvents` und senden sie; erlaubt sind auch Adapter und Wiring.
-- **Beispiel:** Das Notizen-Modell ist deutsch (`eventstorming/Notizen.yaml`) und hat drei Entscheider (`Notiz` neu, `Notizentfernung` als Service, `Erstellungsprotokoll` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode, das Erinnerungen-Modell das dritte (Events über Contexts).
+- **Beispiel:** Das Notizen-Modell ist deutsch (`eventstorming/Notizen.yaml`) und hat drei Entscheider (`Notiz` neu, `Notizentfernung` als Service, `Erstellungsprotokoll` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode, das Auszahlung-Modell das dritte (Events über Contexts).
   Umbenennung gegenüber Fassung 5:
 
   | Element | Fassung 5 | Fassung 6 |
