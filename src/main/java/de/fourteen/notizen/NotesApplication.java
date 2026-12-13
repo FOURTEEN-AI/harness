@@ -4,7 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {"de.fourteen.notizen", "de.fourteen.erinnerungen"})
 @ConfigurationPropertiesScan
 public class NotesApplication {
 

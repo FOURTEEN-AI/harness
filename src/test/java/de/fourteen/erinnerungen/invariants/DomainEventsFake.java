@@ -1,0 +1,22 @@
+package de.fourteen.erinnerungen.invariants;
+
+import de.fourteen.erinnerungen.domain.DomainEvents;
+import de.fourteen.erinnerungen.domain.Erinnerung_geplant;
+import de.fourteen.erinnerungen.domain.Erinnerung_verworfen;
+import java.util.ArrayList;
+import java.util.List;
+
+class DomainEventsFake implements DomainEvents {
+
+    final List<Object> published = new ArrayList<>();
+
+    @Override
+    public void publish(Erinnerung_geplant event) {
+        published.add(event);
+    }
+
+    @Override
+    public void publish(Erinnerung_verworfen event) {
+        published.add(event);
+    }
+}

@@ -1,0 +1,27 @@
+package de.fourteen.erinnerungen.application;
+
+import de.fourteen.erinnerungen.domain.DomainEvents;
+import de.fourteen.erinnerungen.domain.Erinnerung;
+import de.fourteen.erinnerungen.domain.ErinnerungRepository;
+import de.fourteen.erinnerungen.domain.Erinnerungsziel;
+import org.jmolecules.architecture.cqrs.CommandHandler;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class ErinnerungPlanen {
+
+    private final ErinnerungRepository erinnerungen;
+    private final DomainEvents ereignisse;
+
+    public ErinnerungPlanen(ErinnerungRepository erinnerungen, DomainEvents ereignisse) {
+        this.erinnerungen = erinnerungen;
+        this.ereignisse = ereignisse;
+    }
+
+    @CommandHandler
+    public void Erinnerung_planen(Erinnerungsziel ziel) {
+        erinnerungen.add(Erinnerung.Erinnerung_planen(ziel, erinnerungen.nextId(), ereignisse));
+    }
+}

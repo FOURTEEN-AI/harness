@@ -1,0 +1,32 @@
+package de.fourteen.erinnerungen.invariants;
+
+import de.fourteen.erinnerungen.domain.Erinnerung;
+import de.fourteen.erinnerungen.domain.ErinnerungId;
+import de.fourteen.erinnerungen.domain.ErinnerungRepository;
+import de.fourteen.erinnerungen.domain.NotizId;
+import java.util.ArrayList;
+import java.util.List;
+
+class InMemoryErinnerungRepository implements ErinnerungRepository {
+
+    final List<Erinnerung> erinnerungen = new ArrayList<>();
+    private long nextId = 1;
+
+    @Override
+    public ErinnerungId nextId() {
+        return new ErinnerungId(nextId++);
+    }
+
+    @Override
+    public void add(Erinnerung erinnerung) {
+        erinnerungen.add(erinnerung);
+    }
+
+    @Override
+    public List<Erinnerung> removeOf(NotizId notiz) {
+        List<Erinnerung> removed =
+                erinnerungen.stream().filter(e -> e.ziel().notiz().equals(notiz)).toList();
+        erinnerungen.removeAll(removed);
+        return removed;
+    }
+}

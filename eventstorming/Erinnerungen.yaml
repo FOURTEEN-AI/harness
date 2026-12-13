@@ -1,8 +1,5 @@
-# EventStorming des Bounded Context Erinnerungen: Ergebnis des Workshops (Entwurf) und Ausgangspunkt
-# für die Schritte 6 und 9 des Plans. Der Code fehlt noch, deshalb liegt die Datei in entwurf/ und
-# kein Test liest sie. Der Agent erzeugt den Code aus dieser Datei, bis das Gate grün ist; dann zieht
-# sie nach eventstorming/ um. Eine Erinnerung gehört zu einer Notiz, die ein Schreiber bewusst
-# auswählt; der Context reagiert auf das Entfernen einer Notiz (Context Notizen).
+# EventStorming des Bounded Context Erinnerungen. Eine Erinnerung gehört zu einer Notiz, die ein
+# Schreiber bewusst auswählt; der Context reagiert auf das Entfernen einer Notiz (Context Notizen).
 
 context: Erinnerungen
 
@@ -33,8 +30,7 @@ commands:
     handledBy: Erinnerung
     emits: [Erinnerung geplant]
     payload:
-      - { name: notiz, type: NotizId }
-      - { name: zeitpunkt, type: Zeitpunkt }
+      - { name: ziel, type: Erinnerungsziel }
 
   - name: Erinnerungen verwerfen
     handledBy: Erinnerungsverwerfung
@@ -46,8 +42,7 @@ events:
   - name: Erinnerung geplant
     payload:
       - { name: erinnerungId, type: ErinnerungId }
-      - { name: notiz, type: NotizId }
-      - { name: zeitpunkt, type: Zeitpunkt }
+      - { name: ziel, type: Erinnerungsziel }
 
   - name: Erinnerung verworfen
     payload:
