@@ -1,17 +1,20 @@
 # EventStorming as a checkable domain model
 
 `eventstorming/<context>.yaml` is the specification of a bounded context. The code must say the
-same; `EventStormingGateTest` fails the build on every difference, in both directions. Read this
+same; the gate (`EventStormingGateTest` for Notizen, `EventStormingGateErinnerungenTest` for Erinnerungen) fails the build on every difference, in both directions. Read this
 file before you change the model or the code of a context.
 
-- Model: [Notizen.yaml](Notizen.yaml), validated by [schema.json](schema.json).
-- Board (generated, for review): [docs/eventstorming/Notizen.md](../docs/eventstorming/Notizen.md).
-- Structure of the code (generated): [docs/domain-model/Notizen.md](../docs/domain-model/Notizen.md).
+- Models: [Notizen.yaml](Notizen.yaml) and [Erinnerungen.yaml](Erinnerungen.yaml), validated by
+  [schema.json](schema.json).
+- Boards (generated, for review): [Notizen](../docs/eventstorming/Notizen.md),
+  [Erinnerungen](../docs/eventstorming/Erinnerungen.md).
+- Structure of the code (generated): [Notizen](../docs/domain-model/Notizen.md),
+  [Erinnerungen](../docs/domain-model/Erinnerungen.md).
 - Gate and its tests: `src/test/java/de/fourteen/eventstorming/`.
 
 ## The loop
 
-1. Change the model (`Notizen.yaml`) and the code together.
+1. Change the model (`<Context>.yaml`) and the code together.
 2. `./gradlew test --tests '*EventStormingGate*'` (seconds, no Docker). Every finding names the check, the
    element of the model, the element of the code and the direction (`model → code` or
    `code → model`). Fix what the finding says; do not weaken the gate.
@@ -77,9 +80,12 @@ A context is named once, and the rest follows from the name; the gate checks bot
   the gate are no context and live in `de.fourteen.eventstorming`.
 
 A model without code is a draft: it lives in `eventstorming/entwurf/` until the code exists, because
-the build reads every file of `eventstorming/` and wants the code of its context. The draft of the
-context Erinnerungen is the start for an agent; when the gate is green the file moves to
-`eventstorming/`.
+the build reads every file of `eventstorming/` and wants the code of its context. When the gate is
+green the file moves to `eventstorming/`, as the model of Erinnerungen did.
+
+The gate has one test class per context (`EventStormingGateErinnerungenTest` is the model for a new
+one); add it with the model. The architecture checks in `de.fourteen.architecture` (onion rings,
+jMolecules, mutability, domain types) need nothing: they run for every package below `de.fourteen`.
 
 The gate takes the model file and the base package as parameters
 (`Gate.check(model, base, mainClasses, testClasses)`). The fixtures live below `de.fourteen.fixture`,
