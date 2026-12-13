@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventStorming of a bounded context",
+  "description": "Elements refer to each other by their business name. The references, the uniqueness of the names across all element types and 'at most one command per decider' cannot be said in JSON Schema; the gate checks them (ModelReferences).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["context", "deciders", "commands", "events"],
+  "properties": {
+    "context": { "$ref": "#/$defs/name" },
+    "deciders": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/decider" } },
+    "commands": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/command" } },
+    "events": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/event" } },
+    "policies": { "type": "array", "items": { "$ref": "#/$defs/policy" } },
+    "readModels": { "type": "array", "items": { "$ref": "#/$defs/readModel" } }
+  },
+  "$defs": {
+    "name": {
+      "description": "Letters (umlauts included), digits and single spaces. A space becomes an underscore in the Java name.",
+      "type": "string",
+      "pattern": "^[\\p{L}][\\p{L}\\p{N}]*( [\\p{L}\\p{N}]+)*$"
+    },
+    "identifier": {
+      "description": "A Java identifier: the name of a payload field or of a test class.",
+      "type": "string",
+      "pattern": "^[\\p{L}_][\\p{L}\\p{N}_]*$"
+    },
+    "names": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+    "payloadField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "$ref": "#/$defs/identifier" },
+        "type": { "$ref": "#/$defs/name" },
+        "optional": { "description": "May be missing: @Nullable in the code. A new field of an event must be optional.", "type": "boolean" }
+      }
+    },
+    "payload": { "type": "array", "items": { "$ref": "#/$defs/payloadField" } },
+    "invariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rule", "test"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "rule": { "type": "string", "minLength": 1 },
+        "test": { "$ref": "#/$defs/identifier" }
+      }
+    },
+    "invariants": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/invariant" } },
+    "decider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "kind": { "enum": ["aggregate", "service"] },
+        "invariants": { "$ref": "#/$defs/invariants" }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "handledBy", "emits", "payload"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "actor": { "description": "Documentation only.", "$ref": "#/$defs/name" },
+        "ui": { "description": "Documentation only.", "$ref": "#/$defs/name" },
+        "handledBy": { "$ref": "#/$defs/name" },
+        "emits": { "$ref": "#/$defs/names" },
+        "payload": { "$ref": "#/$defs/payload" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "payload"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "payload": { "$ref": "#/$defs/payload" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "on", "issues", "invariants"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "on": { "$ref": "#/$defs/name" },
+        "issues": { "$ref": "#/$defs/names" },
+        "invariants": { "$ref": "#/$defs/invariants" }
+      }
+    },
+    "readModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "from", "invariants"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "from": { "$ref": "#/$defs/names" },
+        "usedBy": { "description": "Documentation only.", "type": "array", "items": { "$ref": "#/$defs/name" } },
+        "invariants": { "$ref": "#/$defs/invariants" }
+      }
+    }
+  }
+}

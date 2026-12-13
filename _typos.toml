@@ -5,6 +5,9 @@ extend-exclude = [
   "frontend/pnpm-lock.yaml",
   # German like the scenarios they implement; cspell checks them.
   "src/test/java/de/fourteen/notes/acceptance/",
+  # The second EventStorming context, in German with umlauts (Leistungsantrag).
+  "src/test/java/de/fourteen/antrag/",
+  "src/test/resources/eventstorming/leistungsantrag.yaml",
   # Plans in German, for people; no spell check.
   "plan/",
 ]

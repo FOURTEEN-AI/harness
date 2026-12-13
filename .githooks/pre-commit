@@ -3,7 +3,8 @@
 # (typos for English, cspell for the German files), a Markdown finding
 # (markdownlint), a Mermaid diagram that does not render (.github/diagrams.sh), Java that does not
 # compile under the type checks, TypeScript that does not compile, and regenerates the domain model
-# diagram (docs/domain-model.md) when the domain changes, an enforced smell of
+# diagram (docs/domain-model.md) when the domain changes and the EventStorming boards
+# (docs/eventstorming/) when a model or the domain changes, an enforced smell of
 # habit-hooks (.github/smells.sh, as in CI), unformatted code (Spotless, Prettier), an ESLint or
 # knip finding, a failing fast test (domain, acceptance, infrastructure, architecture), and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree).
@@ -62,13 +63,22 @@ if git diff --cached --name-only --diff-filter=ACM \
   UPDATE_DOMAIN_MODEL=1 ./gradlew test --rerun -q --tests 'de.fourteen.notes.domain.DomainModelTest' || exit 1
   git add docs/domain-model.md
 fi
+# The board of every EventStorming (docs/eventstorming/*.md) is generated from eventstorming/*.yaml
+# in the same way, and also when the domain or the application changes: the gate in the build
+# compares the committed board with the generated one.
+if git diff --cached --name-only --diff-filter=ACM \
+  | grep -qE '^(eventstorming/|src/main/java/de/fourteen/notes/(domain|application)/|src/test/java/de/fourteen/notes/eventstorming/Board|build\.gradle$)'; then
+  UPDATE_EVENTSTORMING_BOARD=1 ./gradlew test --rerun -q --tests 'de.fourteen.notes.eventstorming.BoardTest' || exit 1
+  git add docs/eventstorming
+fi
 # Format, lint and fast tests: what CI would fail on later. Format and lint need the frontend's
 # node_modules; a missing tool is skipped, CI checks anyway. `./gradlew format` fixes the format.
 staged_changes="$(git diff --cached --name-only --diff-filter=ACM)"
 if grep -qE '^(src/.*\.java|build\.gradle)$' <<< "$staged_changes"; then
   ./gradlew spotlessCheck -q || { echo "pre-commit: unformatted Java, run ./gradlew format" >&2; exit 1; }
   ./gradlew test -q --tests 'de.fourteen.notes.domain.*' --tests 'de.fourteen.notes.infrastructure.*' \
-    --tests 'de.fourteen.notes.acceptance.*' --tests 'de.fourteen.notes.OnionArchitectureTest' || exit 1
+    --tests 'de.fourteen.notes.acceptance.*' --tests 'de.fourteen.notes.OnionArchitectureTest' \
+    --tests 'de.fourteen.notes.eventstorming.*' || exit 1
 fi
 if grep -qE '^frontend/(src/.*|[^/]*\.(js|json|ts|html))$' <<< "$staged_changes" \
   && [ -x frontend/node_modules/.bin/prettier ]; then
