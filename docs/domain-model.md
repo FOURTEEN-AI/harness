@@ -59,6 +59,9 @@ classDiagram
         NoteText text
         OffsetDateTime createdAt
         +Create_note(NoteText, NoteId, DomainEvents)$ Note
+        +createdAt() OffsetDateTime
+        +id() NoteId
+        +text() NoteText
     }
     class NoteId {
         <<ValueObject>>
