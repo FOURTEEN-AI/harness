@@ -69,7 +69,7 @@ class DomainTypesTest {
     void the_rules_look_at_the_real_classes_of_the_domain(String context) throws IOException {
         assertThat(domainClasses(context))
                 .extracting(Class::getSimpleName)
-                .contains("DomainException", "DomainEvents");
+                .contains("DomainException");
     }
 
     @ParameterizedTest

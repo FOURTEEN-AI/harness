@@ -33,7 +33,7 @@ class Erinnerungen_zu_entfernter_Notiz_verwerfen_Test {
             var policy =
                     new Erinnerungen_zu_entfernter_Notiz_verwerfen(
                             new ErinnerungenVerwerfen(
-                                    new Erinnerungsverwerfung(repository, events)));
+                                    new Erinnerungsverwerfung(repository), events));
             var ereignis = new Notiz_entfernt(new de.fourteen.notizen.domain.NotizId(5));
 
             policy.on(ereignis);

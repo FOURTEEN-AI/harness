@@ -19,10 +19,14 @@ public class Notiz {
         this.erstelltAm = erstelltAm;
     }
 
+    /** The decision of the handler: the new aggregate and the event that says so. */
+    public record Entscheidung(Notiz notiz, Notiz_erstellt ereignis) {}
+
     @CommandHandler
-    public static Notiz Notiz_erstellen(Notiztext text, NotizId id, DomainEvents events) {
-        events.publish(new Notiz_erstellt(id, text));
-        return new Notiz(id, text, OffsetDateTime.now(ZoneOffset.UTC));
+    public static Entscheidung Notiz_erstellen(Notiztext text, NotizId id) {
+        return new Entscheidung(
+                new Notiz(id, text, OffsetDateTime.now(ZoneOffset.UTC)),
+                new Notiz_erstellt(id, text));
     }
 
     public NotizId id() {

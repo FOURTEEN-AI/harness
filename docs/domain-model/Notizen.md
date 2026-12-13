@@ -35,7 +35,7 @@ classDiagram
         <<AggregateRoot>>
         ErstellungsprotokollId id
         ProtokollierteNotizen protokollierteNotizen
-        +Erstellung_protokollieren(NotizId, DomainEvents) void
+        +Erstellung_protokollieren(NotizId) Optional~Erstellung_protokolliert~
         +erstellteNotizen() Collection~NotizId~
         +gesamtzahl() Anzahl
         +id() ErstellungsprotokollId
@@ -54,7 +54,7 @@ classDiagram
         NotizId id
         Notiztext text
         OffsetDateTime erstelltAm
-        +Notiz_erstellen(Notiztext, NotizId, DomainEvents)$ Notiz
+        +Notiz_erstellen(Notiztext, NotizId)$ Entscheidung
         +erstelltAm() OffsetDateTime
         +id() NotizId
         +text() Notiztext
@@ -94,8 +94,7 @@ classDiagram
     class Notizentfernung {
         <<DomainService>>
         NotizRepository notizen
-        DomainEvents events
-        +Notiz_entfernen(NotizId) void
+        +Notiz_entfernen(NotizId) Notiz_entfernt
     }
     class Notiztext {
         <<ValueObject>>
@@ -121,15 +120,15 @@ classDiagram
     Erstellungsprotokoll *-- ErstellungsprotokollId
     Erstellungsprotokoll *-- ProtokollierteNotizen
     Erstellungsprotokoll ..> Anzahl
-    Erstellungsprotokoll ..> DomainEvents
+    Erstellungsprotokoll ..> Erstellung_protokolliert
     Erstellungsprotokoll ..> ErstellungsprotokollId
     Erstellungsprotokoll ..> NotizId
     ErstellungsprotokollRepository ..> Erstellungsprotokoll
     Notiz *-- NotizId
     Notiz *-- Notiztext
-    Notiz ..> DomainEvents
     Notiz ..> NotizId
     Notiz ..> Notiztext
+    NotizEntfernen --> DomainEvents
     NotizEntfernen --> Notizentfernung
     NotizEntfernen ..> NotizId
     NotizErstellen --> DomainEvents
@@ -143,9 +142,9 @@ classDiagram
     Notiz_erstellt *-- Notiztext
     NotizenAuflisten --> NotizRepository
     NotizenAuflisten ..> Notiz
-    Notizentfernung *-- DomainEvents
     Notizentfernung *-- NotizRepository
     Notizentfernung ..> NotizId
+    Notizentfernung ..> Notiz_entfernt
     ProtokollierteNotizen *-- NotizId
     ProtokollierteNotizen ..> Anzahl
     ProtokollierteNotizen ..> NotizId

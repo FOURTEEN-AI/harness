@@ -15,8 +15,7 @@ import org.junit.jupiter.api.Test;
 class Erinnerungsverwerfung_Test {
 
     private final InMemoryErinnerungRepository repository = new InMemoryErinnerungRepository();
-    private final DomainEventsFake events = new DomainEventsFake();
-    private final Erinnerungsverwerfung verwerfung = new Erinnerungsverwerfung(repository, events);
+    private final Erinnerungsverwerfung verwerfung = new Erinnerungsverwerfung(repository);
 
     private Erinnerung plane(NotizId notiz) {
         Erinnerung e =
@@ -36,10 +35,10 @@ class Erinnerungsverwerfung_Test {
             Erinnerung b = plane(new NotizId(1));
             Erinnerung fremd = plane(new NotizId(2));
 
-            verwerfung.Erinnerungen_verwerfen(new NotizId(1));
+            var ereignisse = verwerfung.Erinnerungen_verwerfen(new NotizId(1));
 
             assertThat(repository.erinnerungen).containsExactly(fremd);
-            assertThat(events.published)
+            assertThat(ereignisse)
                     .containsExactly(
                             new Erinnerung_verworfen(a.id()), new Erinnerung_verworfen(b.id()));
         }
@@ -48,9 +47,9 @@ class Erinnerungsverwerfung_Test {
         void without_reminders_no_event_is_sent() {
             plane(new NotizId(2));
 
-            verwerfung.Erinnerungen_verwerfen(new NotizId(1));
+            var ereignisse = verwerfung.Erinnerungen_verwerfen(new NotizId(1));
 
-            assertThat(events.published).isEmpty();
+            assertThat(ereignisse).isEmpty();
         }
     }
 }

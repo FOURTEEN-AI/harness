@@ -1,6 +1,5 @@
 package de.fourteen.fixture.erinnerungen.application;
 
-import de.fourteen.fixture.erinnerungen.domain.DomainEvents;
 import de.fourteen.fixture.erinnerungen.domain.Erinnerung;
 import de.fourteen.fixture.erinnerungen.domain.ErinnerungRepository;
 import de.fourteen.fixture.erinnerungen.domain.NotizId;
@@ -19,7 +18,9 @@ public class ErinnerungPlanen {
 
     @CommandHandler
     public void Erinnerung_planen(NotizId notiz, Zeitpunkt zeitpunkt) {
-        erinnerungen.add(
-                Erinnerung.Erinnerung_planen(notiz, zeitpunkt, erinnerungen.nextId(), ereignisse));
+        Erinnerung.Entscheidung entscheidung =
+                Erinnerung.Erinnerung_planen(notiz, zeitpunkt, erinnerungen.nextId());
+        erinnerungen.add(entscheidung.erinnerung());
+        ereignisse.publish(entscheidung.ereignis());
     }
 }

@@ -107,8 +107,11 @@ final class Code {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * The port of the events is part of the application: the decider returns events, it sends none.
+     */
     java.util.Optional<JavaClass> port() {
-        return ring("domain").stream()
+        return ring("application").stream()
                 .filter(c -> c.getSimpleName().equals("DomainEvents"))
                 .filter(c -> c.isAnnotatedWith(SecondaryPort.class))
                 .findFirst();

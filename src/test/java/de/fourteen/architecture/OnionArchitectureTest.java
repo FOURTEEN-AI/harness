@@ -52,11 +52,13 @@ class OnionArchitectureTest {
 
     @ParameterizedTest
     @MethodSource("contexts")
-    void infrastructure_implements_only_domain_ports(String context) throws IOException {
+    void infrastructure_implements_only_ports(String context) throws IOException {
+        String port = Contexts.packageOf(context) + ".application.DomainEvents";
         assertThat(imports(context, "infrastructure"))
                 .noneMatch(i ->
                         i.startsWith(Contexts.packageOf(context) + ".web.")
-                                || i.startsWith(Contexts.packageOf(context) + ".application."));
+                                || (i.startsWith(Contexts.packageOf(context) + ".application.")
+                                        && !i.equals(port)));
     }
 
     @ParameterizedTest

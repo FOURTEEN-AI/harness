@@ -18,7 +18,7 @@ classDiagram
         <<AggregateRoot>>
         ErinnerungId id
         Erinnerungsziel ziel
-        +Erinnerung_planen(Erinnerungsziel, ErinnerungId, DomainEvents)$ Erinnerung
+        +Erinnerung_planen(Erinnerungsziel, ErinnerungId)$ Entscheidung
         +id() ErinnerungId
         +ziel() Erinnerungsziel
     }
@@ -56,8 +56,7 @@ classDiagram
     class Erinnerungsverwerfung {
         <<DomainService>>
         ErinnerungRepository erinnerungen
-        DomainEvents ereignisse
-        +Erinnerungen_verwerfen(NotizId) void
+        +Erinnerungen_verwerfen(NotizId) List~Erinnerung_verworfen~
     }
     class Erinnerungsziel {
         <<ValueObject>>
@@ -76,7 +75,6 @@ classDiagram
     DomainEvents ..> Erinnerung_verworfen
     Erinnerung *-- ErinnerungId
     Erinnerung *-- Erinnerungsziel
-    Erinnerung ..> DomainEvents
     Erinnerung ..> ErinnerungId
     Erinnerung ..> Erinnerungsziel
     ErinnerungPlanen --> DomainEvents
@@ -88,11 +86,12 @@ classDiagram
     Erinnerung_geplant *-- ErinnerungId
     Erinnerung_geplant *-- Erinnerungsziel
     Erinnerung_verworfen *-- ErinnerungId
+    ErinnerungenVerwerfen --> DomainEvents
     ErinnerungenVerwerfen --> Erinnerungsverwerfung
     ErinnerungenVerwerfen ..> NotizId
     Erinnerungen_zu_entfernter_Notiz_verwerfen --> ErinnerungenVerwerfen
-    Erinnerungsverwerfung *-- DomainEvents
     Erinnerungsverwerfung *-- ErinnerungRepository
+    Erinnerungsverwerfung ..> Erinnerung_verworfen
     Erinnerungsverwerfung ..> NotizId
     Erinnerungsziel *-- NotizId
     Erinnerungsziel *-- Zeitpunkt

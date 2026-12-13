@@ -1,6 +1,5 @@
 package de.fourteen.erinnerungen.infrastructure;
 
-import de.fourteen.erinnerungen.domain.DomainEvents;
 import de.fourteen.erinnerungen.domain.ErinnerungRepository;
 import de.fourteen.erinnerungen.domain.Erinnerungsverwerfung;
 import org.springframework.context.annotation.Bean;
@@ -11,8 +10,7 @@ import org.springframework.context.annotation.Configuration;
 class ErinnerungenWiring {
 
     @Bean
-    Erinnerungsverwerfung erinnerungsverwerfung(
-            ErinnerungRepository erinnerungen, DomainEvents events) {
-        return new Erinnerungsverwerfung(erinnerungen, events);
+    Erinnerungsverwerfung erinnerungsverwerfung(ErinnerungRepository erinnerungen) {
+        return new Erinnerungsverwerfung(erinnerungen);
     }
 }

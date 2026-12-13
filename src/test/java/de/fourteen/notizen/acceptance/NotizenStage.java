@@ -7,10 +7,10 @@ import com.tngtech.jgiven.annotation.As;
 import com.tngtech.jgiven.annotation.Pending;
 import com.tngtech.jgiven.annotation.ProvidedScenarioState;
 import com.tngtech.jgiven.annotation.ScenarioState;
+import de.fourteen.notizen.application.DomainEvents;
 import de.fourteen.notizen.application.NotizEntfernen;
 import de.fourteen.notizen.application.NotizErstellen;
 import de.fourteen.notizen.application.NotizenAuflisten;
-import de.fourteen.notizen.domain.DomainEvents;
 import de.fourteen.notizen.domain.DomainException;
 import de.fourteen.notizen.domain.Notiz;
 import de.fourteen.notizen.domain.NotizId;
@@ -33,7 +33,7 @@ public class NotizenStage extends Stage<NotizenStage> {
 
     private final NotizErstellen anlegen = new NotizErstellen(repository, events);
     private final NotizEntfernen loeschen =
-            new NotizEntfernen(new Notizentfernung(repository, events));
+            new NotizEntfernen(new Notizentfernung(repository), events);
 
     @ScenarioState private Notiz zuletztGespeichert;
     @ScenarioState private DomainException fehler;

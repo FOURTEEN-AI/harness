@@ -1,8 +1,6 @@
 package de.fourteen.notizen.application;
 
-import de.fourteen.notizen.domain.DomainEvents;
 import de.fourteen.notizen.domain.Notiz;
-import de.fourteen.notizen.domain.NotizId;
 import de.fourteen.notizen.domain.NotizRepository;
 import de.fourteen.notizen.domain.Notiztext;
 import org.jmolecules.architecture.cqrs.CommandHandler;
@@ -23,9 +21,9 @@ public class NotizErstellen {
 
     @CommandHandler
     public Notiz Notiz_erstellen(Notiztext text) {
-        NotizId id = notizen.nextId();
-        Notiz note = Notiz.Notiz_erstellen(text, id, events);
-        notizen.add(note);
-        return note;
+        Notiz.Entscheidung entscheidung = Notiz.Notiz_erstellen(text, notizen.nextId());
+        notizen.add(entscheidung.notiz());
+        events.publish(entscheidung.ereignis());
+        return entscheidung.notiz();
     }
 }

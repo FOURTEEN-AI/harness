@@ -1,6 +1,7 @@
 package de.fourteen.notizen.domain;
 
 import java.util.Collection;
+import java.util.Optional;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
@@ -17,12 +18,12 @@ public class Erstellungsprotokoll {
     }
 
     @CommandHandler
-    public void Erstellung_protokollieren(NotizId notiz, DomainEvents events) {
+    public Optional<Erstellung_protokolliert> Erstellung_protokollieren(NotizId notiz) {
         if (protokollierteNotizen.contains(notiz)) {
-            return;
+            return Optional.empty();
         }
         protokollierteNotizen = protokollierteNotizen.with(notiz);
-        events.publish(new Erstellung_protokolliert(protokollierteNotizen.gesamt()));
+        return Optional.of(new Erstellung_protokolliert(protokollierteNotizen.gesamt()));
     }
 
     public ErstellungsprotokollId id() {

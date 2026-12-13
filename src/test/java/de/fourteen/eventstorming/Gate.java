@@ -270,7 +270,8 @@ public final class Gate {
         for (JavaClass type : code.ring("domain")) {
             if (type.isAssignableTo(Throwable.class)
                     || type.isAnnotation()
-                    || insideException(type)) {
+                    || insideException(type)
+                    || insideDecider(type)) {
                 continue;
             }
             if (type.isAnnotatedWith(Command.class)) {
@@ -299,6 +300,15 @@ public final class Gate {
                                         + roles);
             }
         }
+    }
+
+    /** A record nested in a decider is the result of its handler: it belongs to the decider. */
+    private static boolean insideDecider(JavaClass type) {
+        return type.getEnclosingClass()
+                .map(outer ->
+                        outer.isAnnotatedWith(AggregateRoot.class)
+                                || outer.isAnnotatedWith(Service.class))
+                .orElse(false);
     }
 
     /** A type nested in an exception, such as its kind, belongs to the exception. */
@@ -808,39 +818,100 @@ public final class Gate {
 
     // ---- Decider → event ----------------------------------------------------------------------
 
+    /**
+     * The events of a decider are the events its handlers return: the event itself, an {@code
+     * Optional} or a collection of it, or a record nested in the decider that holds events.
+     */
     private void deciderToEvent() {
         for (Model.Decider decider : model.deciders()) {
             JavaClass type = code.deciders().get(Model.className(decider.name()));
             if (type == null) {
                 continue;
             }
-            Set<String> published = publishedBy(type);
+            Set<String> returned = new TreeSet<>();
+            Code.commandHandlers(type).forEach(h -> returned.addAll(eventsReturnedBy(type, h)));
             Set<String> emitted = new TreeSet<>();
             model.commandsOf(decider)
                     .forEach(c -> c.emits().forEach(e -> emitted.add(Model.className(e))));
             for (String event : emitted) {
-                if (!published.contains(event)) {
+                if (!returned.contains(event)) {
                     add(
                             "Decider → event",
                             "decider " + decider.name() + " emits " + event.replace('_', ' '),
                             type.getName(),
                             Violation.MODEL_TO_CODE,
-                            "the decider never calls DomainEvents.publish(" + event + ")");
+                            "no handler of the decider returns " + event);
                 }
             }
-            for (String event : published) {
+            for (String event : returned) {
                 if (!emitted.contains(event)) {
                     add(
                             "Decider → event",
                             "decider " + decider.name(),
                             type.getName(),
                             Violation.CODE_TO_MODEL,
-                            "the decider publishes "
+                            "the decider returns "
                                     + event
-                                    + ", which no emits of its command"
-                                    + " names");
+                                    + ", which no emits of its command names");
                 }
             }
+            useCasesPublish(type);
+        }
+    }
+
+    /** The application service of a command sends every event that the handler returns. */
+    private void useCasesPublish(JavaClass decider) {
+        Map<String, List<JavaMethod>> useCases = code.useCases();
+        for (JavaMethod handler : Code.commandHandlers(decider)) {
+            List<JavaMethod> useCase = useCases.getOrDefault(handler.getName(), List.of());
+            if (useCase.size() != 1) {
+                continue;
+            }
+            Set<String> published = publishedBy(useCase.get(0).getOwner());
+            for (String event : eventsReturnedBy(decider, handler)) {
+                if (!published.contains(event)) {
+                    add(
+                            "Decider → event",
+                            "command " + handler.getName().replace('_', ' '),
+                            useCase.get(0).getFullName(),
+                            Violation.CODE,
+                            "the service never calls DomainEvents.publish("
+                                    + event
+                                    + "), which the handler returns");
+                }
+            }
+        }
+    }
+
+    private Set<String> eventsReturnedBy(JavaClass decider, JavaMethod handler) {
+        Set<String> events = new TreeSet<>();
+        collectEvents(decider, handler.getReturnType(), events, 0);
+        return events;
+    }
+
+    private void collectEvents(
+            JavaClass decider,
+            com.tngtech.archunit.core.domain.JavaType type,
+            Set<String> events,
+            int depth) {
+        if (depth > 3) {
+            return;
+        }
+        if (type instanceof com.tngtech.archunit.core.domain.JavaParameterizedType parameterized) {
+            parameterized
+                    .getActualTypeArguments()
+                    .forEach(argument -> collectEvents(decider, argument, events, depth + 1));
+            return;
+        }
+        JavaClass raw = type.toErasure();
+        if (raw.isAnnotatedWith(DomainEvent.class)) {
+            events.add(raw.getSimpleName());
+        } else if (raw.getEnclosingClass().map(decider::equals).orElse(false)) {
+            raw.getFields().stream()
+                    .filter(f ->
+                            !f.getModifiers()
+                                    .contains(com.tngtech.archunit.core.domain.JavaModifier.STATIC))
+                    .forEach(f -> collectEvents(decider, f.getType(), events, depth + 1));
         }
     }
 
@@ -853,6 +924,13 @@ public final class Gate {
                 events.add(call.getTarget().getRawParameterTypes().get(0).getSimpleName());
             }
         }
+        for (var reference : type.getMethodReferencesFromSelf()) {
+            if (reference.getTarget().getOwner().getSimpleName().equals("DomainEvents")
+                    && reference.getTarget().getName().equals("publish")
+                    && reference.getTarget().getRawParameterTypes().size() == 1) {
+                events.add(reference.getTarget().getRawParameterTypes().get(0).getSimpleName());
+            }
+        }
         return events;
     }
 
@@ -863,9 +941,9 @@ public final class Gate {
             add(
                     "Port",
                     "-",
-                    code.base + ".domain.DomainEvents",
+                    code.base + ".application.DomainEvents",
                     Violation.MODEL_TO_CODE,
-                    "the domain has no interface DomainEvents with @SecondaryPort");
+                    "the application has no interface DomainEvents with @SecondaryPort");
             return;
         }
         Set<String> eventNames =
@@ -1113,9 +1191,7 @@ public final class Gate {
             publisher(type);
             if (port != null && !type.equals(port) && Code.dependsOn(type, port.getName())) {
                 boolean allowed =
-                        type.isAnnotatedWith(AggregateRoot.class)
-                                || type.isAnnotatedWith(Service.class)
-                                || serviceClasses.contains(type)
+                        serviceClasses.contains(type)
                                 || code.isAdapter(type)
                                 || type.isAnnotatedWith(
                                         "org.springframework.context.annotation.Configuration");
@@ -1125,8 +1201,8 @@ public final class Gate {
                             "-",
                             type.getName(),
                             Violation.CODE,
-                            "only an aggregate, a domain service, an application service, the"
-                                    + " adapter and the wiring (@Configuration) depend on DomainEvents, not "
+                            "only an application service, the adapter and the wiring"
+                                    + " (@Configuration) depend on DomainEvents, not "
                                     + type.getSimpleName());
                 }
             }

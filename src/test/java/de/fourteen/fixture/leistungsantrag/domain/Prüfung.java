@@ -7,16 +7,14 @@ import org.jmolecules.ddd.annotation.Service;
 public class Prüfung {
 
     private final AntragRepository anträge;
-    private final DomainEvents ereignisse;
 
-    public Prüfung(AntragRepository anträge, DomainEvents ereignisse) {
+    public Prüfung(AntragRepository anträge) {
         this.anträge = anträge;
-        this.ereignisse = ereignisse;
     }
 
     @CommandHandler
-    public void Antrag_prüfen(Antragsnummer antragsnummer) {
+    public Antrag_geprüft Antrag_prüfen(Antragsnummer antragsnummer) {
         anträge.speichere(anträge.finde(antragsnummer));
-        ereignisse.publish(new Antrag_geprüft(antragsnummer));
+        return new Antrag_geprüft(antragsnummer);
     }
 }

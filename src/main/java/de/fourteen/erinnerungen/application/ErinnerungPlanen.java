@@ -1,6 +1,5 @@
 package de.fourteen.erinnerungen.application;
 
-import de.fourteen.erinnerungen.domain.DomainEvents;
 import de.fourteen.erinnerungen.domain.Erinnerung;
 import de.fourteen.erinnerungen.domain.ErinnerungRepository;
 import de.fourteen.erinnerungen.domain.Erinnerungsziel;
@@ -22,6 +21,9 @@ public class ErinnerungPlanen {
 
     @CommandHandler
     public void Erinnerung_planen(Erinnerungsziel ziel) {
-        erinnerungen.add(Erinnerung.Erinnerung_planen(ziel, erinnerungen.nextId(), ereignisse));
+        Erinnerung.Entscheidung entscheidung =
+                Erinnerung.Erinnerung_planen(ziel, erinnerungen.nextId());
+        erinnerungen.add(entscheidung.erinnerung());
+        ereignisse.publish(entscheidung.ereignis());
     }
 }

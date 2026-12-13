@@ -8,6 +8,7 @@ import de.fourteen.notizen.domain.Erstellungsprotokoll;
 import de.fourteen.notizen.domain.ErstellungsprotokollId;
 import de.fourteen.notizen.domain.NotizId;
 import de.fourteen.notizen.domain.ProtokollierteNotizen;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -18,12 +19,10 @@ class Erstellungsprotokoll_Test {
     @Nested
     class notiz_zaehlt_einmal {
 
-        private DomainEventsFake domainEventsFake;
         private Erstellungsprotokoll creationRecord;
 
         @BeforeEach
         void setUp() {
-            domainEventsFake = new DomainEventsFake();
             creationRecord =
                     new Erstellungsprotokoll(
                             new ErstellungsprotokollId(1), new ProtokollierteNotizen(Set.of()));
@@ -33,12 +32,14 @@ class Erstellungsprotokoll_Test {
         void a_note_reported_twice_is_counted_once() {
             NotizId notizId = new NotizId(1);
 
-            creationRecord.Erstellung_protokollieren(notizId, domainEventsFake);
-            creationRecord.Erstellung_protokollieren(notizId, domainEventsFake);
+            Optional<Erstellung_protokolliert> first =
+                    creationRecord.Erstellung_protokollieren(notizId);
+            Optional<Erstellung_protokolliert> second =
+                    creationRecord.Erstellung_protokollieren(notizId);
 
             assertThat(creationRecord.gesamtzahl()).isEqualTo(new Anzahl(1));
-            assertThat(domainEventsFake.published())
-                    .containsExactly(new Erstellung_protokolliert(new Anzahl(1)));
+            assertThat(first).contains(new Erstellung_protokolliert(new Anzahl(1)));
+            assertThat(second).isEmpty();
         }
 
         @Test
@@ -46,8 +47,8 @@ class Erstellungsprotokoll_Test {
             NotizId noteId1 = new NotizId(1);
             NotizId noteId2 = new NotizId(2);
 
-            creationRecord.Erstellung_protokollieren(noteId1, domainEventsFake);
-            creationRecord.Erstellung_protokollieren(noteId2, domainEventsFake);
+            creationRecord.Erstellung_protokollieren(noteId1);
+            creationRecord.Erstellung_protokollieren(noteId2);
 
             assertThat(creationRecord.gesamtzahl()).isEqualTo(new Anzahl(2));
         }

@@ -41,21 +41,27 @@ class with `@ValueObject` in the domain.
 
 | Model | Code | Proof of the edge |
 |-------|------|-------------------|
-| decider, `kind: aggregate` | domain: `@AggregateRoot`, one `@CommandHandler` method named like the command | `handledBy` = the class of that method |
-| decider, `kind: service` | domain: jMolecules `@Service`, `@CommandHandler` method named like the command; gets aggregates only from repository ports | same |
-| command | application: one public `@CommandHandler` method (the use case) in a class of its own; its parameters are the payload | the use case calls the handler of `handledBy`; there is no type for a command |
-| event | domain: record with `@DomainEvent`; the port `DomainEvents` has one `publish(Event)` for it | the decider calls that overload; that is `emits` |
+| decider, `kind: aggregate` | domain: `@AggregateRoot`, one `@CommandHandler` method named like the command; it returns its events | `handledBy` = the class of that method |
+| decider, `kind: service` | domain: jMolecules `@Service`, `@CommandHandler` method named like the command; returns its events; gets aggregates only from repository ports | same |
+| command | application: one public `@CommandHandler` method (the use case) in a class of its own; its parameters are the payload | the use case calls the handler of `handledBy` and sends the events it returns; there is no type for a command |
+| event | domain: record with `@DomainEvent`; the port `DomainEvents` (application, `@SecondaryPort`) has one `publish(Event)` for it | the handler returns the event, the use case calls that overload; that is `emits` |
 | policy | application: class with a method `@DomainEventHandler` and `@ApplicationModuleListener` that takes the event | the parameter is `on`; calls to a use case are `issues` |
 | read model | infrastructure: `@QueryModel`, handler methods as the policy, a method `rebuild()` | the parameters are `from` |
 | invariant | a test class with the name from `test`, and in it a `@Nested` class named like the id | both classes exist |
 
-One decider handles exactly one command: give two commands two deciders. An event is only ever sent
-through the port `DomainEvents`; `ApplicationEventPublisher` appears only in its adapter. The handler
-of a command is called by the use case of that command and nowhere else. The use case and the handler
-of the decider have the name of the command; the handler takes the parameters of the use case first, in
-the same order, and then only what it needs (`DomainEvents`, the identity). Parameter names are the
-fields of the payload, so the build compiles with `-parameters`. A new aggregate gets its identity
-from the repository (`nextId()`) as a parameter of the handler after the payload.
+One decider handles exactly one command: give two commands two deciders. A decider never sends an
+event: its handler returns the events it decides on, and the use case of the command sends them. A
+handler returns the event (`Notiz_entfernt`), an `Optional` of it when there may be none, a `List`
+of it when there may be several, or, for a new aggregate, a record nested in the aggregate that
+holds the aggregate and the event (`Notiz.Entscheidung`). Never a supertype: the port has one
+`publish` per event and none for `Event` or `Object`. An event is only ever sent through the port
+`DomainEvents`, which belongs to the application ring; `ApplicationEventPublisher` appears only in
+its adapter. Only an application service, the adapter and the wiring depend on the port. The
+handler of a command is called by the use case of that command and nowhere else. The use case and
+the handler of the decider have the name of the command; the handler takes the parameters of the
+use case first, in the same order, and then only what it needs (the identity). Parameter names are
+the fields of the payload, so the build compiles with `-parameters`. A new aggregate gets its
+identity from the repository (`nextId()`) as a parameter of the handler after the payload.
 
 The id of an invariant is written in words with spaces, in lower case, without hyphens
 ("text is never blank").

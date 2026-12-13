@@ -220,12 +220,12 @@ class EventStormingGateNegativeTest {
                 mutate("emits: [Antrag eingereicht]", "emits: [Antrag geprüft]"),
                 null,
                 "Decider → event",
-                "never calls DomainEvents.publish(Antrag_geprüft)");
+                "no handler of the decider returns Antrag_geprüft");
         assertFinding(
                 mutate("emits: [Antrag eingereicht]", "emits: [Antrag geprüft]"),
                 null,
                 "Decider → event",
-                "publishes Antrag_eingereicht");
+                "returns Antrag_eingereicht");
     }
 
     @Test
@@ -301,6 +301,36 @@ class EventStormingGateNegativeTest {
     @Test
     void the_port_in_the_wrong_place_is_found() throws IOException {
         assertFinding(read(), "bypass", "Dependencies", "depend on DomainEvents");
+    }
+
+    @Test
+    void a_decider_that_holds_the_port_is_found() throws IOException {
+        assertFinding(read(), "portindomain", "Dependencies", "not Lauscher");
+    }
+
+    @Test
+    void a_use_case_that_does_not_send_the_returned_event_is_found() throws IOException {
+        String model =
+                mutate(
+                                "  - name: Prüfung\n    kind: service\n",
+                                "  - name: Prüfung\n    kind: service\n  - name: Rücknahme\n    kind: service\n")
+                        .replace(
+                                "\nevents:\n",
+                                """
+
+                                  - name: Antrag zurücknehmen
+                                    handledBy: Rücknahme
+                                    emits: [Antrag geprüft]
+                                    payload:
+                                      - { name: antragsnummer, type: Antragsnummer }
+
+                                events:
+                                """);
+        assertFinding(
+                model,
+                "silent",
+                "Decider → event",
+                "never calls DomainEvents.publish(Antrag_geprüft), which the handler returns");
     }
 
     @Test

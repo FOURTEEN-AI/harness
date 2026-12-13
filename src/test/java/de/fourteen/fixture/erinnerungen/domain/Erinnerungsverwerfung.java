@@ -1,5 +1,6 @@
 package de.fourteen.fixture.erinnerungen.domain;
 
+import java.util.List;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.ddd.annotation.Service;
 
@@ -7,17 +8,15 @@ import org.jmolecules.ddd.annotation.Service;
 public class Erinnerungsverwerfung {
 
     private final ErinnerungRepository erinnerungen;
-    private final DomainEvents ereignisse;
 
-    public Erinnerungsverwerfung(ErinnerungRepository erinnerungen, DomainEvents ereignisse) {
+    public Erinnerungsverwerfung(ErinnerungRepository erinnerungen) {
         this.erinnerungen = erinnerungen;
-        this.ereignisse = ereignisse;
     }
 
     @CommandHandler
-    public void Erinnerungen_verwerfen(NotizId notiz) {
-        erinnerungen
-                .removeOf(notiz)
-                .forEach(e -> ereignisse.publish(new Erinnerung_verworfen(e.id())));
+    public List<Erinnerung_verworfen> Erinnerungen_verwerfen(NotizId notiz) {
+        return erinnerungen.removeOf(notiz).stream()
+                .map(e -> new Erinnerung_verworfen(e.id()))
+                .toList();
     }
 }

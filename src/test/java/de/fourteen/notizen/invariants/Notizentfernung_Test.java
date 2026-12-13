@@ -16,8 +16,7 @@ import org.junit.jupiter.api.Test;
 class Notizentfernung_Test {
 
     private final InMemoryNotizRepository notizen = new InMemoryNotizRepository();
-    private final DomainEventsFake events = new DomainEventsFake();
-    private final Notizentfernung removal = new Notizentfernung(notizen, events);
+    private final Notizentfernung removal = new Notizentfernung(notizen);
 
     @Nested
     class unbekannte_notiz_wird_nicht_gefunden {
@@ -28,19 +27,18 @@ class Notizentfernung_Test {
                     .isInstanceOfSatisfying(
                             DomainException.class,
                             e -> assertThat(e.kind()).isEqualTo(DomainException.Kind.NOT_FOUND));
-            assertThat(events.published()).isEmpty();
+            assertThat(notizen.newestFirst()).isEmpty();
         }
     }
 
     @Test
     void a_known_note_is_removed_and_the_event_says_so() {
-        Notiz note = Notiz.Notiz_erstellen(new Notiztext("x"), notizen.nextId(), events);
+        Notiz note = Notiz.Notiz_erstellen(new Notiztext("x"), notizen.nextId()).notiz();
         notizen.add(note);
-        events.published().clear();
 
-        removal.Notiz_entfernen(note.id());
+        Notiz_entfernt event = removal.Notiz_entfernen(note.id());
 
         assertThat(notizen.newestFirst()).isEmpty();
-        assertThat(events.published()).containsExactly(new Notiz_entfernt(note.id()));
+        assertThat(event).isEqualTo(new Notiz_entfernt(note.id()));
     }
 }

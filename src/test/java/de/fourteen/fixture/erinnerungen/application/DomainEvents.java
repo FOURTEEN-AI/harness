@@ -1,5 +1,7 @@
-package de.fourteen.erinnerungen.domain;
+package de.fourteen.fixture.erinnerungen.application;
 
+import de.fourteen.fixture.erinnerungen.domain.Erinnerung_geplant;
+import de.fourteen.fixture.erinnerungen.domain.Erinnerung_verworfen;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 @SecondaryPort

@@ -1,0 +1,17 @@
+package de.fourteen.notizen.application;
+
+import de.fourteen.notizen.domain.Erstellung_protokolliert;
+import de.fourteen.notizen.domain.Notiz_entfernt;
+import de.fourteen.notizen.domain.Notiz_erstellt;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
+
+/** The deciders return their events; the application service sends them through this port. */
+@SecondaryPort
+public interface DomainEvents {
+
+    void publish(Notiz_erstellt event);
+
+    void publish(Notiz_entfernt event);
+
+    void publish(Erstellung_protokolliert event);
+}

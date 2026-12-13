@@ -1,6 +1,6 @@
 package de.fourteen.notizen.invariants;
 
-import de.fourteen.notizen.domain.DomainEvents;
+import de.fourteen.notizen.application.DomainEvents;
 import de.fourteen.notizen.domain.Erstellung_protokolliert;
 import de.fourteen.notizen.domain.Notiz_entfernt;
 import de.fourteen.notizen.domain.Notiz_erstellt;

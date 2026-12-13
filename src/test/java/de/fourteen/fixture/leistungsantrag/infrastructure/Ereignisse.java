@@ -1,8 +1,8 @@
 package de.fourteen.fixture.leistungsantrag.infrastructure;
 
+import de.fourteen.fixture.leistungsantrag.application.DomainEvents;
 import de.fourteen.fixture.leistungsantrag.domain.Antrag_eingereicht;
 import de.fourteen.fixture.leistungsantrag.domain.Antrag_geprüft;
-import de.fourteen.fixture.leistungsantrag.domain.DomainEvents;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.context.ApplicationEventPublisher;
 

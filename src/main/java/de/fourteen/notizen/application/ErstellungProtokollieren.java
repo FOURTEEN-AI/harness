@@ -1,6 +1,5 @@
 package de.fourteen.notizen.application;
 
-import de.fourteen.notizen.domain.DomainEvents;
 import de.fourteen.notizen.domain.Erstellungsprotokoll;
 import de.fourteen.notizen.domain.ErstellungsprotokollRepository;
 import de.fourteen.notizen.domain.NotizId;
@@ -24,7 +23,7 @@ public class ErstellungProtokollieren {
     @CommandHandler
     public void Erstellung_protokollieren(NotizId notiz) {
         Erstellungsprotokoll protokoll = protokolle.current();
-        protokoll.Erstellung_protokollieren(notiz, events);
+        protokoll.Erstellung_protokollieren(notiz).ifPresent(events::publish);
         protokolle.save(protokoll);
     }
 }

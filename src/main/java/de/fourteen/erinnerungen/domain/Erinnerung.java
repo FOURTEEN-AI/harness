@@ -16,14 +16,15 @@ public class Erinnerung {
         this.ziel = ziel;
     }
 
+    /** The decision of the handler: the new aggregate and the event that says so. */
+    public record Entscheidung(Erinnerung erinnerung, Erinnerung_geplant ereignis) {}
+
     @CommandHandler
-    public static Erinnerung Erinnerung_planen(
-            Erinnerungsziel ziel, ErinnerungId id, DomainEvents ereignisse) {
+    public static Entscheidung Erinnerung_planen(Erinnerungsziel ziel, ErinnerungId id) {
         if (!ziel.zeitpunkt().wert().isAfter(Instant.now())) {
             throw new DomainException("Der Zeitpunkt der Erinnerung liegt nicht in der Zukunft");
         }
-        ereignisse.publish(new Erinnerung_geplant(id, ziel));
-        return new Erinnerung(id, ziel);
+        return new Entscheidung(new Erinnerung(id, ziel), new Erinnerung_geplant(id, ziel));
     }
 
     public ErinnerungId id() {

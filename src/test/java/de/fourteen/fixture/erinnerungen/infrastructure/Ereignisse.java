@@ -1,6 +1,6 @@
 package de.fourteen.fixture.erinnerungen.infrastructure;
 
-import de.fourteen.fixture.erinnerungen.domain.DomainEvents;
+import de.fourteen.fixture.erinnerungen.application.DomainEvents;
 import de.fourteen.fixture.erinnerungen.domain.Erinnerung_geplant;
 import de.fourteen.fixture.erinnerungen.domain.Erinnerung_verworfen;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
