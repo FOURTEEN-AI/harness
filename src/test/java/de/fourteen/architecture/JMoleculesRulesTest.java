@@ -1,4 +1,4 @@
-package de.fourteen.notizen;
+package de.fourteen.architecture;
 
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -9,11 +9,10 @@ import org.jmolecules.archunit.JMoleculesDddRules;
 
 /**
  * The rules of jMolecules for the building blocks of tactical DDD and the rings of the onion, on
- * the production classes. {@code OnionArchitectureTest} adds the stricter rules of this project.
+ * the production classes of every context. {@code OnionArchitectureTest} adds the stricter rules of
+ * this project.
  */
-@AnalyzeClasses(
-        packagesOf = NotesApplication.class,
-        importOptions = ImportOption.DoNotIncludeTests.class)
+@AnalyzeClasses(packages = "de.fourteen", importOptions = ImportOption.DoNotIncludeTests.class)
 class JMoleculesRulesTest {
 
     @ArchTest static final ArchRule ddd = JMoleculesDddRules.all();

@@ -10,7 +10,7 @@
     "format": "prettier --write src *.ts *.js *.json index.html",
     "format:check": "prettier --check src *.ts *.js *.json index.html",
     "lint": "eslint . && knip",
-    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/notizen/acceptance/**\"",
+    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/*/acceptance/**\"",
     "lint:md": "cd .. && frontend/node_modules/.bin/markdownlint-cli2"
   },
   "dependencies": {

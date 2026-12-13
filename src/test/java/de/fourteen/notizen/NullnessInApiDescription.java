@@ -61,14 +61,16 @@ class NullnessInApiDescription {
         return renamed == null || renamed.value().isEmpty() ? component.getName() : renamed.value();
     }
 
-    /** The records of the application by simple name; the names of the schemas are those. */
+    /** The records of every context by simple name; the names of the schemas are those. */
     private static Map<String, Class<?>> records() {
         ClassPathScanningCandidateComponentProvider scanner =
                 new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AssignableTypeFilter(Record.class));
         Map<String, Class<?>> records = new HashMap<>();
-        scanner.findCandidateComponents("de.fourteen.notizen").stream()
+        scanner.findCandidateComponents("de.fourteen").stream()
                 .filter(definition -> definition.getBeanClassName() != null)
+                .filter(definition ->
+                        !definition.getBeanClassName().startsWith("de.fourteen.fixture."))
                 .forEach(definition -> {
                     try {
                         Class<?> type = Class.forName(definition.getBeanClassName());

@@ -1,4 +1,4 @@
-package de.fourteen.notizen.domain;
+package de.fourteen.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
@@ -12,10 +12,13 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.List;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Entity;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class MutabilityTest {
 
@@ -49,14 +52,20 @@ class MutabilityTest {
                                     + " holder and break equals and hashCode. Make the field final"
                                     + " or the class a record.");
 
-    @Test
-    void aggregates_and_entities_of_the_domain_are_mutable() {
-        AGGREGATES_AND_ENTITIES_ARE_MUTABLE.check(domain());
+    static List<String> contexts() {
+        return Contexts.names();
     }
 
-    @Test
-    void value_objects_of_the_domain_are_immutable() {
-        VALUE_OBJECTS_ARE_IMMUTABLE.check(domain());
+    @ParameterizedTest
+    @MethodSource("contexts")
+    void aggregates_and_entities_of_the_domain_are_mutable(String context) {
+        AGGREGATES_AND_ENTITIES_ARE_MUTABLE.check(domain(context));
+    }
+
+    @ParameterizedTest
+    @MethodSource("contexts")
+    void value_objects_of_the_domain_are_immutable(String context) {
+        VALUE_OBJECTS_ARE_IMMUTABLE.check(domain(context));
     }
 
     @Test
@@ -75,10 +84,10 @@ class MutabilityTest {
                 .contains("its value, not its identity");
     }
 
-    private static com.tngtech.archunit.core.domain.JavaClasses domain() {
+    private static com.tngtech.archunit.core.domain.JavaClasses domain(String context) {
         return new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                .importPackages("de.fourteen.notizen.domain");
+                .importPackages(Contexts.packageOf(context) + ".domain");
     }
 
     private static com.tngtech.archunit.core.domain.JavaClasses fixture() {

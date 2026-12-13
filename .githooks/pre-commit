@@ -28,7 +28,7 @@ if [ "${#staged[@]}" -gt 0 ]; then
   for f in "${staged[@]}"; do
     case "$f" in
       frontend/src/*.ts | frontend/src/*.tsx) german+=("${f#frontend/}") ;;
-      src/test/java/de/fourteen/notizen/acceptance/*) german+=("../$f") ;;
+      src/test/java/de/fourteen/*/acceptance/*) german+=("../$f") ;;
     esac
   done
   if [ "${#german[@]}" -gt 0 ]; then
@@ -59,7 +59,7 @@ fi
 # generator changes, it is regenerated and added to the commit (like `./gradlew format`, but done for
 # you). It is drawn from the working tree, so a partly staged change shows up in it whole.
 if git diff --cached --name-only --diff-filter=ACM \
-  | grep -qE '^(src/main/java/de/fourteen/notizen/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)'; then
+  | grep -qE '^(src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)'; then
   UPDATE_DOMAIN_MODEL=1 ./gradlew test --rerun -q --tests 'de.fourteen.eventstorming.DomainModelTest' || exit 1
   git add docs/domain-model
 fi
@@ -67,7 +67,7 @@ fi
 # in the same way, and also when the domain or the application changes: the gate in the build
 # compares the committed board with the generated one.
 if git diff --cached --name-only --diff-filter=ACM \
-  | grep -qE '^(eventstorming/|src/main/java/de/fourteen/notizen/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)'; then
+  | grep -qE '^(eventstorming/|src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)'; then
   UPDATE_EVENTSTORMING_BOARD=1 ./gradlew test --rerun -q --tests 'de.fourteen.eventstorming.BoardTest' || exit 1
   git add docs/eventstorming
 fi
@@ -76,8 +76,8 @@ fi
 staged_changes="$(git diff --cached --name-only --diff-filter=ACM)"
 if grep -qE '^(src/.*\.java|build\.gradle)$' <<< "$staged_changes"; then
   ./gradlew spotlessCheck -q || { echo "pre-commit: unformatted Java, run ./gradlew format" >&2; exit 1; }
-  ./gradlew test -q --tests 'de.fourteen.notizen.domain.*' --tests 'de.fourteen.notizen.infrastructure.*' \
-    --tests 'de.fourteen.notizen.acceptance.*' --tests 'de.fourteen.notizen.OnionArchitectureTest' \
+  ./gradlew test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*' \
+    --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*' \
     --tests 'de.fourteen.eventstorming.*' || exit 1
 fi
 if grep -qE '^frontend/(src/.*|[^/]*\.(js|json|ts|html))$' <<< "$staged_changes" \

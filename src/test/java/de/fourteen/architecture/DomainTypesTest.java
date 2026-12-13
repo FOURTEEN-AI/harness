@@ -1,4 +1,4 @@
-package de.fourteen.notizen.domain;
+package de.fourteen.architecture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Two rules of object calisthenics for the domain, checked on the compiled classes. There is no
@@ -31,8 +33,6 @@ import org.junit.jupiter.api.Test;
  * </ul>
  */
 class DomainTypesTest {
-
-    private static final Path SOURCES = Path.of("src/main/java/de/fourteen/notizen/domain");
 
     private static final Set<Class<?>> RAW =
             Set.of(
@@ -52,21 +52,32 @@ class DomainTypesTest {
                     Byte.class,
                     Character.class);
 
-    @Test
-    void a_class_with_a_collection_has_no_other_field() throws IOException {
-        assertThat(domainClasses()).flatExtracting(DomainTypesTest::collectionViolations).isEmpty();
+    static List<String> contexts() {
+        return Contexts.names();
     }
 
-    @Test
-    void the_rules_look_at_the_real_classes_of_the_domain() throws IOException {
-        assertThat(domainClasses())
+    @ParameterizedTest
+    @MethodSource("contexts")
+    void a_class_with_a_collection_has_no_other_field(String context) throws IOException {
+        assertThat(domainClasses(context))
+                .flatExtracting(DomainTypesTest::collectionViolations)
+                .isEmpty();
+    }
+
+    @ParameterizedTest
+    @MethodSource("contexts")
+    void the_rules_look_at_the_real_classes_of_the_domain(String context) throws IOException {
+        assertThat(domainClasses(context))
                 .extracting(Class::getSimpleName)
-                .contains("Notiz", "Notiztext", "NotizId", "DomainException");
+                .contains("DomainException", "DomainEvents");
     }
 
-    @Test
-    void the_domain_uses_no_raw_string_or_number() throws IOException {
-        assertThat(domainClasses()).flatExtracting(DomainTypesTest::primitiveViolations).isEmpty();
+    @ParameterizedTest
+    @MethodSource("contexts")
+    void the_domain_uses_no_raw_string_or_number(String context) throws IOException {
+        assertThat(domainClasses(context))
+                .flatExtracting(DomainTypesTest::primitiveViolations)
+                .isEmpty();
     }
 
     @Test
@@ -183,17 +194,22 @@ class DomainTypesTest {
                 || type.isArray();
     }
 
-    /** All classes of the domain package, nested ones included, found by their source files. */
-    private static List<Class<?>> domainClasses() throws IOException {
+    /**
+     * All classes of the domain package of a context, nested ones included, found by their source
+     * files.
+     */
+    private static List<Class<?>> domainClasses(String context) throws IOException {
         List<Class<?>> classes = new ArrayList<>();
-        try (Stream<Path> files = Files.list(SOURCES)) {
+        try (Stream<Path> files = Files.list(Contexts.sources(context).resolve("domain"))) {
             for (String name :
                     files.map(p -> p.getFileName().toString())
                             .filter(n -> n.endsWith(".java") && !n.equals("package-info.java"))
                             .map(n -> n.substring(0, n.length() - ".java".length()))
                             .toList()) {
                 try {
-                    addWithNested(Class.forName("de.fourteen.notizen.domain." + name), classes);
+                    addWithNested(
+                            Class.forName(Contexts.packageOf(context) + ".domain." + name),
+                            classes);
                 } catch (ClassNotFoundException e) {
                     throw new IllegalStateException(e);
                 }
