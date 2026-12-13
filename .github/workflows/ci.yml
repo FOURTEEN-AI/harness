@@ -67,6 +67,12 @@ jobs:
       - name: Install lychee
         run: .devcontainer/install-lychee.sh "$HOME/.local/bin"
       - run: ./gradlew build
+      # Events change only additively; a break needs a migration of the outbox in this pull request.
+      - name: Event evolution
+        if: github.event_name == 'pull_request'
+        run: ./gradlew eventEvolutionCheck
+        env:
+          EVOLUTION_BASE: origin/${{ github.base_ref }}
       - run: infra/test/run.sh
       - run: .github/links.test.sh
       - run: .github/links.sh offline
