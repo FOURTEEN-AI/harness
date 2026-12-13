@@ -1,6 +1,6 @@
 # Implementierungsplan: EventStorming als prüfbares Domänenmodell
 
-Fassung 2, überarbeitet nach der Diskussion zu Veröffentlichung von Events, Diagrammen und dem Beispiel in diesem Repo.
+Fassung 3, überarbeitet nach dem Review von Fassung 2: ein Command je Entscheider, Spike vor der Referenzimplementierung, Event-Evolution als eigener Schritt, Pilot früher.
 
 ## Ziel
 
@@ -29,7 +29,8 @@ Nicht-Ziele:
 | Struktur | Graph aus Kanten, keine Zeitachse |
 | Detailtiefe | Namen, Kanten, Payload-Felder (Name + fachlicher Typ), Invarianten als Text mit Testklasse an Entscheider, Policy und Read Model |
 | Fachliche Typen | Klassen mit `@ValueObject` bilden den Katalog; das Modell referenziert sie per Name |
-| Namensregel | Leerzeichen werden zu Unterstrichen: „Antrag gestellt“ → `Antrag_gestellt` |
+| Namensregel | Leerzeichen werden zu Unterstrichen: „Antrag gestellt“ → `Antrag_gestellt`. Umlaute sind erlaubt. Namen sind über alle Elementtypen eines Contexts eindeutig |
+| Command und Entscheider | Jeder Command ist ein Use Case. Ein Entscheider behandelt genau einen Command; dadurch ist die Kante Command → Event je Entscheider exakt prüfbar |
 | Nur Doku, nicht geprüft | Actor, UI, Nutzung eines Read Models durch einen Actor |
 | Stack | Java + Spring Boot 4, Gradle, jMolecules, Spring Modulith |
 | Zuordnung Code ↔ Modell | Annotation bestimmt die Rolle, Name die Identität |
@@ -40,8 +41,11 @@ Nicht-Ziele:
 | Idempotenz | Als Invariante mit Testklasse an jeder Policy und jedem Read Model |
 | Event-Metadaten | ID und Zeitpunkt vergibt der Adapter; sie stehen in einer Hülle `EventEnvelope<E>`, nicht in der Payload |
 | Read Models | Eigene Tabelle, Projektion idempotent; Neuaufbau aus dem Zustand der Aggregate, ein Test vergleicht beide Wege |
-| Event-Evolution | Nur additiv; Umbenennen oder Brechen nur mit Migration der Outbox im selben Pull Request |
-| Ringe | Domäne: Modell und Ports; Application: Application Service, Policies, Command-Dispatcher; Infrastructure: Adapter, Read Models |
+| Event-Evolution | Nur additiv; Umbenennen oder Brechen nur mit Migration der Outbox im selben Pull Request. Prüfung als eigener Schritt, nicht Teil des Builds |
+| Outbox | Vergänglich. Read Models lassen sich nur aus dem Zustand der lebenden Aggregate neu aufbauen; diese Einschränkung ist akzeptiert |
+| Boilerplate | Je Event eine Überladung in Port und Adapter: akzeptiert. Zyklen zwischen Policy und Command schließt die Fachlichkeit aus |
+| Schutz des Modells | Der Agent ändert Modell und Code frei; der Schutz vor schwachen Invarianten und Tests wird außerhalb dieses Plans gelöst |
+| Ringe | Domäne: Modell und Ports; Application: Application Services, Policies; Infrastructure: Adapter, Read Models |
 | Ansichten | Soll: Board aus dem YAML. Ist: Struktur aus dem Code. Beide als Mermaid eingecheckt, vom Pre-commit-Hook erzeugt, vom Build geprüft |
 | Ort des Gates | Als Tests unter `src/test` in diesem Repo; Extraktion in eine Bibliothek, sobald ein zweiter Context sie braucht |
 | Beispiel | Die Notizen-App bekommt Events, eine Policy und ein Read Model; der Context Leistungsantrag dient als Testbeispiel für die Negativtests |
@@ -104,8 +108,9 @@ readModels:
 Das JSON Schema legt fest:
 
 - Pflichtfelder und erlaubte Werte je Elementtyp,
-- eindeutige Namen je Elementtyp und Context,
-- erlaubte Zeichen in Namen, damit die Namensregel gültige Java-Bezeichner ergibt,
+- eindeutige Namen über alle Elementtypen eines Contexts,
+- erlaubte Zeichen in Namen (Buchstaben einschließlich Umlauten, Ziffern, Leerzeichen), damit die Namensregel gültige Java-Bezeichner ergibt,
+- höchstens einen Command je Entscheider (`handledBy`),
 - mindestens eine Invariante mit Testklasse an jeder Policy und jedem Read Model.
 
 Referenzen zwischen Elementen (`handledBy`, `emits`, `on`, `issues`, `from`) kann JSON Schema nicht auflösen. Die prüft das Gate als ersten Schritt.
@@ -123,8 +128,8 @@ jMolecules-Annotationen tragen die Rolle, der Klassenname trägt die Identität 
 | `EventEnvelope<E>` | Eigenes Package `de.fourteen.notes.eventing` außerhalb der Ringe: generischer Record mit ID, Zeitpunkt und Event, ohne Fachwissen und nur mit JDK-Imports. Application (Policies) und Infrastructure (Adapter, Read Models) dürfen es importieren, die Domäne nicht und sie braucht es nicht | – |
 | Port `DomainEvents` | Domäne: Interface mit `@SecondaryPort`, je Event genau eine Methode `publish(E)` | Gate: je Event genau eine Überladung, keine Methode mit Obertyp (`Event`, `Object`) |
 | Adapter `DomainEvents` | Infrastructure: Klasse mit `@SecondaryAdapter`; legt das Event mit ID und Zeitpunkt in eine `EventEnvelope<E>` und veröffentlicht sie über `ApplicationEventPublisher` in der laufenden Transaktion | – |
-| Port `CommandDispatcher` | Application: Interface, je Command genau eine Methode `dispatch(C)` | wie bei `DomainEvents` |
-| Policy | Application: Klasse; Methode mit `@DomainEventHandler` und `@ApplicationModuleListener`, nimmt `EventEnvelope<E>` | Typparameter von `EventEnvelope` passt zu `on`; Policy ruft die Überladung `dispatch(C)` des Dispatchers auf |
+| Application Service (Use Case) | Application: Klasse mit einer öffentlichen Methode `execute(C)`, `C` ist ein Command mit `@Command`; je Command genau eine solche Klasse. Die Identität ergibt sich aus dem Parameter, nicht aus dem Namen. Die Methode ruft den Handler des Entscheiders aus `handledBy` auf | Parametertyp von `execute` passt zum Command im Modell; Aufruf des Handlers des Entscheiders aus `handledBy` |
+| Policy | Application: Klasse; Methode mit `@DomainEventHandler` und `@ApplicationModuleListener`, nimmt `EventEnvelope<E>` | Typparameter von `EventEnvelope` passt zu `on`; Policy ruft `execute(C)` des Application Service des Commands auf |
 | Read Model | Infrastructure: Klasse mit `@QueryModel`, eigene Tabelle; Projektionsmethode mit `@DomainEventHandler` und `@ApplicationModuleListener`; eine Methode für den Neuaufbau | Typparameter von `EventEnvelope` passt zu `from` |
 | Fachlicher Typ | Domäne: Klasse mit `@ValueObject` | Payload-Feld hat diesen Typ |
 | Invariante | Testklasse mit dem Namen aus `test` | Klasse existiert |
@@ -132,10 +137,11 @@ jMolecules-Annotationen tragen die Rolle, der Klassenname trägt die Identität 
 Regeln für Emission und Zustellung:
 
 1. Events werden nur über den Port `DomainEvents` ausgesendet. `ApplicationEventPublisher` kommt nur im Adapter in Infrastructure vor.
-2. Der Port hat je Event genau eine Überladung und keine Methode mit einem Obertyp. Für den `CommandDispatcher` gilt dasselbe je Command.
-3. Nur Klassen mit `@AggregateRoot` oder jMolecules-`@Service` hängen von `DomainEvents` ab. Nur Policies hängen vom `CommandDispatcher` ab. Wo im Entscheider der Aufruf steht, ist gleichgültig.
-4. Handler werden nur über den generischen Application Service aufgerufen. Er öffnet die Transaktion und kennt zwei Pfade:
-   - Aggregate: laden, Handler aufrufen, speichern.
+2. Der Port hat je Event genau eine Überladung und keine Methode mit einem Obertyp.
+3. Nur Klassen mit `@AggregateRoot` oder jMolecules-`@Service` hängen von `DomainEvents` ab. Application Services werden nur von Policies und von Eingangsadaptern (z. B. dem Web-Controller) aufgerufen, nicht aus der Domäne. Wo im Entscheider der Aufruf steht, ist gleichgültig.
+4. Handler werden nur über den Application Service ihres Commands aufgerufen: ein Application Service je Command (ein Use Case). Er öffnet die Transaktion und kennt sein Command, auch die Stelle der ID. Je nach Entscheider gibt es drei Abläufe:
+   - Aggregate, bestehendes: laden (über das Repository des Aggregates), Handler aufrufen, speichern.
+   - Aggregate, neues: Handler erzeugt das Aggregate, der Service speichert es.
    - Service: Handler direkt aufrufen. Der Service holt und speichert Aggregate selbst und nur über Repository-Ports; das Gate prüft das.
 5. Der Adapter schreibt das Event in derselben Transaktion in die Outbox. Ein Rollback verwirft es mit; zugestellt wird nach dem Commit, mindestens einmal, mit Wiederholung unvollständiger Zustellungen.
 6. Jeder Typ im Domänen-Package trägt genau eine jMolecules-Rolle, ausgenommen Exceptions. Im Application-Package ergibt sich die Rolle aus dem Ring (`@ApplicationRing`); dort tragen nur Policies zusätzlich `@DomainEventHandler` an der Methode.
@@ -143,7 +149,7 @@ Regeln für Emission und Zustellung:
 
 Zur Namensregel: Payload-Felder heißen im Code wie im Modell. Klassennamen folgen der Regel „Leerzeichen → Unterstrich“.
 
-Zur Nebenläufigkeit: Eine Policy läuft in einer eigenen Transaktion. Ihr Command ist ein neuer Durchlauf durch den Application Service und erzeugt wieder Events in der Outbox. Schlägt er fehl, wiederholt Modulith die Zustellung; deshalb muss jede Policy idempotent sein.
+Zur Nebenläufigkeit: Eine Policy läuft in einer eigenen Transaktion. Ihr Command ist ein neuer Durchlauf durch den Application Service dieses Commands und erzeugt wieder Events in der Outbox. Schlägt er fehl, wiederholt Modulith die Zustellung; deshalb muss jede Policy idempotent sein.
 
 ## Prüfungen (Gate)
 
@@ -157,20 +163,20 @@ Das Gate ist ein Testmodul, das in `./gradlew build` läuft und bei jedem Versto
 | Rolle | Typ im Domänen-Package ohne jMolecules-Rolle (Exceptions ausgenommen) | ArchUnit |
 | jMolecules-Regeln | Verstoß gegen DDD-Regeln (z. B. `@Identity`), die Onion-Ringe oder die Hexagonal-Regeln | `JMoleculesDddRules`, `ensureOnionSimple`, `ensureHexagonal` |
 | Command → Entscheider | Handler-Parameter passt nicht zur Kante `handledBy` | ArchUnit: Methodensignatur |
+| Command ↔ Application Service | Command im Modell ohne Application Service oder mit mehreren; Application Service ohne Command im Modell; Service ruft den Handler eines anderen Entscheiders als `handledBy` auf, oder gar keinen | ArchUnit: Methode `execute(C)` und Aufrufe des Handlers |
 | Entscheider → Event | Der Entscheider ruft eine Überladung von `publish` auf, die nicht in `emits` steht, oder ein Event aus `emits` wird nie ausgesendet | ArchUnit: Aufrufe der Port-Überladungen |
 | Port-Vollständigkeit | Event ohne Überladung, Überladung ohne Event, Methode mit Obertyp | ArchUnit |
-| Event → Policy → Command | Typparameter der Hülle passt nicht zu `on`, oder die Policy ruft eine Überladung des Dispatchers auf, die nicht in `issues` steht | ArchUnit |
+| Event → Policy → Command | Typparameter der Hülle passt nicht zu `on`, oder die Policy ruft `execute` eines Commands auf, der nicht in `issues` steht, oder ruft einen in `issues` genannten nie auf | ArchUnit |
 | Event → Read Model | Projektionsmethoden passen nicht zu `from` | ArchUnit: Methodensignatur |
 | Payload | Feldname oder fachlicher Typ weicht ab | Reflection auf Record-Komponenten |
 | Fachlicher Typ | Typ im Modell ist keine `@ValueObject`-Klasse | ArchUnit |
 | Invariante | Testklasse aus `test` existiert nicht (an Entscheider, Policy, Read Model) | Klassensuche im Test-Classpath |
-| Abhängigkeiten | `ApplicationEventPublisher` außerhalb des Adapters; `DomainEvents` oder `CommandDispatcher` an der falschen Stelle; Handler-Aufruf am Application Service vorbei; Service greift an einem Repository-Port vorbei auf Aggregate zu | ArchUnit |
-| Event-Evolution | Event gegenüber dem Basisbranch umbenannt, entfernt, im Typ geändert oder mit neuem Pflichtfeld, ohne Migration der Outbox im selben Pull Request | Vergleich der Modell-Datei mit `origin/main` |
+| Abhängigkeiten | `ApplicationEventPublisher` außerhalb des Adapters; `DomainEvents` oder ein Application Service an der falschen Stelle (die Regel erfasst Felder, Konstruktor- und Methodenparameter); Handler-Aufruf am Application Service vorbei; Service greift an einem Repository-Port vorbei auf Aggregate zu | ArchUnit |
 | Generierte Dateien | Eingecheckte Ansicht weicht von der Generierung ab | Vergleich nach Generierung |
 
 Die Ausgabe nennt pro Verstoß Modellelement, Code-Element und Richtung, damit der Agent ihn ohne Rückfrage beheben kann.
 
-Die Prüfung der Event-Evolution braucht im Build Zugriff auf den Basisbranch. In CI holt ein Fetch ihn, lokal dient `origin/main`.
+Die Event-Evolution ist nicht Teil des Gates im Build, weil sie vom Git-Zustand abhängt. Ein eigener Schritt (siehe Umsetzungsschritte) vergleicht die Modell-Datei mit dem Basisbranch: Event umbenannt, entfernt, im Typ geändert oder mit neuem Pflichtfeld, ohne Migration der Outbox im selben Pull Request. In CI holt ein Fetch den Basisbranch, lokal dient `origin/main`.
 
 ## Ansichten
 
@@ -205,26 +211,32 @@ Zwei Annahmen des Plans sind an diesem Repo (Spring Boot 4.2.0, Gradle) mit eine
 
 ## Umsetzungsschritte
 
-Die Reihenfolge baut erst eine von Hand geschriebene Referenz und das Gate, danach den Agenten. So ist das Gate geprüft, bevor es generierten Code beurteilt.
+Die Reihenfolge baut erst einen Spike zu den Annahmen, dann eine von Hand geschriebene Referenz und das Gate. Ein früher Pilot prüft Format und Gate an einem realen Context, bevor Evolution, Agent und Board folgen.
 
 1. **Schema und Beispielmodell.** JSON Schema schreiben, ein Context der Notizen-App in YAML: Entscheider `Notiz`, Commands `Notiz erstellen` und `Notiz löschen`, Events, eine Policy, ein Read Model (z. B. Zähler). Ergebnis: Schema-Validierung läuft im Build.
 2. **Modell-Parser.** YAML einlesen, Referenzen auflösen, Namensregel anwenden, Modellgraph aufbauen. Ergebnis: Referenzfehler brechen den Build ab.
-3. **Referenzimplementierung von Hand.** Das Beispielmodell mit jMolecules umsetzen: Port `DomainEvents` mit Überladungen, Adapter mit `EventEnvelope`, Outbox über Spring Modulith, Policy, Read Model mit Neuaufbau, generischer Application Service mit zwei Pfaden, Testklassen für alle Invarianten. Ergebnis: Konventionen sind an echtem Code belegt.
-4. **Gate, statischer Teil.** ArchUnit-Regeln für Elemente, Rollen, Signaturen, Überladungen, Payload, fachliche Typen, Invarianten-Testklassen und Abhängigkeiten, dazu die jMolecules-Regeln. Ergebnis: Referenzimplementierung ist grün.
-5. **Gate, Evolution und generierte Dateien.** Vergleich der Modell-Datei mit dem Basisbranch; Vergleich der eingecheckten Ansichten mit der Generierung. Ergebnis: Brechende Änderungen und veraltete Ansichten brechen den Build ab.
-6. **Negativtests für das Gate.** Pro Verstoßart eine absichtlich kaputte Variante von Modell oder Code, als Fixtures im Testcode; der Context Leistungsantrag aus dem Modellformat dient als zweites Beispiel. Jede Variante muss den Build abbrechen. Ergebnis: Das Gate erkennt alle Verstoßarten aus dem Abschnitt Ziel.
-7. **Agent-Anbindung.** Anweisungen für den Agenten (Konventionen, Namensregel, Gate als Feedback-Schleife); Gate-Ausgabe so formuliert, dass der Agent sie direkt umsetzt. Ergebnis: Der Agent erzeugt das Beispielmodell neu, bis das Gate grün ist.
-8. **Board-Generator und Hook.** Mermaid-Board aus der YAML-Datei, Pre-commit-Hook für beide Ansichten. Ergebnis: Reviewer und Fachexperten lesen das Beispielmodell als Diagramm im Pull Request.
-9. **Pilot.** Ein realer Bounded Context, vom Workshop bis zum grünen Gate. Ergebnis: Liste der Lücken in Schema, Konventionen und Gate.
+3. **Spike zu Envelope und Outbox.** Wegwerf-Spike, verworfen nach dem Ergebnis. Er klärt:
+   - Zustellung und Typauflösung eines `@ApplicationModuleListener` mit `EventEnvelope<E>` als Parameter: Erhält ein Listener nur Envelopes seines Typparameters (ggf. mit `ResolvableTypeProvider`)?
+   - Serialisierung in `event_publication` und erneute Zustellung: Wird `E` beim Wiederholen korrekt rekonstruiert?
+   - Aufbewahrung abgeschlossener Einträge, z. B. über den Completion-Mode von Modulith (löschen statt behalten); die Outbox ist vergänglich.
+   - Ob `EventEnvelope` bleibt, und wenn ja, in welchem Package. Mögliche Alternativen: Hülle im Application-Ring (Infrastructure darf ihn importieren, damit entfällt das Package `eventing` außerhalb der Ringe) oder gar keine Hülle, wenn ID und Zeitpunkt anders transportiert werden.
+
+   Ergebnis: Entscheidung über Hülle und Package, die in die Konventionen einfließt.
+4. **Referenzimplementierung von Hand.** Das Beispielmodell mit jMolecules umsetzen: Port `DomainEvents` mit Überladungen, Adapter mit `EventEnvelope`, Outbox über Spring Modulith, Policy, Read Model mit Neuaufbau, ein Application Service je Command (bestehendes und neues Aggregate sowie ein Service als Entscheider), Testklassen für alle Invarianten. Ergebnis: Konventionen sind an echtem Code belegt.
+5. **Gate, statischer Teil.** ArchUnit-Regeln für Elemente, Rollen, Signaturen, Überladungen, Payload, fachliche Typen, Invarianten-Testklassen und Abhängigkeiten, dazu die jMolecules-Regeln. Ergebnis: Referenzimplementierung ist grün.
+6. **Pilot (erster Durchstich).** Ein realer Bounded Context, vom Workshop über YAML und Code bis zum grünen statischen Gate. Agent-Anbindung, Evolution und Board fehlen noch. Ergebnis: Liste der Lücken in Schema, Konventionen und Gate, die in die folgenden Schritte einfließt.
+7. **Event-Evolution (separater Schritt).** Vergleich der Modell-Datei mit dem Basisbranch, außerhalb von `./gradlew build` (eigener Gradle-Task und CI-Schritt). Zu klären: Kennzeichnung optionaler Felder im Format, Erkennung einer Outbox-Migration im selben Pull Request. Ergebnis: Brechende Änderungen eines Events brechen den CI-Schritt ab.
+8. **Negativtests für das Gate.** Pro Verstoßart eine absichtlich kaputte Variante von Modell oder Code, als Fixtures im Testcode, in einem eigenen Package außerhalb des Scans der Gate-Regeln (die Regeln nehmen das Basis-Package als Parameter); der Context Leistungsantrag aus dem Modellformat dient als zweites Beispiel. Jede Variante muss den Build abbrechen. Ergebnis: Das Gate erkennt alle Verstoßarten aus dem Abschnitt Ziel.
+9. **Agent-Anbindung.** Anweisungen für den Agenten (Konventionen, Namensregel, Gate als Feedback-Schleife); Gate-Ausgabe so formuliert, dass der Agent sie direkt umsetzt. Ergebnis: Der Agent erzeugt das Beispielmodell neu, bis das Gate grün ist.
+10. **Board-Generator, Hook und Prüfung der generierten Dateien.** Mermaid-Board aus der YAML-Datei, Pre-commit-Hook für beide Ansichten, Gate-Prüfung, dass die eingecheckten Ansichten der Generierung entsprechen. Ergebnis: Reviewer und Fachexperten lesen das Beispielmodell als Diagramm im Pull Request; veraltete Ansichten brechen den Build ab.
 
 ## Offene Punkte und Risiken
 
 Offen:
 
 - [ ] Negativtest für die Hexagonal-Regel von jMolecules (greift sie, oder ist sie hier wirkungslos?).
-- [ ] Das Package `eventing` außerhalb der Ringe: `OnionArchitectureTest` (`every_class_lives_in_a_ring`) und die Onion-Regel von jMolecules müssen es zulassen; prüfen, wie `ensureOnionSimple` Klassen außerhalb der Ringe behandelt.
-- [ ] `EventEnvelope<E>` als Parameter der Handler: Zustellung und Typauflösung durch Modulith bei einem generischen Typ prüfen; das Gate entpackt den Typparameter.
-- [ ] Aufbewahrung abgeschlossener Einträge in `event_publication` (Wachstum der Tabelle).
+- [ ] `EventEnvelope<E>`: Ob die Hülle bleibt und wo sie liegt (Package `eventing` außerhalb der Ringe oder Application-Ring), entscheidet der Spike (Schritt 3). Bleibt sie, prüft der Spike auch Zustellung, Typauflösung und Serialisierung; das Gate entpackt den Typparameter.
+- [ ] Aufbewahrung abgeschlossener Einträge in `event_publication`: Klärung im Spike (Schritt 3).
 - [ ] Wenn ein zweiter Context das Gate braucht: Extraktion in eine Bibliothek, Schnittstelle mit Modell-Pfad und Basis-Package als Parameter.
 - [ ] Mehrere Contexts: Events über Contexts hinweg, Modulith zeigt nur den Prozess.
 
@@ -234,5 +246,6 @@ Risiken:
 - **Bedingte Events.** Die Überladung zeigt, dass ein Event ausgesendet werden kann, nicht unter welcher Bedingung. Das deckt nur die Testklasse der Invariante ab.
 - **Test vorhanden heißt nicht Invariante geprüft.** Die Prüfung verlangt nur die Testklasse, nicht ihren Inhalt. Das gilt auch für die Idempotenz.
 - **Zwei Wege zum Read Model.** Projektion und Neuaufbau können auseinanderlaufen; nur der Vergleichstest als Invariante fängt das.
+- **Neuaufbau nur aus lebenden Aggregaten.** Die Outbox ist vergänglich. Read Models, die von gelöschten Aggregaten oder von Historie abhängen, lassen sich damit nicht neu aufbauen.
 - **Mindestens einmal.** Doppelte Zustellung ist möglich, wenn ein Handler erfolgreich war und das Abhaken scheitert. Sicherheit gibt allein die Idempotenz der Handler.
 - **Lambdas und Streams.** Ein Aufruf im Lambda zählt für ArchUnit zur umgebenden Klasse und bleibt sichtbar. Wo er steht, und ob er überhaupt erreicht wird, prüft das Gate nicht.
