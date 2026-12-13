@@ -41,7 +41,7 @@ cd frontend && pnpm dev # optional: frontend with hot reload on http://localhost
 | Domain types | `DomainTypesTest`: no `String`, number or boxed number as a field or in a public signature of the domain (wrap it: `NoteText`, `NoteId`), and a class with a collection has no other field |
 | Spelling | typos for English (`_typos.toml`), cspell with a German dictionary for the UI and the acceptance tests (`frontend/cspell.json`). A correct unknown word goes into the word list, not into an inline ignore |
 | Markdown | markdownlint-cli2 (`.markdownlint.jsonc`) |
-| Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model.md` is the generated diagram. After a change of the domain: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'`, and commit the file |
+| Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model.md` is the generated diagram. The pre-commit hook regenerates the file when the domain changes; by hand: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'` |
 | Diagrams | every ```` ```mermaid ```` block must render (`.github/diagrams.sh`, needs Chrome; skipped locally without one, fails in CI) |
 
 Fix the type, do not silence the check. A suppression (`@SuppressWarnings` for NullAway or Error
