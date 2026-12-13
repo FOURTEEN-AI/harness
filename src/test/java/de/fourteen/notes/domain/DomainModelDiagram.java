@@ -15,12 +15,15 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import org.jmolecules.architecture.cqrs.Command;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.onion.simplified.ApplicationRing;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Entity;
 import org.jmolecules.ddd.annotation.Repository;
 import org.jmolecules.ddd.annotation.Service;
 import org.jmolecules.ddd.annotation.ValueObject;
+import org.jmolecules.event.annotation.DomainEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -85,6 +88,15 @@ final class DomainModelDiagram {
         }
         if (type.isAnnotationPresent(Service.class)) {
             return "DomainService";
+        }
+        if (type.isAnnotationPresent(Command.class)) {
+            return "Command";
+        }
+        if (type.isAnnotationPresent(DomainEvent.class)) {
+            return "DomainEvent";
+        }
+        if (type.isAnnotationPresent(SecondaryPort.class)) {
+            return "Port";
         }
         if (isUseCase(type)) {
             return "UseCases";

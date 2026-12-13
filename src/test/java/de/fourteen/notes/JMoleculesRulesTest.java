@@ -19,4 +19,6 @@ class JMoleculesRulesTest {
     @ArchTest static final ArchRule ddd = JMoleculesDddRules.all();
 
     @ArchTest static final ArchRule onion = JMoleculesArchitectureRules.ensureOnionSimple();
+
+    @ArchTest static final ArchRule hexagonal = JMoleculesArchitectureRules.ensureHexagonal();
 }

@@ -30,7 +30,7 @@ class DomainModelTest {
                         assertThat(DomainModelDiagram.pattern(type))
                                 .as(
                                         "%s needs @AggregateRoot, @Entity, @ValueObject,"
-                                                + " @Repository or @Service",
+                                                + " @Repository, @Service, @Command, @DomainEvent or @SecondaryPort",
                                         type.getName())
                                 .isNotNull());
     }
@@ -96,7 +96,7 @@ class DomainModelTest {
         }
         assertThat(classes)
                 .extracting(Class::getSimpleName)
-                .contains("Note", "NoteRepository", "NoteService");
+                .contains("Note", "NoteRepository", "CreateNote");
         return classes;
     }
 

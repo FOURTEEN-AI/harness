@@ -3,3 +3,13 @@ create table if not exists note (
     text       text        not null,
     created_at timestamptz not null default now()
 );
+
+-- The notes that were counted (aggregate Activity).
+create table if not exists activity_note (
+    note_id bigint primary key
+);
+
+-- Read model Note_count: one row for every note that exists.
+create table if not exists note_count_entry (
+    note_id bigint primary key
+);

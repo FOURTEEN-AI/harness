@@ -11,5 +11,14 @@ spring:
     hikari:
       maximum-pool-size: 3
 
+  # The outbox of the domain events (Spring Modulith): written with the state, delivered after the
+  # commit, at least once. A completed entry is deleted; the outbox is transient.
+  modulith:
+    events:
+      completion-mode: delete
+      jdbc:
+        schema-initialization:
+          enabled: true
+
 server:
   shutdown: graceful

@@ -28,11 +28,23 @@ class JdbcNoteRepository implements NoteRepository {
     }
 
     @Override
-    public Note add(NoteText text) {
-        return jdbc.sql("insert into note (text) values (:text) returning id, text, created_at")
-                .param("text", text.value())
-                .query(JdbcNoteRepository::toNote)
-                .single();
+    public NoteId nextId() {
+        long id =
+                jdbc.sql("select nextval(pg_get_serial_sequence('note', 'id'))")
+                        .query(Long.class)
+                        .single();
+        return new NoteId(id);
+    }
+
+    @Override
+    public void add(Note note) {
+        jdbc.sql(
+                        "insert into note (id, text, created_at) overriding system value"
+                                + " values (:id, :text, :createdAt)")
+                .param("id", note.id().value())
+                .param("text", note.text().value())
+                .param("createdAt", note.createdAt())
+                .update();
     }
 
     @Override
