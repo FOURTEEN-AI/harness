@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import org.jmolecules.architecture.cqrs.Command;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.onion.simplified.ApplicationRing;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -88,9 +87,6 @@ final class DomainModelDiagram {
         }
         if (type.isAnnotationPresent(Service.class)) {
             return "DomainService";
-        }
-        if (type.isAnnotationPresent(Command.class)) {
-            return "Command";
         }
         if (type.isAnnotationPresent(DomainEvent.class)) {
             return "DomainEvent";

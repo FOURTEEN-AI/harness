@@ -49,7 +49,7 @@ class BoardTest {
         String diagram = BoardDiagram.diagram(model);
 
         assertThat(diagram).contains("flowchart LR", ":::command", ":::event", ":::decider");
-        assertThat(diagram).contains("Record created notes", "✓ note-counts-once");
+        assertThat(diagram).contains("Record created notes", "✓ note counts once");
         // actors, UIs, 3 command-decider edges, emits, policy in and out, read model in and out
         assertThat(diagram.lines().filter(l -> l.contains("-->")).count()).isGreaterThan(10);
     }

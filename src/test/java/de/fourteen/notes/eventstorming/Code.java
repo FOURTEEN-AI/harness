@@ -7,11 +7,10 @@ import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import org.jmolecules.architecture.cqrs.Command;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.architecture.cqrs.QueryModel;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -45,7 +44,6 @@ final class Code {
                     Repository.class,
                     Service.class,
                     Factory.class,
-                    Command.class,
                     DomainEvent.class,
                     SecondaryPort.class);
 
@@ -89,27 +87,27 @@ final class Code {
         return byName(ring("infrastructure"), c -> c.isAnnotatedWith(QueryModel.class));
     }
 
-    /** Application services by the Java name of the command that their execute method takes. */
-    Map<String, List<JavaClass>> applicationServices() {
-        return ring("application").stream()
-                .filter(c -> executedCommand(c).isPresent())
-                .collect(
-                        Collectors.groupingBy(
-                                c -> executedCommand(c).orElseThrow().getSimpleName()));
+    Map<String, List<JavaMethod>> useCases() {
+        Map<String, List<JavaMethod>> byName = new TreeMap<>();
+        for (JavaClass type : ring("application")) {
+            for (JavaMethod method : commandHandlers(type)) {
+                if (method.getModifiers().contains(JavaModifier.PUBLIC)) {
+                    byName.computeIfAbsent(method.getName(), k -> new java.util.ArrayList<>())
+                            .add(method);
+                }
+            }
+        }
+        return byName;
     }
 
-    /** The command of the public method execute(C), if the class has one. */
-    Optional<JavaClass> executedCommand(JavaClass type) {
-        return type.getMethods().stream()
-                .filter(m -> m.getName().equals("execute"))
-                .filter(m -> m.getModifiers().contains(JavaModifier.PUBLIC))
-                .filter(m -> m.getRawParameterTypes().size() == 1)
-                .map(m -> m.getRawParameterTypes().get(0))
-                .filter(p -> p.isAnnotatedWith(Command.class))
-                .findFirst();
+    Set<JavaClass> applicationServices() {
+        return useCases().values().stream()
+                .flatMap(List::stream)
+                .map(JavaMethod::getOwner)
+                .collect(Collectors.toSet());
     }
 
-    Optional<JavaClass> port() {
+    java.util.Optional<JavaClass> port() {
         return ring("domain").stream()
                 .filter(c -> c.getSimpleName().equals("DomainEvents"))
                 .filter(c -> c.isAnnotatedWith(SecondaryPort.class))

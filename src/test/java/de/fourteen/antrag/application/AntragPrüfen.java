@@ -1,7 +1,8 @@
 package de.fourteen.antrag.application;
 
-import de.fourteen.antrag.domain.Antrag_prüfen;
+import de.fourteen.antrag.domain.Antragsnummer;
 import de.fourteen.antrag.domain.Prüfung;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 
 public class AntragPrüfen {
 
@@ -11,7 +12,8 @@ public class AntragPrüfen {
         this.pruefung = pruefung;
     }
 
-    public void execute(Antrag_prüfen befehl) {
-        pruefung.handle(befehl);
+    @CommandHandler
+    public void Antrag_prüfen(Antragsnummer antragsnummer) {
+        pruefung.Antrag_prüfen(antragsnummer);
     }
 }

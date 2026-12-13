@@ -2,8 +2,9 @@ package de.fourteen.antrag.application;
 
 import de.fourteen.antrag.domain.Antrag;
 import de.fourteen.antrag.domain.AntragRepository;
-import de.fourteen.antrag.domain.Antrag_einreichen;
+import de.fourteen.antrag.domain.Antragsnummer;
 import de.fourteen.antrag.domain.DomainEvents;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 
 public class AntragEinreichen {
 
@@ -15,8 +16,9 @@ public class AntragEinreichen {
         this.ereignisse = ereignisse;
     }
 
-    public void execute(Antrag_einreichen befehl) {
-        Antrag antrag = anträge.finde(befehl.antragsnummer());
-        anträge.speichere(antrag.handle(befehl, ereignisse));
+    @CommandHandler
+    public void Antrag_einreichen(Antragsnummer antragsnummer) {
+        Antrag antrag = anträge.finde(antragsnummer);
+        anträge.speichere(antrag.Antrag_einreichen(antragsnummer, ereignisse));
     }
 }

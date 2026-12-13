@@ -30,7 +30,7 @@ class DomainModelTest {
                         assertThat(DomainModelDiagram.pattern(type))
                                 .as(
                                         "%s needs @AggregateRoot, @Entity, @ValueObject,"
-                                                + " @Repository, @Service, @Command, @DomainEvent or @SecondaryPort",
+                                                + " @Repository, @Service, @DomainEvent or @SecondaryPort",
                                         type.getName())
                                 .isNotNull());
     }

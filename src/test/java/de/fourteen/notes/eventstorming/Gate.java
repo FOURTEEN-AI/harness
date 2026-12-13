@@ -88,7 +88,8 @@ public final class Gate {
         compare(
                 "decider",
                 names(model.deciders(), Model.Decider::name),
-                code.deciders(),
+                Model::className,
+                locations(code.deciders()),
                 "a class with @AggregateRoot or @Service in the domain ring");
         for (Model.Decider decider : model.deciders()) {
             JavaClass type = code.deciders().get(Model.className(decider.name()));
@@ -107,56 +108,72 @@ public final class Gate {
                 }
             }
         }
+        Map<String, String> useCases = new java.util.TreeMap<>();
+        code.useCases()
+                .forEach((name, methods) -> useCases.put(name, methods.get(0).getFullName()));
         compare(
                 "command",
                 names(model.commands(), Model.Command::name),
-                code.domainWith(Command.class),
-                "a record with @Command in the domain ring");
+                Model::methodName,
+                useCases,
+                "a public @CommandHandler method in the application ring");
         compare(
                 "event",
                 names(model.events(), Model.Event::name),
-                code.domainWith(DomainEvent.class),
+                Model::className,
+                locations(code.domainWith(DomainEvent.class)),
                 "a record with @DomainEvent in the domain ring");
         compare(
                 "policy",
                 names(model.policies(), Model.Policy::name),
-                code.policies(),
+                Model::className,
+                locations(code.policies()),
                 "a class of the application ring with a @DomainEventHandler method");
         compare(
                 "read model",
                 names(model.readModels(), Model.ReadModel::name),
-                code.readModels(),
+                Model::className,
+                locations(code.readModels()),
                 "a class with @QueryModel in the infrastructure ring");
     }
 
+    private static Map<String, String> locations(Map<String, JavaClass> types) {
+        Map<String, String> locations = new java.util.TreeMap<>();
+        types.forEach((name, type) -> locations.put(name, type.getName()));
+        return locations;
+    }
+
     private void compare(
-            String kind, Set<String> modelNames, Map<String, JavaClass> codeTypes, String wanted) {
+            String kind,
+            Set<String> modelNames,
+            java.util.function.Function<String, String> javaName,
+            Map<String, String> codeElements,
+            String wanted) {
         for (String name : modelNames) {
-            if (!codeTypes.containsKey(Model.className(name))) {
+            if (!codeElements.containsKey(javaName.apply(name))) {
                 add(
                         ELEMENTS,
                         kind + " " + name,
                         "-",
                         Violation.MODEL_TO_CODE,
-                        "the code has no " + wanted + " named " + Model.className(name));
+                        "the code has no " + wanted + " named " + javaName.apply(name));
             }
         }
-        Set<String> expected =
-                modelNames.stream().map(Model::className).collect(Collectors.toSet());
-        for (JavaClass type : codeTypes.values()) {
-            if (!expected.contains(type.getSimpleName())) {
+        Set<String> expected = modelNames.stream().map(javaName).collect(Collectors.toSet());
+        codeElements.forEach((name, location) -> {
+            if (!expected.contains(name)) {
                 add(
                         ELEMENTS,
                         "-",
-                        type.getName(),
+                        location,
                         Violation.CODE_TO_MODEL,
                         "the model has no "
                                 + kind
                                 + " '"
-                                + type.getSimpleName().replace('_', ' ')
-                                + "': add it to the model or remove the class");
+                                + name.replace('_', ' ')
+                                + "': add it to the model or remove it from the code");
             }
-        }
+        });
     }
 
     /** Every type of the domain has exactly one role of jMolecules; exceptions need none. */
@@ -165,6 +182,17 @@ public final class Gate {
             if (type.isAssignableTo(Throwable.class)
                     || type.isAnnotation()
                     || insideException(type)) {
+                continue;
+            }
+            if (type.isAnnotatedWith(Command.class)) {
+                add(
+                        ROLE,
+                        "-",
+                        type.getName(),
+                        Violation.CODE,
+                        "a command is the @CommandHandler method of an application service, not a"
+                                + " type: remove @Command from "
+                                + type.getSimpleName());
                 continue;
             }
             List<String> roles = Code.roles(type);
@@ -176,8 +204,8 @@ public final class Gate {
                         Violation.CODE,
                         roles.isEmpty()
                                 ? "a type of the domain needs a role of jMolecules (@AggregateRoot,"
-                                        + " @ValueObject, @Repository, @Service, @Command,"
-                                        + " @DomainEvent or @SecondaryPort)"
+                                        + " @ValueObject, @Repository, @Service, @DomainEvent"
+                                        + " or @SecondaryPort)"
                                 : "a type of the domain has exactly one role, this one has "
                                         + roles);
             }
@@ -216,19 +244,77 @@ public final class Gate {
     // ---- Payload ---------------------------------------------------------------------------
 
     private void payloads() {
-        Map<String, JavaClass> commands = code.domainWith(Command.class);
         Map<String, JavaClass> events = code.domainWith(DomainEvent.class);
+        Map<String, List<JavaMethod>> useCases = code.useCases();
         for (Model.Command command : model.commands()) {
-            payload(
-                    "command " + command.name(),
-                    command.payload(),
-                    commands.get(Model.className(command.name())));
+            List<JavaMethod> methods =
+                    useCases.getOrDefault(Model.methodName(command.name()), List.of());
+            if (!methods.isEmpty()) {
+                parameters("command " + command.name(), command.payload(), methods.get(0));
+            }
         }
         for (Model.Event event : model.events()) {
             payload(
                     "event " + event.name(),
                     event.payload(),
                     events.get(Model.className(event.name())));
+        }
+    }
+
+    private void parameters(String element, List<Model.Field> fields, JavaMethod method) {
+        java.lang.reflect.Parameter[] parameters = method.reflect().getParameters();
+        Map<String, java.lang.reflect.Parameter> byName = new java.util.LinkedHashMap<>();
+        for (java.lang.reflect.Parameter parameter : parameters) {
+            if (!parameter.isNamePresent()) {
+                add(
+                        "Payload",
+                        element,
+                        method.getFullName(),
+                        Violation.CODE,
+                        "the names of the parameters are not in the class file: compile with -parameters");
+                return;
+            }
+            byName.put(parameter.getName(), parameter);
+        }
+        for (Model.Field field : fields) {
+            java.lang.reflect.Parameter parameter = byName.remove(field.name());
+            if (parameter == null) {
+                add(
+                        "Payload",
+                        element + "." + field.name(),
+                        method.getFullName(),
+                        Violation.MODEL_TO_CODE,
+                        "the method has no parameter '" + field.name() + "'");
+                continue;
+            }
+            String actual = parameter.getType().getSimpleName();
+            if (!actual.equals(Model.className(field.type()))) {
+                add(
+                        "Payload",
+                        element + "." + field.name(),
+                        method.getFullName() + "." + field.name(),
+                        Violation.MODEL_TO_CODE,
+                        "the model says " + field.type() + ", the code has " + actual);
+            }
+            boolean nullable = parameter.getAnnotatedType().isAnnotationPresent(Nullable.class);
+            if (nullable != field.optional()) {
+                add(
+                        "Payload",
+                        element + "." + field.name(),
+                        method.getFullName() + "." + field.name(),
+                        Violation.MODEL_TO_CODE,
+                        field.optional()
+                                ? "the model says optional, the parameter is not @Nullable"
+                                : "the parameter is @Nullable, the model does not say optional");
+            }
+        }
+        for (String extra : byName.keySet()) {
+            add(
+                    "Payload",
+                    "-",
+                    method.getFullName() + "." + extra,
+                    Violation.CODE_TO_MODEL,
+                    "the model has no payload field '" + extra + "' for " + element);
         }
     }
 
@@ -294,6 +380,7 @@ public final class Gate {
     // ---- Command → decider ------------------------------------------------------------------
 
     private void commandToDecider() {
+        Map<String, List<JavaMethod>> useCases = code.useCases();
         for (Model.Decider decider : model.deciders()) {
             JavaClass type = code.deciders().get(Model.className(decider.name()));
             if (type == null) {
@@ -301,26 +388,27 @@ public final class Gate {
             }
             Set<String> expected =
                     model.commandsOf(decider).stream()
-                            .map(c -> Model.className(c.name()))
-                            .collect(Collectors.toSet());
+                            .map(c -> Model.methodName(c.name()))
+                            .collect(Collectors.toCollection(TreeSet::new));
             Set<String> handled = new HashSet<>();
             for (JavaMethod handler : Code.commandHandlers(type)) {
-                String first =
-                        handler.getRawParameterTypes().isEmpty()
-                                ? "-"
-                                : handler.getRawParameterTypes().get(0).getSimpleName();
-                handled.add(first);
-                if (!expected.contains(first)) {
+                handled.add(handler.getName());
+                if (!expected.contains(handler.getName())) {
                     add(
                             "Command → decider",
                             "decider " + decider.name(),
                             handler.getFullName(),
                             Violation.CODE_TO_MODEL,
-                            "the first parameter of a handler is the command that the model gives"
-                                    + " this decider, "
+                            "a handler of the decider is named after a command that the model"
+                                    + " gives this decider, "
                                     + expected
                                     + ", not "
-                                    + first);
+                                    + handler.getName());
+                    continue;
+                }
+                List<JavaMethod> useCase = useCases.getOrDefault(handler.getName(), List.of());
+                if (!useCase.isEmpty()) {
+                    payloadPrefix(useCase.get(0), handler);
                 }
             }
             for (String command : expected) {
@@ -330,46 +418,59 @@ public final class Gate {
                             "command " + command.replace('_', ' '),
                             type.getName(),
                             Violation.MODEL_TO_CODE,
-                            "the decider has no @CommandHandler method with "
-                                    + command
-                                    + " as its first parameter");
+                            "the decider has no @CommandHandler method named " + command);
                 }
             }
         }
     }
 
+    private void payloadPrefix(JavaMethod useCase, JavaMethod handler) {
+        List<JavaClass> wanted = useCase.getRawParameterTypes();
+        List<JavaClass> actual = handler.getRawParameterTypes();
+        boolean same = actual.size() >= wanted.size();
+        for (int i = 0; same && i < wanted.size(); i++) {
+            same = actual.get(i).getName().equals(wanted.get(i).getName());
+        }
+        if (!same) {
+            add(
+                    "Payload",
+                    "command " + handler.getName().replace('_', ' '),
+                    handler.getFullName(),
+                    Violation.CODE,
+                    "the handler takes the payload of its use case first, "
+                            + wanted.stream().map(JavaClass::getSimpleName).toList()
+                            + ", then only what the decider needs");
+        }
+    }
+
     private void commandToApplicationService() {
-        Map<String, List<JavaClass>> services = code.applicationServices();
-        Set<String> modelCommands =
-                model.commands().stream()
-                        .map(c -> Model.className(c.name()))
-                        .collect(Collectors.toSet());
+        Map<String, List<JavaMethod>> useCases = code.useCases();
         for (Model.Command command : model.commands()) {
-            String name = Model.className(command.name());
-            List<JavaClass> forCommand = services.getOrDefault(name, List.of());
+            String name = Model.methodName(command.name());
+            List<JavaMethod> forCommand = useCases.getOrDefault(name, List.of());
             if (forCommand.size() != 1) {
                 add(
                         "Command ↔ application service",
                         "command " + command.name(),
-                        forCommand.stream().map(JavaClass::getName).toList().toString(),
+                        forCommand.stream().map(JavaMethod::getFullName).toList().toString(),
                         Violation.MODEL_TO_CODE,
-                        "there is exactly one application service with execute("
+                        "there is exactly one application service with the method "
                                 + name
-                                + "), found "
+                                + ", found "
                                 + forCommand.size());
                 continue;
             }
-            JavaClass service = forCommand.get(0);
+            JavaMethod useCase = forCommand.get(0);
             JavaClass decider = code.deciders().get(Model.className(command.handledBy()));
             if (decider == null) {
                 continue;
             }
-            Set<String> owners = handlerOwnersCalledBy(service);
+            Set<String> owners = handlerOwnersCalledBy(useCase);
             if (!owners.contains(decider.getSimpleName())) {
                 add(
                         "Command ↔ application service",
                         "command " + command.name(),
-                        service.getName(),
+                        useCase.getFullName(),
                         Violation.MODEL_TO_CODE,
                         "the service does not call the handler of "
                                 + command.handledBy()
@@ -380,7 +481,7 @@ public final class Gate {
                 add(
                         "Command ↔ application service",
                         "command " + command.name(),
-                        service.getName(),
+                        useCase.getFullName(),
                         Violation.CODE_TO_MODEL,
                         "the service calls the handler of "
                                 + other
@@ -388,29 +489,39 @@ public final class Gate {
                                 + command.handledBy());
             }
         }
-        for (Map.Entry<String, List<JavaClass>> entry : services.entrySet()) {
-            if (!modelCommands.contains(entry.getKey())) {
-                entry.getValue()
-                        .forEach(service ->
-                                add(
-                                        "Command ↔ application service",
-                                        "-",
-                                        service.getName(),
-                                        Violation.CODE_TO_MODEL,
-                                        "the model has no command "
-                                                + entry.getKey().replace('_', ' ')));
+        for (JavaClass service : code.applicationServices()) {
+            for (JavaMethod handler : Code.commandHandlers(service)) {
+                if (!handler.getModifiers()
+                        .contains(com.tngtech.archunit.core.domain.JavaModifier.PUBLIC)) {
+                    add(
+                            "Command ↔ application service",
+                            "-",
+                            handler.getFullName(),
+                            Violation.CODE,
+                            "the use case of a command is a public method");
+                }
+            }
+            if (Code.commandHandlers(service).size() > 1) {
+                add(
+                        "Command ↔ application service",
+                        "-",
+                        service.getName(),
+                        Violation.CODE,
+                        "an application service has one use case: one @CommandHandler method");
             }
         }
         handlersOnlyThroughServices();
     }
 
-    private Set<String> handlerOwnersCalledBy(JavaClass service) {
+    private Set<String> handlerOwnersCalledBy(JavaMethod useCase) {
+        Set<JavaClass> deciders = new HashSet<>(code.deciders().values());
         Set<String> owners = new TreeSet<>();
-        for (JavaMethodCall call : service.getMethodCallsFromSelf()) {
+        for (JavaMethodCall call : useCase.getMethodCallsFromSelf()) {
             call.getTarget()
                     .resolveMember()
                     .ifPresent(m -> {
-                        if (m.isAnnotatedWith(CommandHandler.class)) {
+                        if (m.isAnnotatedWith(CommandHandler.class)
+                                && deciders.contains(m.getOwner())) {
                             owners.add(m.getOwner().getSimpleName());
                         }
                     });
@@ -420,16 +531,12 @@ public final class Gate {
 
     /** A handler is called by the application service of its command, nowhere else. */
     private void handlersOnlyThroughServices() {
-        Map<String, List<JavaClass>> services = code.applicationServices();
+        Set<JavaClass> services = code.applicationServices();
         for (JavaClass decider : code.deciders().values()) {
             for (JavaMethod handler : Code.commandHandlers(decider)) {
                 for (JavaMethodCall call : handler.getCallsOfSelf()) {
                     JavaClass caller = call.getOriginOwner();
-                    boolean ofCommand =
-                            services.values().stream()
-                                    .flatMap(List::stream)
-                                    .anyMatch(s -> s.equals(caller));
-                    if (!ofCommand) {
+                    if (!services.contains(caller)) {
                         add(
                                 "Dependencies",
                                 "-",
@@ -580,9 +687,7 @@ public final class Gate {
 
     private void eventToPolicyToCommand() {
         Map<String, JavaClass> policies = code.policies();
-        Map<String, List<JavaClass>> services = code.applicationServices();
-        Map<JavaClass, String> commandOfService = new java.util.HashMap<>();
-        services.forEach((command, list) -> list.forEach(s -> commandOfService.put(s, command)));
+        Set<JavaClass> services = code.applicationServices();
         for (Model.Policy policy : model.policies()) {
             JavaClass type = policies.get(Model.className(policy.name()));
             if (type == null) {
@@ -600,14 +705,16 @@ public final class Gate {
             }
             Set<String> issued = new TreeSet<>();
             for (JavaMethodCall call : type.getMethodCallsFromSelf()) {
-                JavaClass owner = call.getTarget().getOwner();
-                if (call.getTarget().getName().equals("execute")
-                        && commandOfService.containsKey(owner)) {
-                    issued.add(commandOfService.get(owner));
+                if (services.contains(call.getTarget().getOwner())
+                        && call.getTarget()
+                                .resolveMember()
+                                .map(m -> m.isAnnotatedWith(CommandHandler.class))
+                                .orElse(false)) {
+                    issued.add(call.getTarget().getName());
                 }
             }
             Set<String> expected =
-                    policy.issues().stream().map(Model::className).collect(Collectors.toSet());
+                    policy.issues().stream().map(Model::methodName).collect(Collectors.toSet());
             for (String command : expected) {
                 if (!issued.contains(command)) {
                     add(
@@ -615,8 +722,9 @@ public final class Gate {
                             "policy " + policy.name() + " issues " + command.replace('_', ' '),
                             type.getName(),
                             Violation.MODEL_TO_CODE,
-                            "the policy never calls execute of the application service of "
-                                    + command);
+                            "the policy never calls the use case "
+                                    + command
+                                    + " of an application service");
                 }
             }
             for (String command : issued) {
@@ -732,9 +840,7 @@ public final class Gate {
     // ---- Dependencies -------------------------------------------------------------------------
 
     private void dependencies() {
-        Map<String, List<JavaClass>> services = code.applicationServices();
-        Set<JavaClass> serviceClasses =
-                services.values().stream().flatMap(List::stream).collect(Collectors.toSet());
+        Set<JavaClass> serviceClasses = code.applicationServices();
         Set<JavaClass> policies = new HashSet<>(code.policies().values());
         JavaClass port = code.port().orElse(null);
         for (JavaClass type : code.main) {

@@ -9,8 +9,8 @@ import org.jmolecules.ddd.annotation.Identity;
 public record Antrag(@Identity Antragsnummer nummer) {
 
     @CommandHandler
-    public Antrag handle(Antrag_einreichen befehl, DomainEvents ereignisse) {
-        ereignisse.publish(new Antrag_eingereicht(befehl.antragsnummer()));
+    public Antrag Antrag_einreichen(Antragsnummer antragsnummer, DomainEvents ereignisse) {
+        ereignisse.publish(new Antrag_eingereicht(antragsnummer));
         return this;
     }
 }

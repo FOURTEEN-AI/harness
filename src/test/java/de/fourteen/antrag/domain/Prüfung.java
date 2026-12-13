@@ -15,8 +15,8 @@ public class Prüfung {
     }
 
     @CommandHandler
-    public void handle(Antrag_prüfen befehl) {
-        anträge.speichere(anträge.finde(befehl.antragsnummer()));
-        ereignisse.publish(new Antrag_geprüft(befehl.antragsnummer()));
+    public void Antrag_prüfen(Antragsnummer antragsnummer) {
+        anträge.speichere(anträge.finde(antragsnummer));
+        ereignisse.publish(new Antrag_geprüft(antragsnummer));
     }
 }

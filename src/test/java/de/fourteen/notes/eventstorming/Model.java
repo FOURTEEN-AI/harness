@@ -25,6 +25,10 @@ public record Model(
         return name.replace(' ', '_');
     }
 
+    public static String methodName(String name) {
+        return className(name);
+    }
+
     /** A payload field. It is required unless the model says it may be missing. */
     public record Field(String name, String type, boolean optional) {}
 

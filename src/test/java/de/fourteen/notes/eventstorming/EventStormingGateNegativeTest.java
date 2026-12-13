@@ -91,7 +91,7 @@ class EventStormingGateNegativeTest {
                             on: Antrag eingereicht
                             issues: [Antrag prüfen]
                             invariants:
-                              - id: doppelte-zustellung-aendert-nichts
+                              - id: doppelte zustellung aendert nichts
                                 rule: Zweimal zugestellt, löst die Policy das Command nur einmal aus.
                                 test: Eingereichte_Anträge_prüfen_Test
                         """,
@@ -277,6 +277,29 @@ class EventStormingGateNegativeTest {
     @Test
     void a_second_application_service_for_a_command_is_found() throws IOException {
         assertFinding(read(), "seconduse", "Command ↔ application service", "found 2");
+    }
+
+    @Test
+    void a_command_as_a_type_is_found() throws IOException {
+        assertFinding(read(), "commandtype", "Role", "not a type");
+    }
+
+    @Test
+    void a_command_without_a_use_case_is_found() throws IOException {
+        assertFinding(
+                mutate("name: Antrag einreichen", "name: Antrag zurückziehen"),
+                null,
+                "Elements",
+                "Antrag_zurückziehen");
+    }
+
+    @Test
+    void a_use_case_that_the_model_does_not_know_is_found() throws IOException {
+        assertFinding(
+                mutate("name: Antrag einreichen", "name: Antrag zurückziehen"),
+                null,
+                "Elements",
+                "no command 'Antrag einreichen'");
     }
 
     @Test

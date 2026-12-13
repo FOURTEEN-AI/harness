@@ -6,7 +6,7 @@ deciders:
   - name: Antrag
     kind: aggregate
     invariants:
-      - id: nur-entwurf-einreichbar
+      - id: nur entwurf einreichbar
         rule: Ein Antrag kann nur im Zustand Entwurf eingereicht werden.
         test: Antrag_einreichen_Test
   - name: Prüfung
@@ -39,7 +39,7 @@ policies:
     on: Antrag eingereicht
     issues: [Antrag prüfen]
     invariants:
-      - id: doppelte-zustellung-aendert-nichts
+      - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, löst die Policy das Command nur einmal aus.
         test: Eingereichte_Anträge_prüfen_Test
 
@@ -48,9 +48,9 @@ readModels:
     from: [Antrag eingereicht, Antrag geprüft]
     usedBy: [Sachbearbeiter]
     invariants:
-      - id: doppelte-zustellung-aendert-nichts
+      - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, ändert die Projektion den Zustand nicht.
         test: Offene_Anträge_Idempotenz_Test
-      - id: neuaufbau-gleich-projektion
+      - id: neuaufbau gleich projektion
         rule: Der Neuaufbau aus den Aggregaten ergibt denselben Zustand wie die Projektion der Events.
         test: Offene_Anträge_Neuaufbau_Test

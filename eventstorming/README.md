@@ -26,6 +26,7 @@ invariant says: it asks only that the test class exists.
 ## Names
 
 A space becomes an underscore: "Note created" is `Note_created`, "Antrag prüfen" is `Antrag_prüfen`.
+A command is a method, so its name is lower case: "Create note" is `Create_note`.
 Umlauts are allowed. Names are unique across all element types of a context. The annotation gives
 the role, the name the identity. Payload fields are named as in the model; the type of a field is a
 class with `@ValueObject` in the domain.
@@ -34,19 +35,24 @@ class with `@ValueObject` in the domain.
 
 | Model | Code | Proof of the edge |
 |-------|------|-------------------|
-| decider, `kind: aggregate` | domain: `@AggregateRoot`, one `@CommandHandler` method; the command is its first parameter | `handledBy` = the type of that parameter |
-| decider, `kind: service` | domain: jMolecules `@Service`, `@CommandHandler` method; gets aggregates only from repository ports | same |
-| command | domain: record with `@Command` | one application service with `execute(Command)` that calls the handler of `handledBy` |
+| decider, `kind: aggregate` | domain: `@AggregateRoot`, one `@CommandHandler` method named like the command | `handledBy` = the class of that method |
+| decider, `kind: service` | domain: jMolecules `@Service`, `@CommandHandler` method named like the command; gets aggregates only from repository ports | same |
+| command | application: one public `@CommandHandler` method (the use case) in a class of its own; its parameters are the payload | the use case calls the handler of `handledBy`; there is no type for a command |
 | event | domain: record with `@DomainEvent`; the port `DomainEvents` has one `publish(Event)` for it | the decider calls that overload; that is `emits` |
-| policy | application: class with a method `@DomainEventHandler` and `@ApplicationModuleListener` that takes the event | the parameter is `on`; calls to `execute` are `issues` |
+| policy | application: class with a method `@DomainEventHandler` and `@ApplicationModuleListener` that takes the event | the parameter is `on`; calls to a use case are `issues` |
 | read model | infrastructure: `@QueryModel`, handler methods as the policy, a method `rebuild()` | the parameters are `from` |
 | invariant | a test class with the name from `test` | the class exists |
 
 One decider handles exactly one command: give two commands two deciders. An event is only ever sent
 through the port `DomainEvents`; `ApplicationEventPublisher` appears only in its adapter. The handler
-of a command is called by the application service of that command and nowhere else. A new
-aggregate gets its identity from the repository (`nextId()`) as a parameter of the handler after the
-command.
+of a command is called by the use case of that command and nowhere else. The use case and the handler
+of the decider have the name of the command; the handler takes the parameters of the use case first, in
+the same order, and then only what it needs (`DomainEvents`, the identity). Parameter names are the
+fields of the payload, so the build compiles with `-parameters`. A new aggregate gets its identity
+from the repository (`nextId()`) as a parameter of the handler after the payload.
+
+The id of an invariant is written in words with spaces, in lower case, without hyphens
+("text is never blank").
 
 Delivery is at least once. Every policy and every read model is idempotent, and has an invariant and
 a test that says so.
