@@ -166,6 +166,15 @@ class EventStormingGateNegativeTest {
     }
 
     @Test
+    void an_invariant_without_a_nested_class_is_found() throws IOException {
+        assertFinding(
+                mutate("id: nur entwurf einreichbar", "id: ganz anderer name"),
+                null,
+                "Invariant",
+                "ganz_anderer_name");
+    }
+
+    @Test
     void a_decider_of_the_wrong_kind_is_found() throws IOException {
         assertFinding(
                 mutate("kind: service", "kind: aggregate"),

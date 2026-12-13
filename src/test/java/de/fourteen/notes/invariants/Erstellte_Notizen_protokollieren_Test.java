@@ -8,27 +8,29 @@ import de.fourteen.notes.domain.Anzahl;
 import de.fourteen.notes.domain.NotizId;
 import de.fourteen.notes.domain.Notiz_erstellt;
 import de.fourteen.notes.domain.Notiztext;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * Invariante: doppelte Zustellung ändert nichts, an der Policy Erstellte Notizen protokollieren.
- */
 class Erstellte_Notizen_protokollieren_Test {
 
-    private final InMemoryErstellungsprotokollRepository creations =
-            new InMemoryErstellungsprotokollRepository();
-    private final DomainEventsFake events = new DomainEventsFake();
-    private final Erstellte_Notizen_protokollieren policy =
-            new Erstellte_Notizen_protokollieren(new ErstellungProtokollieren(creations, events));
+    @Nested
+    class doppelte_zustellung_aendert_nichts {
+        private final InMemoryErstellungsprotokollRepository creations =
+                new InMemoryErstellungsprotokollRepository();
+        private final DomainEventsFake events = new DomainEventsFake();
+        private final Erstellte_Notizen_protokollieren policy =
+                new Erstellte_Notizen_protokollieren(
+                        new ErstellungProtokollieren(creations, events));
 
-    @Test
-    void delivered_twice_the_note_is_counted_once() {
-        Notiz_erstellt event = new Notiz_erstellt(new NotizId(1), new Notiztext("x"));
+        @Test
+        void delivered_twice_the_note_is_counted_once() {
+            Notiz_erstellt event = new Notiz_erstellt(new NotizId(1), new Notiztext("x"));
 
-        policy.on(event);
-        policy.on(event);
+            policy.on(event);
+            policy.on(event);
 
-        assertThat(creations.current().gesamtzahl()).isEqualTo(new Anzahl(1));
-        assertThat(events.published()).hasSize(1);
+            assertThat(creations.current().gesamtzahl()).isEqualTo(new Anzahl(1));
+            assertThat(events.published()).hasSize(1);
+        }
     }
 }

@@ -1,4 +1,8 @@
 package de.fourteen.antrag;
 
-/** Stands for the test of an invariant of the fixture; the gate only asks that it exists. */
-class Eingereichte_Anträge_prüfen_Test {}
+/** Stands for the test of an invariant of the fixture; one nested class per invariant. */
+class Eingereichte_Anträge_prüfen_Test {
+
+    @org.junit.jupiter.api.Nested
+    class doppelte_zustellung_aendert_nichts {}
+}

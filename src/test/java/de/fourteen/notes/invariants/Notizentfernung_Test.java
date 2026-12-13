@@ -10,22 +10,26 @@ import de.fourteen.notes.domain.NotizId;
 import de.fourteen.notes.domain.Notiz_entfernt;
 import de.fourteen.notes.domain.Notizentfernung;
 import de.fourteen.notes.domain.Notiztext;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/** Invariante: unbekannte Notiz wird nicht gefunden, am Entscheider Notizentfernung. */
 class Notizentfernung_Test {
 
     private final InMemoryNotizRepository notizen = new InMemoryNotizRepository();
     private final DomainEventsFake events = new DomainEventsFake();
     private final Notizentfernung removal = new Notizentfernung(notizen, events);
 
-    @Test
-    void an_unknown_note_is_not_found_and_sends_no_event() {
-        assertThatThrownBy(() -> removal.Notiz_entfernen(new NotizId(4711)))
-                .isInstanceOfSatisfying(
-                        DomainException.class,
-                        e -> assertThat(e.kind()).isEqualTo(DomainException.Kind.NOT_FOUND));
-        assertThat(events.published()).isEmpty();
+    @Nested
+    class unbekannte_notiz_wird_nicht_gefunden {
+
+        @Test
+        void an_unknown_note_is_not_found_and_sends_no_event() {
+            assertThatThrownBy(() -> removal.Notiz_entfernen(new NotizId(4711)))
+                    .isInstanceOfSatisfying(
+                            DomainException.class,
+                            e -> assertThat(e.kind()).isEqualTo(DomainException.Kind.NOT_FOUND));
+            assertThat(events.published()).isEmpty();
+        }
     }
 
     @Test

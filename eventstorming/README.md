@@ -21,7 +21,10 @@ file before you change the model or the code of a context.
 4. Before a pull request: `./gradlew build` and `./gradlew eventEvolutionCheck`.
 
 The gate checks consistency, not whether the model is right in business terms, and not what an
-invariant says: it asks only that the test class exists.
+invariant says: it asks that the test class exists and that it has a `@Nested` class for every
+invariant, named like the id with underscores ("text ist nie leer" is `text_ist_nie_leer`). The test
+class describes the element of the domain, each nested class one invariant of it; the id is the
+wording of the model, literally. See `Erstellungsprotokoll_Test`.
 
 ## Names
 
@@ -41,7 +44,7 @@ class with `@ValueObject` in the domain.
 | event | domain: record with `@DomainEvent`; the port `DomainEvents` has one `publish(Event)` for it | the decider calls that overload; that is `emits` |
 | policy | application: class with a method `@DomainEventHandler` and `@ApplicationModuleListener` that takes the event | the parameter is `on`; calls to a use case are `issues` |
 | read model | infrastructure: `@QueryModel`, handler methods as the policy, a method `rebuild()` | the parameters are `from` |
-| invariant | a test class with the name from `test` | the class exists |
+| invariant | a test class with the name from `test`, and in it a `@Nested` class named like the id | both classes exist |
 
 One decider handles exactly one command: give two commands two deciders. An event is only ever sent
 through the port `DomainEvents`; `ApplicationEventPublisher` appears only in its adapter. The handler

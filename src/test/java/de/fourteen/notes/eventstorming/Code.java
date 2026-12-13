@@ -157,6 +157,18 @@ final class Code {
         return tests.stream().anyMatch(c -> c.getSimpleName().equals(name));
     }
 
+    /**
+     * The nested class of a test class that carries an invariant: its id, spaces as underscores.
+     */
+    boolean hasNestedTestClass(String testName, String nestedName) {
+        return tests.stream()
+                .anyMatch(c ->
+                        c.getSimpleName().equals(nestedName)
+                                && c.getEnclosingClass()
+                                        .map(e -> e.getSimpleName().equals(testName))
+                                        .orElse(false));
+    }
+
     private static Map<String, JavaClass> byName(List<JavaClass> types, Predicate<JavaClass> keep) {
         return types.stream()
                 .filter(keep)

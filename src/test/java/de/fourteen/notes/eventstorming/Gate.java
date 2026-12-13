@@ -833,6 +833,16 @@ public final class Gate {
                         "-",
                         Violation.MODEL_TO_CODE,
                         "the test class " + invariant.test() + " does not exist");
+            } else {
+                String nested = invariant.id().replace(' ', '_');
+                if (!code.hasNestedTestClass(invariant.test(), nested)) {
+                    add(
+                            "Invariant",
+                            element + " / " + invariant.id(),
+                            invariant.test(),
+                            Violation.MODEL_TO_CODE,
+                            "the test class has no nested class " + nested);
+                }
             }
         }
     }

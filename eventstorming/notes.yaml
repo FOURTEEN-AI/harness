@@ -8,7 +8,7 @@ deciders:
     invariants:
       - id: text ist nie leer
         rule: Eine Notiz hat einen Text, der nicht leer ist und höchstens 280 Zeichen hat.
-        test: NotiztextTest
+        test: Notiz_Test
   - name: Notizentfernung
     kind: service
     invariants:
@@ -75,7 +75,7 @@ readModels:
     invariants:
       - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, lässt die Projektion den Zustand, wie er ist.
-        test: Notizenzahl_Idempotenz_Test
+        test: Notizenzahl_Test
       - id: neuaufbau gleich projektion
         rule: Der Neuaufbau aus den Notizen ergibt den Zustand, den die Projektion der Events ergab.
-        test: Notizenzahl_Neuaufbau_Test
+        test: Notizenzahl_Test
