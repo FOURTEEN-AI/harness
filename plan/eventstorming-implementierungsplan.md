@@ -256,7 +256,7 @@ Offen:
 - [x] Negativtest für die Hexagonal-Regel: `HexagonalRuleTest`; die Regel greift.
 - [x] `EventEnvelope<E>`: entfällt (Spike, Schritt 3).
 - [x] Aufbewahrung abgeschlossener Einträge: `completion-mode=delete`.
-- [ ] Wenn ein zweiter Context das Gate braucht: Extraktion in eine Bibliothek, Schnittstelle mit Modell-Pfad und Basis-Package als Parameter.
+- [ ] Wenn ein zweiter Context das Gate braucht: Extraktion in eine Bibliothek, Schnittstelle mit Modell-Pfad und Basis-Package als Parameter. Der zweite Context ist da (Erinnerungen); die Schnittstelle `Gate.check(Modell, Basis-Package, …)` steht, die Extraktion aus `src/test` nicht, und für jeden Context gibt es noch einen handgeschriebenen Gate-Test (`EventStormingGateTest`, `EventStormingGateErinnerungenTest`).
 - [x] Events über Contexts hinweg: `imports`, geprüft gegen Modell und Code des Nachbarn (Beispiel `Erinnerungen` als Testfixture, `EventStormingGateImportTest`).
 - [ ] Modulith zeigt nur den Prozess; Abhängigkeiten zwischen Contexts (Zyklen, erlaubte Richtung) prüft das Gate noch nicht.
 
@@ -293,4 +293,5 @@ Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Se
 - **Reihenfolge:** Asynchrone Zustellung kann Events vertauschen; die Projektion `Notizenzahl` prüft deshalb die Notiz selbst.
 - **Event-Evolution:** `./gradlew eventEvolutionCheck`, in CI nur bei Pull Requests. Eine Migration ist eine neue Datei unter `src/main/resources/outbox-migrations/`.
 - **Schritt 6, begonnen:** Der Workshop für den Pilot hat stattgefunden; sein Ergebnis ist das Modell des Contexts Erinnerungen (`eventstorming/entwurf/Erinnerungen.yaml`, es hört `Notiz entfernt` von Notizen). Der Code fehlt noch, deshalb liegt die Datei in `entwurf/`, wo kein Test sie liest; sie zieht nach `eventstorming/` um, wenn das Gate grün ist. Offen: der Code (das Fixture liegt seit der Verschiebung unter `de.fourteen.fixture.erinnerungen` in `src/test` und kollidiert nicht mehr mit dem Package des Contexts) und die Liste der Lücken in Schema, Konventionen und Gate.
+- **Architekturchecks für jeden Context:** `OnionArchitectureTest`, `JMoleculesRulesTest`, `MutabilityTest` und `DomainTypesTest` liegen in `de.fourteen.architecture` und laufen für jedes Package unter `de.fourteen` (`Contexts` liest die Ordner von `src/main/java/de/fourteen`); ein neuer Context wird ohne Änderung geprüft. Pre-commit-Hook, typos und cspell folgen derselben Regel. Das ist keine Extraktion in eine Bibliothek: die Checks liegen weiter als Tests in diesem Repo.
 - **Nicht erledigt:** Der Rest von Schritt 6 (Code und Lückenliste) und der Nachweis in Schritt 9, dass ein Agent das Modell bis zum grünen Gate neu erzeugt. Die Anweisungen stehen in `eventstorming/README.md` und `CLAUDE.md`.
