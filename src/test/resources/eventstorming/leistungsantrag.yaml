@@ -1,0 +1,56 @@
+# The second example: a context in German with umlauts, an existing aggregate that is loaded and
+# saved, and a service. The gate is tested on it (EventStormingGateNegativeTest).
+context: Leistungsantrag
+
+deciders:
+  - name: Antrag
+    kind: aggregate
+    invariants:
+      - id: nur-entwurf-einreichbar
+        rule: Ein Antrag kann nur im Zustand Entwurf eingereicht werden.
+        test: Antrag_einreichen_Test
+  - name: Prüfung
+    kind: service
+
+commands:
+  - name: Antrag einreichen
+    actor: Versicherter
+    ui: Antragsformular
+    handledBy: Antrag
+    emits: [Antrag eingereicht]
+    payload:
+      - { name: antragsnummer, type: Antragsnummer }
+  - name: Antrag prüfen
+    handledBy: Prüfung
+    emits: [Antrag geprüft]
+    payload:
+      - { name: antragsnummer, type: Antragsnummer }
+
+events:
+  - name: Antrag eingereicht
+    payload:
+      - { name: antragsnummer, type: Antragsnummer }
+  - name: Antrag geprüft
+    payload:
+      - { name: antragsnummer, type: Antragsnummer }
+
+policies:
+  - name: Eingereichte Anträge prüfen
+    on: Antrag eingereicht
+    issues: [Antrag prüfen]
+    invariants:
+      - id: doppelte-zustellung-aendert-nichts
+        rule: Zweimal zugestellt, löst die Policy das Command nur einmal aus.
+        test: Eingereichte_Anträge_prüfen_Test
+
+readModels:
+  - name: Offene Anträge
+    from: [Antrag eingereicht, Antrag geprüft]
+    usedBy: [Sachbearbeiter]
+    invariants:
+      - id: doppelte-zustellung-aendert-nichts
+        rule: Zweimal zugestellt, ändert die Projektion den Zustand nicht.
+        test: Offene_Anträge_Idempotenz_Test
+      - id: neuaufbau-gleich-projektion
+        rule: Der Neuaufbau aus den Aggregaten ergibt denselben Zustand wie die Projektion der Events.
+        test: Offene_Anträge_Neuaufbau_Test

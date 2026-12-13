@@ -1,0 +1,27 @@
+package de.fourteen.antrag.infrastructure;
+
+import de.fourteen.antrag.domain.Antrag_eingereicht;
+import de.fourteen.antrag.domain.Antrag_geprüft;
+import de.fourteen.antrag.domain.DomainEvents;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.springframework.context.ApplicationEventPublisher;
+
+@SecondaryAdapter
+public class Ereignisse implements DomainEvents {
+
+    private final ApplicationEventPublisher publisher;
+
+    public Ereignisse(ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
+    }
+
+    @Override
+    public void publish(Antrag_eingereicht event) {
+        publisher.publishEvent(event);
+    }
+
+    @Override
+    public void publish(Antrag_geprüft event) {
+        publisher.publishEvent(event);
+    }
+}
