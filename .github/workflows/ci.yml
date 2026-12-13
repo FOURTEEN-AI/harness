@@ -146,10 +146,10 @@ jobs:
 
   # Licenses of the dependencies (Gradle and pnpm) against the policy in FOSSA: analyzes the
   # project, uploads the dependency list and fails on a policy violation. Needs the secret
-  # FOSSA_API_KEY (a push-only API token of FOSSA). Dependabot's pull requests are not scanned: the
-  # secret is not passed to them.
+  # FOSSA_API_KEY (a push-only API token of FOSSA), also as a Dependabot secret, which is the only
+  # store that Dependabot's pull requests can read. An accepted finding is ignored in FOSSA with a
+  # note, per version, so a new version of a package can raise it again.
   license-scan:
-    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
