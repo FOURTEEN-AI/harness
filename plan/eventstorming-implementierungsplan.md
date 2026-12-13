@@ -1,6 +1,6 @@
 # Implementierungsplan: EventStorming als prüfbares Domänenmodell
 
-Fassung 5, nach der Umsetzung. Gegenüber Fassung 4 geändert: Ein Command ist eine `@CommandHandler`-Methode, kein Typ mehr (kein `@Command`-Record, kein `execute`); Aggregate und Entities sind veränderlich, Value Objects unveränderlich, geprüft von einem ArchUnit-Test; Invarianten-IDs in Worten ohne Bindestriche; das Beispiel heißt `Creation record` statt `Activity`. Gegenüber Fassung 3 gilt weiter: keine `EventEnvelope` (Ergebnis des Spikes), Wiring über `@Configuration`, Handler mit zusätzlichem ID-Parameter bei neuen Aggregaten, `DomainEvents` auch für Application Services und Wiring erlaubt, Namen des Beispiels englisch, optionale Felder im Format. Stand der Schritte steht am Ende.
+Fassung 6, nach der Umsetzung. Gegenüber Fassung 5 geändert: Das Domänenmodell des Beispiels ist deutsch (Context `Notizen`, `Notiz`, `Notiz erstellen`, `Erstellungsprotokoll` und so weiter); die Namen im Code folgen. Gegenüber Fassung 4 geändert: Ein Command ist eine `@CommandHandler`-Methode, kein Typ mehr (kein `@Command`-Record, kein `execute`); Aggregate und Entities sind veränderlich, Value Objects unveränderlich, geprüft von einem ArchUnit-Test; Invarianten-IDs in Worten ohne Bindestriche; das Beispiel heißt `Erstellungsprotokoll` statt `Activity`. Gegenüber Fassung 3 gilt weiter: keine `EventEnvelope` (Ergebnis des Spikes), Wiring über `@Configuration`, Handler mit zusätzlichem ID-Parameter bei neuen Aggregaten, `DomainEvents` auch für Application Services und Wiring erlaubt, Namen des Beispiels deutsch (Fassung 5: englisch), optionale Felder im Format. Stand der Schritte steht am Ende.
 
 ## Ziel
 
@@ -31,7 +31,7 @@ Nicht-Ziele:
 | Fachliche Typen | Klassen mit `@ValueObject` bilden den Katalog; das Modell referenziert sie per Name |
 | Namensregel | Leerzeichen werden zu Unterstrichen: „Antrag gestellt“ → `Antrag_gestellt`. Umlaute sind erlaubt. Namen sind über alle Elementtypen eines Contexts eindeutig |
 | Command und Entscheider | Jeder Command ist ein Use Case. Ein Entscheider behandelt genau einen Command; dadurch ist die Kante Command → Event je Entscheider exakt prüfbar |
-| Command im Code | Eine Methode, kein Typ: Die öffentliche `@CommandHandler`-Methode eines Application Service ist der Use Case, die `@CommandHandler`-Methode des Entscheiders sein Handler. Beide heißen wie der Command (Namensregel, auch in Groß- und Kleinschreibung: „Create note“ → `Create_note`); die Parameter des Use Case sind die Payload |
+| Command im Code | Eine Methode, kein Typ: Die öffentliche `@CommandHandler`-Methode eines Application Service ist der Use Case, die `@CommandHandler`-Methode des Entscheiders sein Handler. Beide heißen wie der Command (Namensregel, auch in Groß- und Kleinschreibung: „Notiz entfernen“ → `Notiz_entfernen`); die Parameter des Use Case sind die Payload |
 | Veränderlichkeit | Aggregate und Entities sind veränderlich, Value Objects unveränderlich. Ein ArchUnit-Test prüft das und nennt in der Fehlermeldung den Grund |
 | Nur Doku, nicht geprüft | Actor, UI, Nutzung eines Read Models durch einen Actor |
 | Stack | Java + Spring Boot 4, Gradle, jMolecules, Spring Modulith |
@@ -217,7 +217,7 @@ Zwei Annahmen des Plans sind an diesem Repo (Spring Boot 4.2.0, Gradle) mit eine
 
 Die Reihenfolge baut erst einen Spike zu den Annahmen, dann eine von Hand geschriebene Referenz und das Gate. Ein früher Pilot prüft Format und Gate an einem realen Context, bevor Evolution, Agent und Board folgen.
 
-1. **Schema und Beispielmodell.** JSON Schema schreiben, ein Context der Notizen-App in YAML: Entscheider `Notiz`, Commands `Notiz erstellen` und `Notiz löschen`, Events, eine Policy, ein Read Model (z. B. Zähler). Ergebnis: Schema-Validierung läuft im Build.
+1. **Schema und Beispielmodell.** JSON Schema schreiben, ein Context der Notizen-App in YAML: Entscheider `Notiz`, Commands `Notiz erstellen` und `Notiz entfernen`, Events, eine Policy, ein Read Model (z. B. Zähler). Ergebnis: Schema-Validierung läuft im Build.
 2. **Modell-Parser.** YAML einlesen, Referenzen auflösen, Namensregel anwenden, Modellgraph aufbauen. Ergebnis: Referenzfehler brechen den Build ab.
 3. **Spike zu Envelope und Outbox.** Wegwerf-Spike, verworfen nach dem Ergebnis. Er klärt:
    - Zustellung und Typauflösung eines `@ApplicationModuleListener` mit `EventEnvelope<E>` als Parameter: Erhält ein Listener nur Envelopes seines Typparameters (ggf. mit `ResolvableTypeProvider`)?
@@ -256,12 +256,24 @@ Risiken:
 
 ## Stand der Umsetzung
 
-Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Seit Fassung 4 geändert: Commands sind Methoden (das Gate kennt keine `@Command`-Typen mehr), Aggregate sind veränderlich (`MutabilityTest`), Invarianten-IDs ohne Bindestriche, `Activity` heißt `Creation record`. Abweichungen und Befunde:
+Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Seit Fassung 5 geändert: Das Notizen-Modell und der Code seiner Domäne, Application und Infrastructure sind deutsch (Tabelle unten); Web-Schicht, REST-Pfad `/api/notes`, Tabellennamen und Package `de.fourteen.notes` bleiben englisch. Seit Fassung 4 geändert: Commands sind Methoden (das Gate kennt keine `@Command`-Typen mehr), Aggregate sind veränderlich (`MutabilityTest`), Invarianten-IDs ohne Bindestriche, `Activity` heißt `Erstellungsprotokoll`. Abweichungen und Befunde:
 
 - **Schema:** Eindeutige Namen über Elementtypen und „ein Command je Entscheider“ kann JSON Schema nicht ausdrücken; beides prüft `ModelReferences`. Neu im Format: `optional: true` an Payload-Feldern (Gate: gleichbedeutend mit `@Nullable`).
 - **Handler:** Bei einem neuen Aggregate kommt die ID vom Repository (`nextId()`) als Parameter nach dem Command. Application Services halten `DomainEvents`, weil sie es dem Handler des Aggregates übergeben; erlaubt sind auch Adapter und Wiring.
-- **Beispiel:** Das Notizen-Modell ist englisch (`eventstorming/notes.yaml`) und hat drei Entscheider (`Note` neu, `Note removal` als Service, `Creation record` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode.
-- **Umlaute:** Error Prone `UnicodeInCode` lehnt sie ab; die Prüfung ist im Build abgeschaltet.
-- **Reihenfolge:** Asynchrone Zustellung kann Events vertauschen; die Projektion `Note count` prüft deshalb die Notiz selbst.
+- **Beispiel:** Das Notizen-Modell ist deutsch (`eventstorming/notes.yaml`) und hat drei Entscheider (`Notiz` neu, `Notizentfernung` als Service, `Erstellungsprotokoll` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode.
+  Umbenennung gegenüber Fassung 5:
+
+  | Element | Fassung 5 | Fassung 6 |
+  | --- | --- | --- |
+  | Context | `Notes` | `Notizen` |
+  | Entscheider | `Note`, `Note removal`, `Creation record` | `Notiz`, `Notizentfernung`, `Erstellungsprotokoll` |
+  | Commands | `Create note`, `Delete note`, `Record creation` | `Notiz erstellen`, `Notiz entfernen`, `Erstellung protokollieren` |
+  | Events | `Note created`, `Note deleted`, `Creation recorded` | `Notiz erstellt`, `Notiz entfernt`, `Erstellung protokolliert` |
+  | Policy, Read Model | `Record created notes`, `Note count` | `Erstellte Notizen protokollieren`, `Notizenzahl` |
+  | Fachliche Typen | `NoteText`, `NoteId`, `Occurrences` | `Notiztext`, `NotizId`, `Anzahl` |
+  | Payload-Felder | `noteId`, `note`, `total` | `notizId`, `notiz`, `gesamt` |
+  | Invarianten-IDs | `text is never blank` | `text ist nie leer` |
+- **Umlaute:** Error Prone `UnicodeInCode` lehnt sie ab; die Prüfung ist im Build abgeschaltet. PMD (Smell-Check) stürzt ab, sobald eine Datei eine Klasse mit Umlaut im Namen nennt, und eine einzelne Regel lässt sich dagegen nicht abschalten. Das Notizen-Modell kommt deshalb ohne Umlaute in Klassennamen aus (`Notiz entfernen`, `Notiz entfernt` statt `löschen`, `gelöscht`); die Namensregel erlaubt sie weiter, das Fixture `antrag` ist vom Scan ausgenommen.
+- **Reihenfolge:** Asynchrone Zustellung kann Events vertauschen; die Projektion `Notizenzahl` prüft deshalb die Notiz selbst.
 - **Event-Evolution:** `./gradlew eventEvolutionCheck`, in CI nur bei Pull Requests. Eine Migration ist eine neue Datei unter `src/main/resources/outbox-migrations/`.
 - **Nicht erledigt:** Schritt 6 (Pilot an einem realen Context, braucht einen Workshop) und der Nachweis in Schritt 9, dass ein Agent das Modell bis zum grünen Gate neu erzeugt. Die Anweisungen stehen in `eventstorming/README.md` und `CLAUDE.md`.

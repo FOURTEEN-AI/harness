@@ -9,144 +9,144 @@ signature of an operation. The building block is the `<<stereotype>>`.
 
 ```mermaid
 classDiagram
-    class CreateNote {
-        <<UseCases>>
-        +Create_note(NoteText) Note
-    }
-    class CreationRecordId {
+    class Anzahl {
         <<ValueObject>>
         long value
-    }
-    class CreationRecording {
-        <<UseCases>>
-        +Record_creation(NoteId) void
-    }
-    class CreationRepository {
-        <<Repository>>
-        +current() Creation_record
-        +save(Creation_record) void
-    }
-    class Creation_record {
-        <<AggregateRoot>>
-        CreationRecordId id
-        RecordedNotes recordedNotes
-        +Record_creation(NoteId, DomainEvents) void
-        +createdNotes() Collection~NoteId~
-        +id() CreationRecordId
-        +totalOccurrences() Occurrences
-    }
-    class Creation_recorded {
-        <<DomainEvent>>
-        Occurrences total
-    }
-    class DeleteNote {
-        <<UseCases>>
-        +Delete_note(NoteId) void
     }
     class DomainEvents {
         <<Port>>
-        +publish(Note_created) void
-        +publish(Note_deleted) void
-        +publish(Creation_recorded) void
+        +publish(Notiz_erstellt) void
+        +publish(Notiz_entfernt) void
+        +publish(Erstellung_protokolliert) void
     }
-    class ListNotes {
+    class Erstellte_Notizen_protokollieren {
         <<UseCases>>
-        +all() List~Note~
+        +on(Notiz_erstellt) void
     }
-    class Note {
+    class ErstellungProtokollieren {
+        <<UseCases>>
+        +Erstellung_protokollieren(NotizId) void
+    }
+    class Erstellung_protokolliert {
+        <<DomainEvent>>
+        Anzahl gesamt
+    }
+    class Erstellungsprotokoll {
         <<AggregateRoot>>
-        NoteId id
-        NoteText text
-        OffsetDateTime createdAt
-        +Create_note(NoteText, NoteId, DomainEvents)$ Note
-        +createdAt() OffsetDateTime
-        +id() NoteId
-        +text() NoteText
+        ErstellungsprotokollId id
+        ProtokollierteNotizen protokollierteNotizen
+        +Erstellung_protokollieren(NotizId, DomainEvents) void
+        +erstellteNotizen() Collection~NotizId~
+        +gesamtzahl() Anzahl
+        +id() ErstellungsprotokollId
     }
-    class NoteId {
+    class ErstellungsprotokollId {
         <<ValueObject>>
         long value
     }
-    class NoteRepository {
+    class ErstellungsprotokollRepository {
         <<Repository>>
-        +add(Note) void
-        +newestFirst() List~Note~
-        +nextId() NoteId
-        +remove(NoteId) boolean
+        +current() Erstellungsprotokoll
+        +save(Erstellungsprotokoll) void
     }
-    class NoteText {
+    class Notiz {
+        <<AggregateRoot>>
+        NotizId id
+        Notiztext text
+        OffsetDateTime erstelltAm
+        +Notiz_erstellen(Notiztext, NotizId, DomainEvents)$ Notiz
+        +erstelltAm() OffsetDateTime
+        +id() NotizId
+        +text() Notiztext
+    }
+    class NotizEntfernen {
+        <<UseCases>>
+        +Notiz_entfernen(NotizId) void
+    }
+    class NotizErstellen {
+        <<UseCases>>
+        +Notiz_erstellen(Notiztext) Notiz
+    }
+    class NotizId {
+        <<ValueObject>>
+        long value
+    }
+    class NotizRepository {
+        <<Repository>>
+        +add(Notiz) void
+        +newestFirst() List~Notiz~
+        +nextId() NotizId
+        +remove(NotizId) boolean
+    }
+    class Notiz_entfernt {
+        <<DomainEvent>>
+        NotizId id
+    }
+    class Notiz_erstellt {
+        <<DomainEvent>>
+        NotizId notizId
+        Notiztext text
+    }
+    class NotizenAuflisten {
+        <<UseCases>>
+        +all() List~Notiz~
+    }
+    class Notizentfernung {
+        <<DomainService>>
+        NotizRepository notizen
+        DomainEvents events
+        +Notiz_entfernen(NotizId) void
+    }
+    class Notiztext {
         <<ValueObject>>
         String value
-        +of(String)$ NoteText
+        +of(String)$ Notiztext
     }
-    class Note_created {
-        <<DomainEvent>>
-        NoteId noteId
-        NoteText text
-    }
-    class Note_deleted {
-        <<DomainEvent>>
-        NoteId id
-    }
-    class Note_removal {
-        <<DomainService>>
-        NoteRepository notes
-        DomainEvents events
-        +Delete_note(NoteId) void
-    }
-    class Occurrences {
+    class ProtokollierteNotizen {
         <<ValueObject>>
-        long value
+        Set~NotizId~ notizen
+        +contains(NotizId) boolean
+        +gesamt() Anzahl
+        +with(NotizId) ProtokollierteNotizen
     }
-    class Record_created_notes {
-        <<UseCases>>
-        +on(Note_created) void
-    }
-    class RecordedNotes {
-        <<ValueObject>>
-        Set~NoteId~ notes
-        +contains(NoteId) boolean
-        +total() Occurrences
-        +with(NoteId) RecordedNotes
-    }
-    CreateNote --> DomainEvents
-    CreateNote --> NoteRepository
-    CreateNote ..> Note
-    CreateNote ..> NoteText
-    CreationRecording --> CreationRepository
-    CreationRecording --> DomainEvents
-    CreationRecording ..> NoteId
-    CreationRepository ..> Creation_record
-    Creation_record *-- CreationRecordId
-    Creation_record *-- RecordedNotes
-    Creation_record ..> CreationRecordId
-    Creation_record ..> DomainEvents
-    Creation_record ..> NoteId
-    Creation_record ..> Occurrences
-    Creation_recorded *-- Occurrences
-    DeleteNote --> Note_removal
-    DeleteNote ..> NoteId
-    DomainEvents ..> Creation_recorded
-    DomainEvents ..> Note_created
-    DomainEvents ..> Note_deleted
-    ListNotes --> NoteRepository
-    ListNotes ..> Note
-    Note *-- NoteId
-    Note *-- NoteText
-    Note ..> DomainEvents
-    Note ..> NoteId
-    Note ..> NoteText
-    NoteRepository ..> Note
-    NoteRepository ..> NoteId
-    Note_created *-- NoteId
-    Note_created *-- NoteText
-    Note_deleted *-- NoteId
-    Note_removal *-- DomainEvents
-    Note_removal *-- NoteRepository
-    Note_removal ..> NoteId
-    Record_created_notes --> CreationRecording
-    Record_created_notes ..> Note_created
-    RecordedNotes *-- NoteId
-    RecordedNotes ..> NoteId
-    RecordedNotes ..> Occurrences
+    DomainEvents ..> Erstellung_protokolliert
+    DomainEvents ..> Notiz_entfernt
+    DomainEvents ..> Notiz_erstellt
+    Erstellte_Notizen_protokollieren --> ErstellungProtokollieren
+    Erstellte_Notizen_protokollieren ..> Notiz_erstellt
+    ErstellungProtokollieren --> DomainEvents
+    ErstellungProtokollieren --> ErstellungsprotokollRepository
+    ErstellungProtokollieren ..> NotizId
+    Erstellung_protokolliert *-- Anzahl
+    Erstellungsprotokoll *-- ErstellungsprotokollId
+    Erstellungsprotokoll *-- ProtokollierteNotizen
+    Erstellungsprotokoll ..> Anzahl
+    Erstellungsprotokoll ..> DomainEvents
+    Erstellungsprotokoll ..> ErstellungsprotokollId
+    Erstellungsprotokoll ..> NotizId
+    ErstellungsprotokollRepository ..> Erstellungsprotokoll
+    Notiz *-- NotizId
+    Notiz *-- Notiztext
+    Notiz ..> DomainEvents
+    Notiz ..> NotizId
+    Notiz ..> Notiztext
+    NotizEntfernen --> Notizentfernung
+    NotizEntfernen ..> NotizId
+    NotizErstellen --> DomainEvents
+    NotizErstellen --> NotizRepository
+    NotizErstellen ..> Notiz
+    NotizErstellen ..> Notiztext
+    NotizRepository ..> Notiz
+    NotizRepository ..> NotizId
+    Notiz_entfernt *-- NotizId
+    Notiz_erstellt *-- NotizId
+    Notiz_erstellt *-- Notiztext
+    NotizenAuflisten --> NotizRepository
+    NotizenAuflisten ..> Notiz
+    Notizentfernung *-- DomainEvents
+    Notizentfernung *-- NotizRepository
+    Notizentfernung ..> NotizId
+    ProtokollierteNotizen *-- NotizId
+    ProtokollierteNotizen ..> Anzahl
+    ProtokollierteNotizen ..> NotizId
 ```

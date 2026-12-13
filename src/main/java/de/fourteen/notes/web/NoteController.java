@@ -1,11 +1,11 @@
 package de.fourteen.notes.web;
 
-import de.fourteen.notes.application.CreateNote;
-import de.fourteen.notes.application.DeleteNote;
-import de.fourteen.notes.application.ListNotes;
-import de.fourteen.notes.domain.Note;
-import de.fourteen.notes.domain.NoteId;
-import de.fourteen.notes.domain.NoteText;
+import de.fourteen.notes.application.NotizEntfernen;
+import de.fourteen.notes.application.NotizErstellen;
+import de.fourteen.notes.application.NotizenAuflisten;
+import de.fourteen.notes.domain.Notiz;
+import de.fourteen.notes.domain.NotizId;
+import de.fourteen.notes.domain.Notiztext;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -29,16 +29,17 @@ class NoteController {
     /** A note as the frontend reads it. */
     record NoteResponse(long id, String text, OffsetDateTime createdAt) {
 
-        static NoteResponse of(Note note) {
-            return new NoteResponse(note.id().value(), note.text().value(), note.createdAt());
+        static NoteResponse of(Notiz note) {
+            return new NoteResponse(note.id().value(), note.text().value(), note.erstelltAm());
         }
     }
 
-    private final ListNotes listNotes;
-    private final CreateNote createNote;
-    private final DeleteNote deleteNote;
+    private final NotizenAuflisten listNotes;
+    private final NotizErstellen createNote;
+    private final NotizEntfernen deleteNote;
 
-    NoteController(ListNotes listNotes, CreateNote createNote, DeleteNote deleteNote) {
+    NoteController(
+            NotizenAuflisten listNotes, NotizErstellen createNote, NotizEntfernen deleteNote) {
         this.listNotes = listNotes;
         this.createNote = createNote;
         this.deleteNote = deleteNote;
@@ -54,12 +55,12 @@ class NoteController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     NoteResponse create(@RequestBody NewNote note) {
-        return NoteResponse.of(createNote.Create_note(NoteText.of(note.text())));
+        return NoteResponse.of(createNote.Notiz_erstellen(Notiztext.of(note.text())));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable long id) {
-        deleteNote.Delete_note(new NoteId(id));
+        deleteNote.Notiz_entfernen(new NotizId(id));
     }
 }

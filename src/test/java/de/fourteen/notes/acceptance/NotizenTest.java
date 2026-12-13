@@ -38,7 +38,7 @@ class NotizenTest extends ScenarioTest<NotizenStage, NotizenStage, NotizenStage>
     }
 
     @Test
-    @Description("Eine Notiz löschen")
+    @Description("Eine Notiz entfernen")
     void eine_Notiz_loeschen() {
         given().eine_Notiz_$_existiert("Milch kaufen");
         when().ich_loesche_die_Notiz_$("Milch kaufen");
@@ -46,7 +46,7 @@ class NotizenTest extends ScenarioTest<NotizenStage, NotizenStage, NotizenStage>
     }
 
     @Test
-    @Description("Eine unbekannte Notiz löschen")
+    @Description("Eine unbekannte Notiz entfernen")
     void eine_unbekannte_Notiz_loeschen() {
         when().ich_loesche_eine_unbekannte_Notiz();
         then().die_Notiz_wird_nicht_gefunden();

@@ -4,12 +4,12 @@ create table if not exists note (
     created_at timestamptz not null default now()
 );
 
--- The notes that were counted (aggregate Creation record).
+-- Die protokollierten Notizen (Aggregate Erstellungsprotokoll).
 create table if not exists creation_record_note (
     note_id bigint primary key
 );
 
--- Read model Note_count: one row for every note that exists.
+-- Read Model Notizenzahl: eine Zeile je vorhandener Notiz.
 create table if not exists note_count_entry (
     note_id bigint primary key
 );

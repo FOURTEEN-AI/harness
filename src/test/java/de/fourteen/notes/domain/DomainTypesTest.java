@@ -61,7 +61,7 @@ class DomainTypesTest {
     void the_rules_look_at_the_real_classes_of_the_domain() throws IOException {
         assertThat(domainClasses())
                 .extracting(Class::getSimpleName)
-                .contains("Note", "NoteText", "NoteId", "DomainException");
+                .contains("Notiz", "Notiztext", "NotizId", "DomainException");
     }
 
     @Test

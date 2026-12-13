@@ -40,7 +40,7 @@ cd frontend && pnpm dev # optional: frontend with hot reload on http://localhost
 | Nulls and enums | NullAway: every package of `src/main` is `@NullMarked`, a value that may be null is `@Nullable`. A `switch` over an enum without a case for every value. `TypeSensorTest` proves that both still fail on snippets |
 | Frontend types | `tsc` with `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` |
 | API types | `frontend/src/api.d.ts` is generated from the API and must match it. After an API change: `./gradlew test -x frontendBuild --tests '*OpenApiSpecTest'`, then `.github/api-types.sh write`, and commit the file |
-| Domain types | `DomainTypesTest`: no `String`, number or boxed number as a field or in a public signature of the domain (wrap it: `NoteText`, `NoteId`), and a class with a collection has no other field |
+| Domain types | `DomainTypesTest`: no `String`, number or boxed number as a field or in a public signature of the domain (wrap it: `Notiztext`, `NotizId`), and a class with a collection has no other field |
 | Spelling | typos for English (`_typos.toml`), cspell with a German dictionary for the UI and the acceptance tests (`frontend/cspell.json`). A correct unknown word goes into the word list, not into an inline ignore |
 | Markdown | markdownlint-cli2 (`.markdownlint.jsonc`) |
 | Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model.md` is the generated diagram. The pre-commit hook regenerates the file when the domain changes; by hand: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'` |

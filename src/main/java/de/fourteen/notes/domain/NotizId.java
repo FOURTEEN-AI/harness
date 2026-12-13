@@ -2,5 +2,6 @@ package de.fourteen.notes.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
+/** Die Identität einer Notiz. */
 @ValueObject
-public record Occurrences(long value) {}
+public record NotizId(long value) {}

@@ -1,7 +1,7 @@
 package de.fourteen.notes.infrastructure;
 
-import de.fourteen.notes.domain.Note_created;
-import de.fourteen.notes.domain.Note_deleted;
+import de.fourteen.notes.domain.Notiz_entfernt;
+import de.fourteen.notes.domain.Notiz_erstellt;
 import org.jmolecules.architecture.cqrs.QueryModel;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,17 +9,17 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
- * How many notes there are, kept in a table of its own. The projection takes a note once and
- * ignores the order of the events: it checks the note itself. {@link #rebuild()} builds the same
- * state from the notes alone.
+ * Wie viele Notizen es gibt, in einer eigenen Tabelle. Die Projektion nimmt eine Notiz einmal auf
+ * und ignoriert die Reihenfolge der Events: Sie prüft die Notiz selbst. {@link #rebuild()} baut
+ * denselben Zustand allein aus den Notizen neu auf.
  */
 @QueryModel
 @Component
-public class Note_count {
+public class Notizenzahl {
 
     private final JdbcClient jdbc;
 
-    public Note_count(JdbcClient jdbc) {
+    public Notizenzahl(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
@@ -29,17 +29,17 @@ public class Note_count {
 
     @DomainEventHandler
     @ApplicationModuleListener
-    public void on(Note_created event) {
+    public void on(Notiz_erstellt event) {
         jdbc.sql(
                         "insert into note_count_entry (note_id) select id from note where id = :id"
                                 + " on conflict do nothing")
-                .param("id", event.noteId().value())
+                .param("id", event.notizId().value())
                 .update();
     }
 
     @DomainEventHandler
     @ApplicationModuleListener
-    public void on(Note_deleted event) {
+    public void on(Notiz_entfernt event) {
         jdbc.sql("delete from note_count_entry where note_id = :id")
                 .param("id", event.id().value())
                 .update();

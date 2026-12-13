@@ -4,5 +4,15 @@
   "language": "en,de-DE",
   "import": ["@cspell/dict-de-de/cspell-ext.json"],
   "allowCompoundWords": true,
-  "words": ["assertj", "csrf", "fehler", "gemergt", "idee", "notizen", "zeichen"]
+  "words": [
+    "assertj",
+    "csrf",
+    "fehler",
+    "gemergt",
+    "idee",
+    "notizentfernung",
+    "notiztext",
+    "notizen",
+    "zeichen"
+  ]
 }

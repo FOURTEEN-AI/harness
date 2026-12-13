@@ -1,22 +1,22 @@
 package de.fourteen.notes.application;
 
-import de.fourteen.notes.domain.Note_created;
+import de.fourteen.notes.domain.Notiz_erstellt;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 @Component("Policy")
-public class Record_created_notes {
+public class Erstellte_Notizen_protokollieren {
 
-    private final CreationRecording creationRecording;
+    private final ErstellungProtokollieren creationRecording;
 
-    public Record_created_notes(CreationRecording creationRecording) {
+    public Erstellte_Notizen_protokollieren(ErstellungProtokollieren creationRecording) {
         this.creationRecording = creationRecording;
     }
 
     @DomainEventHandler
     @ApplicationModuleListener
-    public void on(Note_created event) {
-        creationRecording.Record_creation(event.noteId());
+    public void on(Notiz_erstellt event) {
+        creationRecording.Erstellung_protokollieren(event.notizId());
     }
 }

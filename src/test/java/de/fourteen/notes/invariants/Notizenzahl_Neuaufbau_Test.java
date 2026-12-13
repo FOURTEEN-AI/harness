@@ -2,11 +2,11 @@ package de.fourteen.notes.invariants;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.fourteen.notes.application.CreateNote;
-import de.fourteen.notes.application.DeleteNote;
-import de.fourteen.notes.domain.Note;
-import de.fourteen.notes.domain.NoteText;
-import de.fourteen.notes.infrastructure.Note_count;
+import de.fourteen.notes.application.NotizEntfernen;
+import de.fourteen.notes.application.NotizErstellen;
+import de.fourteen.notes.domain.Notiz;
+import de.fourteen.notes.domain.Notiztext;
+import de.fourteen.notes.infrastructure.Notizenzahl;
 import java.time.Duration;
 import java.util.List;
 import org.awaitility.Awaitility;
@@ -15,21 +15,21 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Invariant rebuild equals projection of the read model Note count. */
+/** Invariante rebuild: Neuaufbau gleich Projektion, am Read Model Notizenzahl. */
 @SpringBootTest
 @org.springframework.context.annotation.Import(de.fourteen.notes.TestcontainersConfiguration.class)
-class Note_count_Rebuild_Test {
+class Notizenzahl_Neuaufbau_Test {
 
-    @Autowired CreateNote createNote;
-    @Autowired DeleteNote deleteNote;
-    @Autowired Note_count noteCount;
+    @Autowired NotizErstellen createNote;
+    @Autowired NotizEntfernen deleteNote;
+    @Autowired Notizenzahl noteCount;
     @Autowired JdbcClient jdbc;
 
     @Test
     void the_rebuild_from_the_notes_gives_the_state_of_the_projection() {
-        Note kept = createNote.Create_note(new NoteText("kept"));
-        Note removed = createNote.Create_note(new NoteText("removed"));
-        deleteNote.Delete_note(removed.id());
+        Notiz kept = createNote.Notiz_erstellen(new Notiztext("kept"));
+        Notiz removed = createNote.Notiz_erstellen(new Notiztext("removed"));
+        deleteNote.Notiz_entfernen(removed.id());
 
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))

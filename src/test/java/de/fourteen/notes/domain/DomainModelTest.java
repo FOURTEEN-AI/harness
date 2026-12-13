@@ -96,7 +96,7 @@ class DomainModelTest {
         }
         assertThat(classes)
                 .extracting(Class::getSimpleName)
-                .contains("Note", "NoteRepository", "CreateNote");
+                .contains("Notiz", "NotizRepository", "NotizErstellen");
         return classes;
     }
 

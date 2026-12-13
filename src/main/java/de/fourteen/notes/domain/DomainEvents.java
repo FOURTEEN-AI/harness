@@ -5,9 +5,9 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 @SecondaryPort
 public interface DomainEvents {
 
-    void publish(Note_created event);
+    void publish(Notiz_erstellt event);
 
-    void publish(Note_deleted event);
+    void publish(Notiz_entfernt event);
 
-    void publish(Creation_recorded event);
+    void publish(Erstellung_protokolliert event);
 }

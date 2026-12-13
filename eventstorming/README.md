@@ -25,8 +25,8 @@ invariant says: it asks only that the test class exists.
 
 ## Names
 
-A space becomes an underscore: "Note created" is `Note_created`, "Antrag prüfen" is `Antrag_prüfen`.
-A command is a method, so its name is lower case: "Create note" is `Create_note`.
+A space becomes an underscore: "Notiz erstellt" is `Notiz_erstellt`, "Antrag prüfen" is `Antrag_prüfen`.
+A command is a method; its name follows the same rule: "Notiz entfernen" is `Notiz_entfernen`.
 Umlauts are allowed. Names are unique across all element types of a context. The annotation gives
 the role, the name the identity. Payload fields are named as in the model; the type of a field is a
 class with `@ValueObject` in the domain.

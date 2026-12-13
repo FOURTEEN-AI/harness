@@ -1,23 +1,23 @@
 package de.fourteen.notes.application;
 
-import de.fourteen.notes.domain.NoteId;
-import de.fourteen.notes.domain.Note_removal;
+import de.fourteen.notes.domain.NotizId;
+import de.fourteen.notes.domain.Notizentfernung;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-public class DeleteNote {
+public class NotizEntfernen {
 
-    private final Note_removal removal;
+    private final Notizentfernung removal;
 
-    public DeleteNote(Note_removal removal) {
+    public NotizEntfernen(Notizentfernung removal) {
         this.removal = removal;
     }
 
     @CommandHandler
-    public void Delete_note(NoteId id) {
-        removal.Delete_note(id);
+    public void Notiz_entfernen(NotizId id) {
+        removal.Notiz_entfernen(id);
     }
 }

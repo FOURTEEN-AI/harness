@@ -2,6 +2,6 @@ package de.fourteen.notes.domain;
 
 import org.jmolecules.event.annotation.DomainEvent;
 
-/** A note was written. */
+/** Eine Notiz wurde entfernt. */
 @DomainEvent
-public record Note_created(NoteId noteId, NoteText text) {}
+public record Notiz_entfernt(NotizId id) {}

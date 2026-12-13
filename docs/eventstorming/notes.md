@@ -1,4 +1,4 @@
-# EventStorming: Notes
+# EventStorming: Notizen
 
 Generated from `eventstorming/notes.yaml` by `BoardTest`; do not edit. The pre-commit hook regenerates it. By hand:
 `UPDATE_EVENTSTORMING_BOARD=1 ./gradlew cleanTest test --tests '*BoardTest'`, then commit this
@@ -19,33 +19,33 @@ flowchart LR
     classDef readmodel fill:#b2f2bb,stroke:#2b8a3e,color:#000
     classDef actor fill:#fff3bf,stroke:#e67700,color:#000
     classDef ui fill:#fff,stroke:#868e96,color:#000
-    actor_Writer["Writer"]:::actor
-    ui_Note_form["Note form"]:::ui
-    ui_Note_list["Note list"]:::ui
-    command_Create_note["Create note"]:::command
-    command_Delete_note["Delete note"]:::command
-    command_Record_creation["Record creation"]:::command
-    decider_Note["Note<br/>✓ text is never blank"]:::decider
-    decider_Note_removal["Note removal<br/>✓ unknown note is not found"]:::decider
-    decider_Creation_record["Creation record<br/>✓ note counts once"]:::decider
-    event_Note_created["Note created"]:::event
-    event_Note_deleted["Note deleted"]:::event
-    event_Creation_recorded["Creation recorded"]:::event
-    policy_Record_created_notes["Record created notes<br/>✓ double delivery changes nothing"]:::policy
-    readmodel_Note_count["Note count<br/>✓ double delivery changes nothing<br/>✓ rebuild equals projection"]:::readmodel
-    actor_Writer --> ui_Note_form
-    ui_Note_form --> command_Create_note
-    command_Create_note --> decider_Note
-    decider_Note --> event_Note_created
-    actor_Writer --> ui_Note_list
-    ui_Note_list --> command_Delete_note
-    command_Delete_note --> decider_Note_removal
-    decider_Note_removal --> event_Note_deleted
-    command_Record_creation --> decider_Creation_record
-    decider_Creation_record --> event_Creation_recorded
-    event_Note_created --> policy_Record_created_notes
-    policy_Record_created_notes --> command_Record_creation
-    event_Note_created --> readmodel_Note_count
-    event_Note_deleted --> readmodel_Note_count
-    readmodel_Note_count --> actor_Writer
+    actor_Schreiber["Schreiber"]:::actor
+    ui_Notizformular["Notizformular"]:::ui
+    ui_Notizliste["Notizliste"]:::ui
+    command_Notiz_erstellen["Notiz erstellen"]:::command
+    command_Notiz_entfernen["Notiz entfernen"]:::command
+    command_Erstellung_protokollieren["Erstellung protokollieren"]:::command
+    decider_Notiz["Notiz<br/>✓ text ist nie leer"]:::decider
+    decider_Notizentfernung["Notizentfernung<br/>✓ unbekannte notiz wird nicht gefunden"]:::decider
+    decider_Erstellungsprotokoll["Erstellungsprotokoll<br/>✓ notiz zaehlt einmal"]:::decider
+    event_Notiz_erstellt["Notiz erstellt"]:::event
+    event_Notiz_entfernt["Notiz entfernt"]:::event
+    event_Erstellung_protokolliert["Erstellung protokolliert"]:::event
+    policy_Erstellte_Notizen_protokollieren["Erstellte Notizen protokollieren<br/>✓ doppelte zustellung aendert nichts"]:::policy
+    readmodel_Notizenzahl["Notizenzahl<br/>✓ doppelte zustellung aendert nichts<br/>✓ neuaufbau gleich projektion"]:::readmodel
+    actor_Schreiber --> ui_Notizformular
+    ui_Notizformular --> command_Notiz_erstellen
+    command_Notiz_erstellen --> decider_Notiz
+    decider_Notiz --> event_Notiz_erstellt
+    actor_Schreiber --> ui_Notizliste
+    ui_Notizliste --> command_Notiz_entfernen
+    command_Notiz_entfernen --> decider_Notizentfernung
+    decider_Notizentfernung --> event_Notiz_entfernt
+    command_Erstellung_protokollieren --> decider_Erstellungsprotokoll
+    decider_Erstellungsprotokoll --> event_Erstellung_protokolliert
+    event_Notiz_erstellt --> policy_Erstellte_Notizen_protokollieren
+    policy_Erstellte_Notizen_protokollieren --> command_Erstellung_protokollieren
+    event_Notiz_erstellt --> readmodel_Notizenzahl
+    event_Notiz_entfernt --> readmodel_Notizenzahl
+    readmodel_Notizenzahl --> actor_Schreiber
 ```
