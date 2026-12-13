@@ -8,8 +8,9 @@
 set -euo pipefail
 
 uv_version=0.13.10
-pmd_version=7.29.0
-pmd_sha=d27177c185b837fa57f097e482d1253468aa035379c5eb2671fa0a279109b179
+pmd_version=$(sed -n "s/.*'net.sourceforge.pmd:pmd-dist:\([^:]*\):bin@zip'.*/\1/p" "$(dirname "${BASH_SOURCE[0]}")/pmd/build.gradle")
+[ -n "$pmd_version" ] || { echo "no PMD version in .devcontainer/pmd/build.gradle" >&2; exit 1; }
+pmd_sha=14fbf34dbcb51e895e27c33898cd6d7e9d028b1cc22ae23a5e8b100f7538446e
 dir="${1:-$HOME/.local/bin}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -22,6 +23,19 @@ esac
 dir="$(mkdir -p "$dir" && cd "$dir" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+
+curl -fsSL -o "$tmp/pmd.zip" \
+  "https://github.com/pmd/pmd/releases/download/pmd_releases%2F$pmd_version/pmd-dist-$pmd_version-bin.zip"
+echo "$pmd_sha  $tmp/pmd.zip" | sha256sum -c - || {
+  echo "PMD $pmd_version does not match pmd_sha: update the checksum together with .devcontainer/pmd/build.gradle" >&2
+  exit 1
+}
+
+# CI runs this far for every pull request, Dependabot's too: a new PMD version needs its checksum.
+if [ "${2:-}" = "--verify-only" ]; then
+  echo "PMD $pmd_version matches the pinned checksum"
+  exit 0
+fi
 
 curl -fsSL -o "$tmp/uv.tar.gz" \
   "https://github.com/astral-sh/uv/releases/download/$uv_version/uv-$arch-unknown-linux-gnu.tar.gz"
@@ -37,9 +51,6 @@ for tool in habit-hooks habit-sensors habit-mapper; do
   ln -sf "$dir/habit-hooks-venv/bin/$tool" "$dir/$tool"
 done
 
-curl -fsSL -o "$tmp/pmd.zip" \
-  "https://github.com/pmd/pmd/releases/download/pmd_releases%2F$pmd_version/pmd-dist-$pmd_version-bin.zip"
-echo "$pmd_sha  $tmp/pmd.zip" | sha256sum -c -
 rm -rf "$dir/pmd-dist"
 unzip -q "$tmp/pmd.zip" -d "$dir/pmd-dist"
 ln -sf "$dir/pmd-dist/pmd-bin-$pmd_version/bin/pmd" "$dir/pmd"

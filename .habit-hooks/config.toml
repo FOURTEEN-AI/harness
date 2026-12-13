@@ -4,14 +4,11 @@
 # CI reads this file from `main`, not from the pull request.
 plugins = ["java", "generic"]
 
-# PMD cannot read class names with umlauts ("Not a Java binary name"), and the incomplete run fails
-# the check. The EventStorming fixture of the gate has such names on purpose (the naming rule allows
-# umlauts); it is test code and is not scanned. The first three are the defaults of the java plugin.
+# The first three are the defaults of the java plugin.
 files = [
   "**/*.java",
   "!**/target/**/*.java",
   "!**/build/**/*.java",
-  "!src/test/java/de/fourteen/antrag/**/*.java",
 ]
 
 # Duplication needs jscpd from npm, which nothing else in the project uses.

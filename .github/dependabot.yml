@@ -9,6 +9,15 @@ updates:
     commit-message:
       prefix: build
       include: scope
+  # The version of PMD that .devcontainer/install-habit-hooks.sh installs. The update also needs the
+  # checksum `pmd_sha` of that script; without it the install fails with a message that says so.
+  - package-ecosystem: gradle
+    directory: /.devcontainer/pmd
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: build
+      include: scope
   # pnpm is the ecosystem "npm" for Dependabot; it reads frontend/pnpm-lock.yaml.
   - package-ecosystem: npm
     directory: /frontend

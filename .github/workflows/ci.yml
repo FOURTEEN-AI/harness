@@ -66,6 +66,9 @@ jobs:
       # Relative links and anchors of the Markdown files, offline.
       - name: Install lychee
         run: .devcontainer/install-lychee.sh "$HOME/.local/bin"
+      # A new PMD version (Dependabot, .devcontainer/pmd) needs its checksum in install-habit-hooks.sh.
+      - name: PMD checksum
+        run: .devcontainer/install-habit-hooks.sh "$RUNNER_TEMP/bin" --verify-only
       - run: ./gradlew build
       # Events change only additively; a break needs a migration of the outbox in this pull request.
       - name: Event evolution

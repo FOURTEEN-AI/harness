@@ -1,0 +1,15 @@
+// The version of PMD that install-habit-hooks.sh installs. It is declared here as a dependency only
+// so that Dependabot (ecosystem gradle, directory /.devcontainer/pmd) proposes updates; nothing is
+// built from this project. The script reads the version from the line below and checks the download
+// against the checksum that it pins.
+configurations {
+	pmd
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	pmd 'net.sourceforge.pmd:pmd-dist:7.30.0:bin@zip'
+}

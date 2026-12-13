@@ -273,7 +273,7 @@ Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Se
   | Fachliche Typen | `NoteText`, `NoteId`, `Occurrences` | `Notiztext`, `NotizId`, `Anzahl` |
   | Payload-Felder | `noteId`, `note`, `total` | `notizId`, `notiz`, `gesamt` |
   | Invarianten-IDs | `text is never blank` | `text ist nie leer` |
-- **Umlaute:** Error Prone `UnicodeInCode` lehnt sie ab; die Prüfung ist im Build abgeschaltet. PMD (Smell-Check) stürzt ab, sobald eine Datei eine Klasse mit Umlaut im Namen nennt, und eine einzelne Regel lässt sich dagegen nicht abschalten. Das Notizen-Modell kommt deshalb ohne Umlaute in Klassennamen aus (`Notiz entfernen`, `Notiz entfernt` statt `löschen`, `gelöscht`); die Namensregel erlaubt sie weiter, das Fixture `antrag` ist vom Scan ausgenommen.
+- **Umlaute:** Error Prone `UnicodeInCode` lehnt sie ab; die Prüfung ist im Build abgeschaltet. PMD stürzte bis 7.29.0 ab, sobald eine Datei eine Klasse mit Umlaut im Namen nannte ([pmd/pmd#7240](https://github.com/pmd/pmd/issues/7240)); seit 7.30.0 liest es sie, und das Fixture `antrag` wird mitgescannt.
 - **Reihenfolge:** Asynchrone Zustellung kann Events vertauschen; die Projektion `Notizenzahl` prüft deshalb die Notiz selbst.
 - **Event-Evolution:** `./gradlew eventEvolutionCheck`, in CI nur bei Pull Requests. Eine Migration ist eine neue Datei unter `src/main/resources/outbox-migrations/`.
 - **Nicht erledigt:** Schritt 6 (Pilot an einem realen Context, braucht einen Workshop) und der Nachweis in Schritt 9, dass ein Agent das Modell bis zum grünen Gate neu erzeugt. Die Anweisungen stehen in `eventstorming/README.md` und `CLAUDE.md`.
