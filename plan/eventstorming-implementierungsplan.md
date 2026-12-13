@@ -1,6 +1,6 @@
 # Implementierungsplan: EventStorming als prüfbares Domänenmodell
 
-Fassung 4, nach der Umsetzung. Gegenüber Fassung 3 geändert: keine `EventEnvelope` (Ergebnis des Spikes), Wiring über `@Configuration`, Handler mit zusätzlichem ID-Parameter bei neuen Aggregaten, `DomainEvents` auch für Application Services und Wiring erlaubt, Namen des Beispiels englisch, optionale Felder im Format. Stand der Schritte steht am Ende.
+Fassung 5, nach der Umsetzung. Gegenüber Fassung 4 geändert: Ein Command ist eine `@CommandHandler`-Methode, kein Typ mehr (kein `@Command`-Record, kein `execute`); Aggregate und Entities sind veränderlich, Value Objects unveränderlich, geprüft von einem ArchUnit-Test; Invarianten-IDs in Worten ohne Bindestriche; das Beispiel heißt `Creation record` statt `Activity`. Gegenüber Fassung 3 gilt weiter: keine `EventEnvelope` (Ergebnis des Spikes), Wiring über `@Configuration`, Handler mit zusätzlichem ID-Parameter bei neuen Aggregaten, `DomainEvents` auch für Application Services und Wiring erlaubt, Namen des Beispiels englisch, optionale Felder im Format. Stand der Schritte steht am Ende.
 
 ## Ziel
 
@@ -31,6 +31,8 @@ Nicht-Ziele:
 | Fachliche Typen | Klassen mit `@ValueObject` bilden den Katalog; das Modell referenziert sie per Name |
 | Namensregel | Leerzeichen werden zu Unterstrichen: „Antrag gestellt“ → `Antrag_gestellt`. Umlaute sind erlaubt. Namen sind über alle Elementtypen eines Contexts eindeutig |
 | Command und Entscheider | Jeder Command ist ein Use Case. Ein Entscheider behandelt genau einen Command; dadurch ist die Kante Command → Event je Entscheider exakt prüfbar |
+| Command im Code | Eine Methode, kein Typ: Die öffentliche `@CommandHandler`-Methode eines Application Service ist der Use Case, die `@CommandHandler`-Methode des Entscheiders sein Handler. Beide heißen wie der Command (Namensregel, auch in Groß- und Kleinschreibung: „Create note“ → `Create_note`); die Parameter des Use Case sind die Payload |
+| Veränderlichkeit | Aggregate und Entities sind veränderlich, Value Objects unveränderlich. Ein ArchUnit-Test prüft das und nennt in der Fehlermeldung den Grund |
 | Nur Doku, nicht geprüft | Actor, UI, Nutzung eines Read Models durch einen Actor |
 | Stack | Java + Spring Boot 4, Gradle, jMolecules, Spring Modulith |
 | Zuordnung Code ↔ Modell | Annotation bestimmt die Rolle, Name die Identität |
@@ -64,7 +66,7 @@ deciders:
   - name: Antrag
     kind: aggregate          # aggregate | service
     invariants:
-      - id: nur-entwurf-einreichbar
+      - id: nur entwurf einreichbar
         rule: Ein Antrag kann nur im Zustand Entwurf eingereicht werden.
         test: Antrag_einreichen_Test
 
@@ -88,7 +90,7 @@ policies:
     on: Antrag eingereicht
     issues: [Antrag prüfen]
     invariants:
-      - id: doppelte-zustellung-aendert-nichts
+      - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, löst die Policy das Command nur einmal aus.
         test: Eingereichte_Anträge_prüfen_Test
 
@@ -97,10 +99,10 @@ readModels:
     from: [Antrag eingereicht]
     usedBy: [Sachbearbeiter] # nur Doku
     invariants:
-      - id: doppelte-zustellung-aendert-nichts
+      - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, ändert die Projektion den Zustand nicht.
         test: Offene_Anträge_Idempotenz_Test
-      - id: neuaufbau-gleich-projektion
+      - id: neuaufbau gleich projektion
         rule: Der Neuaufbau aus den Aggregaten ergibt denselben Zustand wie die Projektion der Events.
         test: Offene_Anträge_Neuaufbau_Test
 ```
@@ -111,7 +113,8 @@ Das JSON Schema legt fest:
 - eindeutige Namen über alle Elementtypen eines Contexts,
 - erlaubte Zeichen in Namen (Buchstaben einschließlich Umlauten, Ziffern, Leerzeichen), damit die Namensregel gültige Java-Bezeichner ergibt,
 - höchstens einen Command je Entscheider (`handledBy`),
-- mindestens eine Invariante mit Testklasse an jeder Policy und jedem Read Model.
+- mindestens eine Invariante mit Testklasse an jeder Policy und jedem Read Model,
+- die ID einer Invariante in kleingeschriebenen Worten mit Leerzeichen, ohne Bindestriche.
 
 Referenzen zwischen Elementen (`handledBy`, `emits`, `on`, `issues`, `from`) kann JSON Schema nicht auflösen. Die prüft das Gate als ersten Schritt.
 
@@ -121,16 +124,15 @@ jMolecules-Annotationen tragen die Rolle, der Klassenname trägt die Identität 
 
 | Modellelement | Code | Kante belegt durch |
 | --- | --- | --- |
-| Entscheider (Aggregate) | Domäne: Klasse mit `@AggregateRoot`, ein Feld oder eine Methode mit `@Identity`. Handler-Methode `handle(Command, DomainEvents)` | – |
+| Entscheider (Aggregate) | Domäne: Klasse mit `@AggregateRoot`, ein Feld oder eine Methode mit `@Identity`. Handler-Methode mit `@CommandHandler`, benannt wie der Command; Parameter: erst die Payload des Use Case, dann was der Entscheider braucht (`DomainEvents`, bei einem neuen Aggregate die ID). Veränderlich: kein Record, Felder können sich ändern | – |
 | Entscheider (Service) | Domäne: Klasse mit jMolecules-`@Service`, `DomainEvents` per Konstruktor. Wiring über eine `@Configuration` in Infrastructure | – |
-| Command | Domäne: Record mit `@Command` | Handler-Methode mit `@CommandHandler` nimmt das Command als ersten Parameter |
+| Command | Application: öffentliche Methode mit `@CommandHandler` in einer Klasse; Name wie der Command, Parameter sind die Payload; kein Typ, ein `@Command`-Typ ist ein Verstoß | Der Handler des Entscheiders hat denselben Namen und nimmt die Parameter des Use Case zuerst |
 | Event | Domäne: Record mit `@DomainEvent` | Der Entscheider ruft die Überladung `publish(E)` des Ports auf |
-| `EventEnvelope<E>` | Eigenes Package `de.fourteen.notes.eventing` außerhalb der Ringe: generischer Record mit ID, Zeitpunkt und Event, ohne Fachwissen und nur mit JDK-Imports. Application (Policies) und Infrastructure (Adapter, Read Models) dürfen es importieren, die Domäne nicht und sie braucht es nicht | – |
 | Port `DomainEvents` | Domäne: Interface mit `@SecondaryPort`, je Event genau eine Methode `publish(E)` | Gate: je Event genau eine Überladung, keine Methode mit Obertyp (`Event`, `Object`) |
-| Adapter `DomainEvents` | Infrastructure: Klasse mit `@SecondaryAdapter`; legt das Event mit ID und Zeitpunkt in eine `EventEnvelope<E>` und veröffentlicht sie über `ApplicationEventPublisher` in der laufenden Transaktion | – |
-| Application Service (Use Case) | Application: Klasse mit einer öffentlichen Methode `execute(C)`, `C` ist ein Command mit `@Command`; je Command genau eine solche Klasse. Die Identität ergibt sich aus dem Parameter, nicht aus dem Namen. Die Methode ruft den Handler des Entscheiders aus `handledBy` auf | Parametertyp von `execute` passt zum Command im Modell; Aufruf des Handlers des Entscheiders aus `handledBy` |
-| Policy | Application: Klasse; Methode mit `@DomainEventHandler` und `@ApplicationModuleListener`, nimmt `EventEnvelope<E>` | Typparameter von `EventEnvelope` passt zu `on`; Policy ruft `execute(C)` des Application Service des Commands auf |
-| Read Model | Infrastructure: Klasse mit `@QueryModel`, eigene Tabelle; Projektionsmethode mit `@DomainEventHandler` und `@ApplicationModuleListener`; eine Methode für den Neuaufbau | Typparameter von `EventEnvelope` passt zu `from` |
+| Adapter `DomainEvents` | Infrastructure: Klasse mit `@SecondaryAdapter`; veröffentlicht das Event über `ApplicationEventPublisher` in der laufenden Transaktion | – |
+| Application Service (Use Case) | Application: Klasse mit genau einer öffentlichen `@CommandHandler`-Methode; je Command genau eine solche Klasse. Der Methodenname ist der Command, die Parameter sind seine Payload (Name, Typ, `@Nullable` für optionale Felder; die Namen stehen dank `-parameters` im Class-File). Die Methode ruft den Handler des Entscheiders aus `handledBy` auf | Methodenname und Parameter passen zum Command im Modell; Aufruf des Handlers des Entscheiders aus `handledBy` |
+| Policy | Application: Klasse; Methode mit `@DomainEventHandler` und `@ApplicationModuleListener`, nimmt das Event direkt | Der Parameter passt zu `on`; Policy ruft die Use-Case-Methode des Commands auf |
+| Read Model | Infrastructure: Klasse mit `@QueryModel`, eigene Tabelle; Projektionsmethode mit `@DomainEventHandler` und `@ApplicationModuleListener`; eine Methode für den Neuaufbau | Die Parameter der Projektionsmethoden passen zu `from` |
 | Fachlicher Typ | Domäne: Klasse mit `@ValueObject` | Payload-Feld hat diesen Typ |
 | Invariante | Testklasse mit dem Namen aus `test` | Klasse existiert |
 
@@ -145,7 +147,8 @@ Regeln für Emission und Zustellung:
    - Service: Handler direkt aufrufen. Der Service holt und speichert Aggregate selbst und nur über Repository-Ports; das Gate prüft das.
 5. Der Adapter schreibt das Event in derselben Transaktion in die Outbox. Ein Rollback verwirft es mit; zugestellt wird nach dem Commit, mindestens einmal, mit Wiederholung unvollständiger Zustellungen.
 6. Jeder Typ im Domänen-Package trägt genau eine jMolecules-Rolle, ausgenommen Exceptions. Im Application-Package ergibt sich die Rolle aus dem Ring (`@ApplicationRing`); dort tragen nur Policies zusätzlich `@DomainEventHandler` an der Methode.
-7. Ein Event wird nur additiv geändert: neue Felder sind optional, nichts wird entfernt oder im Typ geändert. Umbenennen oder Brechen geht nur mit einer Migration der Outbox im selben Pull Request.
+7. Aggregate und Entities sind veränderlich (kein Record, mindestens ein Feld, das sich ändern kann), Value Objects unveränderlich (alle Felder `final`). Ein Aggregate ist seine Identität, ein Value Object sein Wert. Ein ArchUnit-Test prüft beides und begründet es in der Fehlermeldung.
+8. Ein Event wird nur additiv geändert: neue Felder sind optional, nichts wird entfernt oder im Typ geändert. Umbenennen oder Brechen geht nur mit einer Migration der Outbox im selben Pull Request.
 
 Zur Namensregel: Payload-Felder heißen im Code wie im Modell. Klassennamen folgen der Regel „Leerzeichen → Unterstrich“.
 
@@ -160,15 +163,16 @@ Das Gate ist ein Testmodul, das in `./gradlew build` läuft und bei jedem Versto
 | Schema | Datei verletzt das JSON Schema | JSON-Schema-Validator |
 | Referenzen | `handledBy`, `emits`, `on`, `issues`, `from` zeigen ins Leere | Eigener Check im Modellgraphen |
 | Elemente | Element fehlt im Code oder fehlt im Modell | ArchUnit: Annotationen + Namensregel |
-| Rolle | Typ im Domänen-Package ohne jMolecules-Rolle (Exceptions ausgenommen) | ArchUnit |
+| Rolle | Typ im Domänen-Package ohne jMolecules-Rolle (Exceptions ausgenommen); ein Typ mit `@Command` | ArchUnit |
+| Veränderlichkeit | Aggregate oder Entity als Record oder nur mit `final`-Feldern; Value Object mit einem Feld, das sich ändern kann | ArchUnit, mit Begründung in der Meldung |
 | jMolecules-Regeln | Verstoß gegen DDD-Regeln (z. B. `@Identity`), die Onion-Ringe oder die Hexagonal-Regeln | `JMoleculesDddRules`, `ensureOnionSimple`, `ensureHexagonal` |
-| Command → Entscheider | Handler-Parameter passt nicht zur Kante `handledBy` | ArchUnit: Methodensignatur |
-| Command ↔ Application Service | Command im Modell ohne Application Service oder mit mehreren; Application Service ohne Command im Modell; Service ruft den Handler eines anderen Entscheiders als `handledBy` auf, oder gar keinen | ArchUnit: Methode `execute(C)` und Aufrufe des Handlers |
+| Command → Entscheider | Handler heißt nicht wie ein Command des Entscheiders, fehlt, oder nimmt die Parameter des Use Case nicht zuerst | ArchUnit: Methodensignatur |
+| Command ↔ Application Service | Command im Modell ohne Application Service oder mit mehreren; Application Service ohne Command im Modell; mehr als ein Handler je Klasse; Service ruft den Handler eines anderen Entscheiders als `handledBy` auf, oder gar keinen | ArchUnit: Methode mit `@CommandHandler` und Aufrufe des Handlers |
 | Entscheider → Event | Der Entscheider ruft eine Überladung von `publish` auf, die nicht in `emits` steht, oder ein Event aus `emits` wird nie ausgesendet | ArchUnit: Aufrufe der Port-Überladungen |
 | Port-Vollständigkeit | Event ohne Überladung, Überladung ohne Event, Methode mit Obertyp | ArchUnit |
-| Event → Policy → Command | Typparameter der Hülle passt nicht zu `on`, oder die Policy ruft `execute` eines Commands auf, der nicht in `issues` steht, oder ruft einen in `issues` genannten nie auf | ArchUnit |
+| Event → Policy → Command | Der Parameter passt nicht zu `on`, oder die Policy ruft den Use Case eines Commands auf, der nicht in `issues` steht, oder ruft einen in `issues` genannten nie auf | ArchUnit |
 | Event → Read Model | Projektionsmethoden passen nicht zu `from` | ArchUnit: Methodensignatur |
-| Payload | Feldname oder fachlicher Typ weicht ab | Reflection auf Record-Komponenten |
+| Payload | Name, fachlicher Typ oder `@Nullable` weicht ab: bei Events an den Record-Komponenten, bei Commands an den Parametern des Use Case | Reflection |
 | Fachlicher Typ | Typ im Modell ist keine `@ValueObject`-Klasse | ArchUnit |
 | Invariante | Testklasse aus `test` existiert nicht (an Entscheider, Policy, Read Model) | Klassensuche im Test-Classpath |
 | Abhängigkeiten | `ApplicationEventPublisher` außerhalb des Adapters; `DomainEvents` oder ein Application Service an der falschen Stelle (die Regel erfasst Felder, Konstruktor- und Methodenparameter); Handler-Aufruf am Application Service vorbei; Service greift an einem Repository-Port vorbei auf Aggregate zu | ArchUnit |
@@ -222,7 +226,7 @@ Die Reihenfolge baut erst einen Spike zu den Annahmen, dann eine von Hand geschr
    - Ob `EventEnvelope` bleibt, und wenn ja, in welchem Package. Mögliche Alternativen: Hülle im Application-Ring (Infrastructure darf ihn importieren, damit entfällt das Package `eventing` außerhalb der Ringe) oder gar keine Hülle, wenn ID und Zeitpunkt anders transportiert werden.
 
    Ergebnis: Entscheidung über Hülle und Package, die in die Konventionen einfließt.
-4. **Referenzimplementierung von Hand.** Das Beispielmodell mit jMolecules umsetzen: Port `DomainEvents` mit Überladungen, Adapter mit `EventEnvelope`, Outbox über Spring Modulith, Policy, Read Model mit Neuaufbau, ein Application Service je Command (bestehendes und neues Aggregate sowie ein Service als Entscheider), Testklassen für alle Invarianten. Ergebnis: Konventionen sind an echtem Code belegt.
+4. **Referenzimplementierung von Hand.** Das Beispielmodell mit jMolecules umsetzen: Port `DomainEvents` mit Überladungen, Adapter, Outbox über Spring Modulith, Policy, Read Model mit Neuaufbau, ein Application Service je Command (bestehendes und neues Aggregate sowie ein Service als Entscheider), Testklassen für alle Invarianten. Ergebnis: Konventionen sind an echtem Code belegt.
 5. **Gate, statischer Teil.** ArchUnit-Regeln für Elemente, Rollen, Signaturen, Überladungen, Payload, fachliche Typen, Invarianten-Testklassen und Abhängigkeiten, dazu die jMolecules-Regeln. Ergebnis: Referenzimplementierung ist grün.
 6. **Pilot (erster Durchstich).** Ein realer Bounded Context, vom Workshop über YAML und Code bis zum grünen statischen Gate. Agent-Anbindung, Evolution und Board fehlen noch. Ergebnis: Liste der Lücken in Schema, Konventionen und Gate, die in die folgenden Schritte einfließt.
 7. **Event-Evolution (separater Schritt).** Vergleich der Modell-Datei mit dem Basisbranch, außerhalb von `./gradlew build` (eigener Gradle-Task und CI-Schritt). Zu klären: Kennzeichnung optionaler Felder im Format, Erkennung einer Outbox-Migration im selben Pull Request. Ergebnis: Brechende Änderungen eines Events brechen den CI-Schritt ab.
@@ -252,11 +256,11 @@ Risiken:
 
 ## Stand der Umsetzung
 
-Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Abweichungen und Befunde:
+Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Seit Fassung 4 geändert: Commands sind Methoden (das Gate kennt keine `@Command`-Typen mehr), Aggregate sind veränderlich (`MutabilityTest`), Invarianten-IDs ohne Bindestriche, `Activity` heißt `Creation record`. Abweichungen und Befunde:
 
 - **Schema:** Eindeutige Namen über Elementtypen und „ein Command je Entscheider“ kann JSON Schema nicht ausdrücken; beides prüft `ModelReferences`. Neu im Format: `optional: true` an Payload-Feldern (Gate: gleichbedeutend mit `@Nullable`).
 - **Handler:** Bei einem neuen Aggregate kommt die ID vom Repository (`nextId()`) als Parameter nach dem Command. Application Services halten `DomainEvents`, weil sie es dem Handler des Aggregates übergeben; erlaubt sind auch Adapter und Wiring.
-- **Beispiel:** Das Notizen-Modell ist englisch (`eventstorming/notes.yaml`) und hat drei Entscheider (`Note` neu, `Note removal` als Service, `Activity` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode.
+- **Beispiel:** Das Notizen-Modell ist englisch (`eventstorming/notes.yaml`) und hat drei Entscheider (`Note` neu, `Note removal` als Service, `Creation record` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode.
 - **Umlaute:** Error Prone `UnicodeInCode` lehnt sie ab; die Prüfung ist im Build abgeschaltet.
 - **Reihenfolge:** Asynchrone Zustellung kann Events vertauschen; die Projektion `Note count` prüft deshalb die Notiz selbst.
 - **Event-Evolution:** `./gradlew eventEvolutionCheck`, in CI nur bei Pull Requests. Eine Migration ist eine neue Datei unter `src/main/resources/outbox-migrations/`.
