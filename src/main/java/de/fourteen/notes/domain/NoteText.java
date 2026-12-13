@@ -1,8 +1,10 @@
 package de.fourteen.notes.domain;
 
+import org.jmolecules.ddd.annotation.ValueObject;
 import org.jspecify.annotations.Nullable;
 
 /** What a note says. It is never blank; the text is kept as it was written. */
+@ValueObject
 public record NoteText(String value) {
 
     public NoteText {

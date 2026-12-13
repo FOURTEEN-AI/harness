@@ -27,7 +27,7 @@ class OnionArchitectureTest {
                 .allSatisfy(i ->
                         assertThat(i)
                                 .matches(
-                                        "(java\\.|org\\.jspecify\\.annotations\\.|de\\.fourteen\\.notes\\.domain\\.).*"));
+                                        "(java\\.|org\\.jspecify\\.annotations\\.|org\\.jmolecules\\.|de\\.fourteen\\.notes\\.domain\\.).*"));
     }
 
     @Test

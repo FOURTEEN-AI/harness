@@ -7,6 +7,8 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
   PostgreSQL. Fly.io.
 - Backend in onion rings under `de.fourteen.notes` (`domain`, `application`, `infrastructure`,
   `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
+- [Domain model](docs/domain-model.md): the classes of the domain as a diagram, by building block of
+  tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
 - [Harness Coverage Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
   runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
   [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
@@ -39,6 +41,7 @@ cd frontend && pnpm dev # optional: frontend with hot reload on http://localhost
 | Domain types | `DomainTypesTest`: no `String`, number or boxed number as a field or in a public signature of the domain (wrap it: `NoteText`, `NoteId`), and a class with a collection has no other field |
 | Spelling | typos for English (`_typos.toml`), cspell with a German dictionary for the UI and the acceptance tests (`frontend/cspell.json`). A correct unknown word goes into the word list, not into an inline ignore |
 | Markdown | markdownlint-cli2 (`.markdownlint.jsonc`) |
+| Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model.md` is the generated diagram. After a change of the domain: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'`, and commit the file |
 | Diagrams | every ```` ```mermaid ```` block must render (`.github/diagrams.sh`, needs Chrome; skipped locally without one, fails in CI) |
 
 Fix the type, do not silence the check. A suppression (`@SuppressWarnings` for NullAway or Error

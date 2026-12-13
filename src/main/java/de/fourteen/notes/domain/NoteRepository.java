@@ -1,8 +1,10 @@
 package de.fourteen.notes.domain;
 
 import java.util.List;
+import org.jmolecules.ddd.annotation.Repository;
 
 /** Where the notes are kept. */
+@Repository
 public interface NoteRepository {
 
     /** All notes, newest first. */

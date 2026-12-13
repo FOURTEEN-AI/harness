@@ -28,6 +28,12 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-restclient'
 	runtimeOnly 'org.postgresql:postgresql'
 
+	// jMolecules: the building blocks of tactical DDD (@AggregateRoot, @ValueObject, @Repository) and
+	// the rings of the onion. DomainModelTest draws the domain model from them.
+	implementation platform('org.jmolecules:jmolecules-bom:2026.0.0')
+	implementation 'org.jmolecules:jmolecules-ddd'
+	implementation 'org.jmolecules:jmolecules-onion-architecture'
+
 	// JSpecify: @NullMarked packages and @Nullable, which NullAway enforces (see compileJava).
 	implementation 'org.jspecify:jspecify:1.0.1'
 	errorprone 'com.google.errorprone:error_prone_core:2.53.0'
@@ -39,6 +45,10 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-restclient-test'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	// The rules of jMolecules (DDD building blocks, onion rings) as ArchUnit tests.
+	testImplementation platform('org.jmolecules:jmolecules-bom:2026.0.0')
+	testImplementation 'org.jmolecules.integrations:jmolecules-archunit'
+	testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
 	testImplementation 'com.tngtech.jgiven:jgiven-junit5:3.0.0'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	// OpenApiSpecTest writes the API description that frontend/src/api.d.ts is generated from. Test
@@ -70,6 +80,8 @@ tasks.named('test') {
 	useJUnitPlatform()
 	// OpenApiSpecTest writes the description of the API here (see apiTypesCheck).
 	outputs.dir(layout.buildDirectory.dir('openapi'))
+	// DomainModelTest compares the domain model diagram with the committed one.
+	inputs.file('docs/domain-model.md')
 	// Error Prone runs inside the test JVM (TypeSensorTest) and needs the javac internals.
 	['api', 'code', 'comp', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util'].each {
 		jvmArgs "--add-exports=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED"
