@@ -1,4 +1,4 @@
-package de.fourteen.notizen;
+package de.fourteen;
 
 import java.util.stream.Stream;
 import org.springframework.boot.SpringApplication;
@@ -7,7 +7,7 @@ import org.springframework.boot.SpringApplication;
  * Local loop: `./gradlew bootTestRun` starts the app on port 8080 with a fresh PostgreSQL
  * container. Login: dev / dev.
  */
-public class TestNotesApplication {
+public class TestApplication {
 
     public static void main(String[] args) {
         var withLocalUser =
@@ -16,7 +16,7 @@ public class TestNotesApplication {
                                 "--spring.security.user.name=dev",
                                 "--spring.security.user.password=dev"),
                         Stream.of(args));
-        SpringApplication.from(NotesApplication::main)
+        SpringApplication.from(Application::main)
                 .with(TestcontainersConfiguration.class)
                 .run(withLocalUser.toArray(String[]::new));
     }

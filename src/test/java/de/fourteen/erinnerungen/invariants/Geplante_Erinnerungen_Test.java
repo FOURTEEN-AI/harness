@@ -18,9 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-@SpringBootTest(classes = de.fourteen.notizen.NotesApplication.class)
-@org.springframework.context.annotation.Import(
-        de.fourteen.notizen.TestcontainersConfiguration.class)
+@SpringBootTest
+@org.springframework.context.annotation.Import(de.fourteen.TestcontainersConfiguration.class)
 class Geplante_Erinnerungen_Test {
 
     @Autowired ErinnerungPlanen planen;

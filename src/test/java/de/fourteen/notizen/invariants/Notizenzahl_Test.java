@@ -18,8 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SpringBootTest
-@org.springframework.context.annotation.Import(
-        de.fourteen.notizen.TestcontainersConfiguration.class)
+@org.springframework.context.annotation.Import(de.fourteen.TestcontainersConfiguration.class)
 class Notizenzahl_Test {
 
     @Nested
