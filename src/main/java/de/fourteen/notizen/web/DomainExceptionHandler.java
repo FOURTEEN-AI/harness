@@ -1,0 +1,24 @@
+package de.fourteen.notizen.web;
+
+import de.fourteen.notizen.domain.DomainException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Maps the failures of the inner rings to HTTP statuses. */
+@RestControllerAdvice
+class DomainExceptionHandler {
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> handle(DomainException e) {
+        HttpStatus status =
+                switch (e.kind()) {
+                    case INVALID -> HttpStatus.BAD_REQUEST;
+                    case NOT_FOUND -> HttpStatus.NOT_FOUND;
+                };
+        return ResponseEntity.status(status)
+                .body(ProblemDetail.forStatusAndDetail(status, e.getMessage()));
+    }
+}

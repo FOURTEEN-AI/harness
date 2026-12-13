@@ -1,6 +1,6 @@
 # EventStorming: Notizen
 
-Generated from `eventstorming/notes.yaml` by `BoardTest`; do not edit. The pre-commit hook regenerates it. By hand:
+Generated from `eventstorming/Notizen.yaml` by `BoardTest`; do not edit. The pre-commit hook regenerates it. By hand:
 `UPDATE_EVENTSTORMING_BOARD=1 ./gradlew cleanTest test --tests '*BoardTest'`, then commit this
 file. `./gradlew build` fails while it differs.
 
@@ -8,7 +8,7 @@ Blue is a command, orange an event, yellow a decider (aggregate or domain servic
 policy, green a read model, a small yellow note an actor, white a UI. A decider, a policy and a
 read model list their invariants with `✓`. Actor, UI and the use of a read model are
 documentation; the gate does not check them. The structure of the code is in
-[the domain model](../domain-model.md).
+[the domain model](../domain-model/Notizen.md).
 
 ```mermaid
 flowchart LR
@@ -19,6 +19,7 @@ flowchart LR
     classDef readmodel fill:#b2f2bb,stroke:#2b8a3e,color:#000
     classDef actor fill:#fff3bf,stroke:#e67700,color:#000
     classDef ui fill:#fff,stroke:#868e96,color:#000
+    classDef imported fill:#e9ecef,stroke:#868e96,stroke-dasharray:4,color:#000
     actor_Schreiber["Schreiber"]:::actor
     ui_Notizformular["Notizformular"]:::ui
     ui_Notizliste["Notizliste"]:::ui

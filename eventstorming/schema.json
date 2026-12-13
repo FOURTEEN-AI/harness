@@ -7,6 +7,7 @@
   "required": ["context", "deciders", "commands", "events"],
   "properties": {
     "context": { "$ref": "#/$defs/name" },
+    "imports": { "type": "array", "items": { "$ref": "#/$defs/import" } },
     "deciders": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/decider" } },
     "commands": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/command" } },
     "events": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/event" } },
@@ -47,6 +48,17 @@
       }
     },
     "invariants": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/invariant" } },
+    "import": {
+      "description": "An event of another context that this context listens to. A policy or read model names it in 'on' or 'from' like an event of its own. The gate compares it with the model and the code of that context.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["context", "event", "payload"],
+      "properties": {
+        "context": { "$ref": "#/$defs/name" },
+        "event": { "$ref": "#/$defs/name" },
+        "payload": { "$ref": "#/$defs/payload" }
+      }
+    },
     "decider": {
       "type": "object",
       "additionalProperties": false,

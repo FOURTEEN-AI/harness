@@ -1,0 +1,73 @@
+# The third example: a context that listens to an event of another context (Notizen). The gate
+# compares the import with the model and the code of that context
+# (EventStormingGateImportTest). A reminder belongs to a note that a writer picks on purpose; the
+# context reacts to the removal of a note.
+context: Erinnerungen
+
+imports:
+  - context: Notizen
+    event: Notiz entfernt
+    payload:
+      - { name: id, type: NotizId }
+
+deciders:
+  - name: Erinnerung
+    kind: aggregate
+    invariants:
+      - id: zeitpunkt liegt in der zukunft
+        rule: Eine Erinnerung kann nur für einen Zeitpunkt nach dem Planen angelegt werden.
+        test: Erinnerung_Test
+  - name: Erinnerungsverwerfung
+    kind: service
+    invariants:
+      - id: nur erinnerungen der notiz
+        rule: Das Verwerfen betrifft nur Erinnerungen der genannten Notiz; gibt es keine, sendet es kein Event.
+        test: Erinnerungsverwerfung_Test
+
+commands:
+  - name: Erinnerung planen
+    actor: Schreiber
+    ui: Notizliste
+    handledBy: Erinnerung
+    emits: [Erinnerung geplant]
+    payload:
+      - { name: notiz, type: NotizId }
+      - { name: zeitpunkt, type: Zeitpunkt }
+
+  - name: Erinnerungen verwerfen
+    handledBy: Erinnerungsverwerfung
+    emits: [Erinnerung verworfen]
+    payload:
+      - { name: notiz, type: NotizId }
+
+events:
+  - name: Erinnerung geplant
+    payload:
+      - { name: erinnerungId, type: ErinnerungId }
+      - { name: notiz, type: NotizId }
+      - { name: zeitpunkt, type: Zeitpunkt }
+
+  - name: Erinnerung verworfen
+    payload:
+      - { name: erinnerungId, type: ErinnerungId }
+
+policies:
+  - name: Erinnerungen zu entfernter Notiz verwerfen
+    on: Notiz entfernt
+    issues: [Erinnerungen verwerfen]
+    invariants:
+      - id: doppelte zustellung aendert nichts
+        rule: Zweimal zugestellt, verwirft die Policy die Erinnerungen der Notiz nur einmal.
+        test: Erinnerungen_zu_entfernter_Notiz_verwerfen_Test
+
+readModels:
+  - name: Geplante Erinnerungen
+    from: [Erinnerung geplant, Erinnerung verworfen]
+    usedBy: [Schreiber]
+    invariants:
+      - id: doppelte zustellung aendert nichts
+        rule: Zweimal zugestellt, lässt die Projektion den Zustand, wie er ist.
+        test: Geplante_Erinnerungen_Test
+      - id: neuaufbau gleich projektion
+        rule: Der Neuaufbau aus den Erinnerungen ergibt den Zustand, den die Projektion der Events ergab.
+        test: Geplante_Erinnerungen_Test

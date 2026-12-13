@@ -5,12 +5,12 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
 
 - Stack: Spring Boot 4 (Java 25, Gradle) serves a React app (Vite, pnpm) from `frontend/`.
   PostgreSQL. Fly.io.
-- Backend in onion rings under `de.fourteen.notes` (`domain`, `application`, `infrastructure`,
+- Backend in onion rings under `de.fourteen.notizen` (`domain`, `application`, `infrastructure`,
   `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
-- [Domain model](docs/domain-model.md): the classes of the domain as a diagram, by building block of
+- [Domain model](docs/domain-model/): the classes of each context as a diagram, by building block of
   tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
 - [EventStorming](eventstorming/README.md): the specification of a bounded context as a YAML file that the
-  build checks against the code. The [board](docs/eventstorming/notes.md) is generated from it.
+  build checks against the code. The [board](docs/eventstorming/Notizen.md) is generated from it.
 - [Harness Coverage Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
   runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
   [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
@@ -43,8 +43,8 @@ cd frontend && pnpm dev # optional: frontend with hot reload on http://localhost
 | Domain types | `DomainTypesTest`: no `String`, number or boxed number as a field or in a public signature of the domain (wrap it: `Notiztext`, `NotizId`), and a class with a collection has no other field |
 | Spelling | typos for English (`_typos.toml`), cspell with a German dictionary for the UI and the acceptance tests (`frontend/cspell.json`). A correct unknown word goes into the word list, not into an inline ignore |
 | Markdown | markdownlint-cli2 (`.markdownlint.jsonc`) |
-| Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model.md` is the generated diagram. The pre-commit hook regenerates the file when the domain changes; by hand: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'` |
-| EventStorming | `EventStormingGateTest`: `eventstorming/notes.yaml` and the code say the same, in both directions (elements, roles, payload, every edge by a signature or a call, invariant tests, dependencies). `EventStormingGateNegativeTest` breaks a second context in every way the gate must find. `BoardTest`: `docs/eventstorming/*.md` is generated from the YAML; the pre-commit hook regenerates it, by hand `UPDATE_EVENTSTORMING_BOARD=1 ./gradlew cleanTest test --tests '*BoardTest'` |
+| Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model/<context>.md` is the generated diagram. The pre-commit hook regenerates the files when the domain changes; by hand: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'` |
+| EventStorming | `EventStormingGateTest`: `eventstorming/Notizen.yaml` and the code say the same, in both directions (elements, roles, payload, every edge by a signature or a call, invariant tests, dependencies). `EventStormingGateNegativeTest` breaks a second context in every way the gate must find. `BoardTest`: `docs/eventstorming/*.md` is generated from the YAML; the pre-commit hook regenerates it, by hand `UPDATE_EVENTSTORMING_BOARD=1 ./gradlew cleanTest test --tests '*BoardTest'` |
 | Diagrams | every ```` ```mermaid ```` block must render (`.github/diagrams.sh`, needs Chrome; skipped locally without one, fails in CI) |
 
 Fix the type, do not silence the check. A suppression (`@SuppressWarnings` for NullAway or Error

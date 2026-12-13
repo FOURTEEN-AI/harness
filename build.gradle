@@ -95,8 +95,8 @@ tasks.named('test') {
 	useJUnitPlatform()
 	// OpenApiSpecTest writes the description of the API here (see apiTypesCheck).
 	outputs.dir(layout.buildDirectory.dir('openapi'))
-	// DomainModelTest compares the domain model diagram with the committed one.
-	inputs.file('docs/domain-model.md')
+	// DomainModelTest compares the domain model diagrams with the committed ones.
+	inputs.dir('docs/domain-model')
 	// BoardTest compares the boards with the ones generated from the EventStorming files.
 	inputs.dir('docs/eventstorming')
 	inputs.dir('eventstorming')
@@ -110,15 +110,15 @@ tasks.named('test') {
 }
 
 
-// Event evolution (eventstorming/notes.yaml): events change only additively; a break needs a
+// Event evolution (eventstorming/Notizen.yaml): events change only additively; a break needs a
 // migration of the outbox in the same pull request (src/main/resources/outbox-migrations). Depends
 // on the git state, so it is not part of `build`; CI runs it on pull requests. The base is
 // origin/main, or EVOLUTION_BASE.
 tasks.register('eventEvolutionCheck', JavaExec) {
 	dependsOn 'testClasses'
 	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'de.fourteen.notes.eventstorming.EventEvolution'
-	args 'eventstorming/notes.yaml'
+	mainClass = 'de.fourteen.eventstorming.EventEvolution'
+	args 'eventstorming/Notizen.yaml'
 }
 
 // One executable jar with a fixed name, which the Dockerfile copies.

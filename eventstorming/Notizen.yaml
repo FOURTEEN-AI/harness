@@ -1,0 +1,81 @@
+# EventStorming des Bounded Context Notizen. Das Gate (src/test/.../eventstorming) prüft, dass der
+# Code dasselbe sagt; das Board wird aus dieser Datei erzeugt (docs/eventstorming/Notizen.md).
+context: Notizen
+
+deciders:
+  - name: Notiz
+    kind: aggregate
+    invariants:
+      - id: text ist nie leer
+        rule: Eine Notiz hat einen Text, der nicht leer ist und höchstens 280 Zeichen hat.
+        test: Notiz_Test
+  - name: Notizentfernung
+    kind: service
+    invariants:
+      - id: unbekannte notiz wird nicht gefunden
+        rule: Das Entfernen einer Notiz, die es nicht gibt, schlägt fehl und sendet kein Event.
+        test: Notizentfernung_Test
+  - name: Erstellungsprotokoll
+    kind: aggregate
+    invariants:
+      - id: notiz zaehlt einmal
+        rule: Eine Notiz wird einmal gezählt, wie oft sie auch gemeldet wird.
+        test: Erstellungsprotokoll_Test
+
+commands:
+  - name: Notiz erstellen
+    actor: Schreiber
+    ui: Notizformular
+    handledBy: Notiz
+    emits: [Notiz erstellt]
+    payload:
+      - { name: text, type: Notiztext }
+
+  - name: Notiz entfernen
+    actor: Schreiber
+    ui: Notizliste
+    handledBy: Notizentfernung
+    emits: [Notiz entfernt]
+    payload:
+      - { name: id, type: NotizId }
+
+  - name: Erstellung protokollieren
+    handledBy: Erstellungsprotokoll
+    emits: [Erstellung protokolliert]
+    payload:
+      - { name: notiz, type: NotizId }
+
+events:
+  - name: Notiz erstellt
+    payload:
+      - { name: notizId, type: NotizId }
+      - { name: text, type: Notiztext }
+
+  - name: Notiz entfernt
+    payload:
+      - { name: id, type: NotizId }
+
+  - name: Erstellung protokolliert
+    payload:
+      - { name: gesamt, type: Anzahl }
+
+policies:
+  - name: Erstellte Notizen protokollieren
+    on: Notiz erstellt
+    issues: [Erstellung protokollieren]
+    invariants:
+      - id: doppelte zustellung aendert nichts
+        rule: Zweimal zugestellt, lässt die Policy die Notiz nur einmal zählen.
+        test: Erstellte_Notizen_protokollieren_Test
+
+readModels:
+  - name: Notizenzahl
+    from: [Notiz erstellt, Notiz entfernt]
+    usedBy: [Schreiber]
+    invariants:
+      - id: doppelte zustellung aendert nichts
+        rule: Zweimal zugestellt, lässt die Projektion den Zustand, wie er ist.
+        test: Notizenzahl_Test
+      - id: neuaufbau gleich projektion
+        rule: Der Neuaufbau aus den Notizen ergibt den Zustand, den die Projektion der Events ergab.
+        test: Notizenzahl_Test

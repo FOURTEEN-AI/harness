@@ -4,14 +4,14 @@
 same; `EventStormingGateTest` fails the build on every difference, in both directions. Read this
 file before you change the model or the code of a context.
 
-- Model: [notes.yaml](notes.yaml), validated by [schema.json](schema.json).
-- Board (generated, for review): [docs/eventstorming/notes.md](../docs/eventstorming/notes.md).
-- Structure of the code (generated): [docs/domain-model.md](../docs/domain-model.md).
-- Gate and its tests: `src/test/java/de/fourteen/notes/eventstorming/`.
+- Model: [Notizen.yaml](Notizen.yaml), validated by [schema.json](schema.json).
+- Board (generated, for review): [docs/eventstorming/Notizen.md](../docs/eventstorming/Notizen.md).
+- Structure of the code (generated): [docs/domain-model/Notizen.md](../docs/domain-model/Notizen.md).
+- Gate and its tests: `src/test/java/de/fourteen/eventstorming/`.
 
 ## The loop
 
-1. Change the model (`notes.yaml`) and the code together.
+1. Change the model (`Notizen.yaml`) and the code together.
 2. `./gradlew test --tests '*EventStormingGate*'` (seconds, no Docker). Every finding names the check, the
    element of the model, the element of the code and the direction (`model → code` or
    `code → model`). Fix what the finding says; do not weaken the gate.
@@ -69,8 +69,49 @@ compares with `origin/main`.
 
 ## A new context
 
+A context is named once, and the rest follows from the name; the gate checks both:
+
+- The file is `eventstorming/<Context>.yaml`: `Notizen.yaml` for the context Notizen (check `File`).
+- The code is in the package `de.fourteen.<context in lower case>`: `de.fourteen.notizen`, with the
+  rings `domain`, `application` and `infrastructure` below it (check `Package`). Gate and tests of
+  the gate are no context and live in `de.fourteen.eventstorming`.
+
 The gate takes the model file and the base package as parameters
 (`Gate.check(model, base, mainClasses, testClasses)`). The context of the tests,
-`src/test/resources/eventstorming/leistungsantrag.yaml` with the code in
-`src/test/java/de/fourteen/antrag`, shows a second one, and `EventStormingGateNegativeTest` breaks it
+`src/test/resources/contexts/Leistungsantrag.yaml` with the code in
+`src/test/java/de/fourteen/leistungsantrag`, shows a second one, and `EventStormingGateNegativeTest` breaks it
 in every way the gate must find.
+
+## Events of another context
+
+A policy or a read model that listens to an event of another context lists it under `imports`
+and names it in `on` or `from` like an event of its own. A command cannot emit it.
+
+```yaml
+imports:
+  - context: Notizen
+    event: Notiz entfernt
+    payload:
+      - { name: id, type: NotizId }
+```
+
+The event is imported, not copied. The handler takes the record of the other context
+(`de.fourteen.notizen.domain.Notiz_entfernt`); the context has no record of that name in its own
+domain. The payload types of an import are not classes of this context, so a command of this
+context that carries the same identity has a value object of its own (`NotizId` in
+`de.fourteen.erinnerungen.domain`).
+
+The gate gets the neighbors as a list: `Gate.check(model, base, main, tests, neighbors)`, where
+`Neighbor(modelFile, base, main)` is the model file, the base package and the classes of the other
+context. It does not check the neighbor itself; the gate of that context does. It checks, in the
+check `Imports`:
+
+- the neighbor is given and its model has the event with the same payload (name, type, `optional`),
+- its code has the record with `@DomainEvent` in its domain ring,
+- a policy or read model of this context uses the import, and its handler takes exactly that
+  record,
+- the domain of this context has no copy of the event.
+
+`src/test/resources/contexts/Erinnerungen.yaml` with the code in
+`src/test/java/de/fourteen/erinnerungen` listens to `Notiz entfernt` of Notizen;
+`EventStormingGateImportTest` breaks it in each of these ways.

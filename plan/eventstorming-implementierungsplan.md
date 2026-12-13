@@ -1,6 +1,6 @@
 # Implementierungsplan: EventStorming als prüfbares Domänenmodell
 
-Fassung 6, nach der Umsetzung. Gegenüber Fassung 5 geändert: Das Domänenmodell des Beispiels ist deutsch (Context `Notizen`, `Notiz`, `Notiz erstellen`, `Erstellungsprotokoll` und so weiter); die Namen im Code folgen. Gegenüber Fassung 4 geändert: Ein Command ist eine `@CommandHandler`-Methode, kein Typ mehr (kein `@Command`-Record, kein `execute`); Aggregate und Entities sind veränderlich, Value Objects unveränderlich, geprüft von einem ArchUnit-Test; Invarianten-IDs in Worten ohne Bindestriche; das Beispiel heißt `Erstellungsprotokoll` statt `Activity`. Gegenüber Fassung 3 gilt weiter: keine `EventEnvelope` (Ergebnis des Spikes), Wiring über `@Configuration`, Handler mit zusätzlichem ID-Parameter bei neuen Aggregaten, `DomainEvents` auch für Application Services und Wiring erlaubt, Namen des Beispiels deutsch (Fassung 5: englisch), optionale Felder im Format. Stand der Schritte steht am Ende.
+Fassung 7, nach der Umsetzung. Gegenüber Fassung 6 geändert: Ein Context kann Events eines anderen Contexts hören (`imports` im Format, Prüfung gegen Modell und Code des Nachbarn); das Package eines Contexts ist `de.fourteen.<context klein>` (`de.fourteen.notizen`), die Datei heißt `<Context>.yaml` (`Notizen.yaml`), beides prüft das Gate; Gate und seine Tests liegen in `de.fourteen.eventstorming`. Gegenüber Fassung 5 geändert: Das Domänenmodell des Beispiels ist deutsch (Context `Notizen`, `Notiz`, `Notiz erstellen`, `Erstellungsprotokoll` und so weiter); die Namen im Code folgen. Gegenüber Fassung 4 geändert: Ein Command ist eine `@CommandHandler`-Methode, kein Typ mehr (kein `@Command`-Record, kein `execute`); Aggregate und Entities sind veränderlich, Value Objects unveränderlich, geprüft von einem ArchUnit-Test; Invarianten-IDs in Worten ohne Bindestriche; das Beispiel heißt `Erstellungsprotokoll` statt `Activity`. Gegenüber Fassung 3 gilt weiter: keine `EventEnvelope` (Ergebnis des Spikes), Wiring über `@Configuration`, Handler mit zusätzlichem ID-Parameter bei neuen Aggregaten, `DomainEvents` auch für Application Services und Wiring erlaubt, Namen des Beispiels deutsch (Fassung 5: englisch), optionale Felder im Format. Stand der Schritte steht am Ende.
 
 ## Ziel
 
@@ -50,6 +50,8 @@ Nicht-Ziele:
 | Ringe | Domäne: Modell und Ports; Application: Application Services, Policies; Infrastructure: Adapter, Read Models |
 | Ansichten | Soll: Board aus dem YAML. Ist: Struktur aus dem Code. Beide als Mermaid eingecheckt, vom Pre-commit-Hook erzeugt, vom Build geprüft |
 | Ort des Gates | Als Tests unter `src/test` in diesem Repo; Extraktion in eine Bibliothek, sobald ein zweiter Context sie braucht |
+| Package und Datei eines Contexts | Unter `de.fourteen` folgt ein Package je Context, benannt nach dem Context in Kleinschreibung (`notizen`), darunter die Ringe. Die Datei heißt `eventstorming/<Context>.yaml`. Das Gate prüft beides. Gate und seine Tests gehören keinem Context und liegen in `de.fourteen.eventstorming` |
+| Events anderer Contexts | Ein Context listet sie unter `imports` (Context, Event, Payload); `on` und `from` nennen sie wie eigene Events, `emits` nicht. Importiert, nicht kopiert: Der Handler nimmt den Record des Nachbarn. Das Gate bekommt die Nachbarn als Parameter und vergleicht den Import mit deren Modell und Code; den Nachbarn selbst prüft dessen eigenes Gate |
 | Beispiel | Die Notizen-App bekommt Events, eine Policy und ein Read Model; der Context Leistungsantrag dient als Testbeispiel für die Negativtests |
 | Prüfung | Deterministisch; jeder Verstoß bricht den Build ab |
 | Hoheit über das Modell | Agent ändert Modell und Code frei |
@@ -116,6 +118,16 @@ Das JSON Schema legt fest:
 - mindestens eine Invariante mit Testklasse an jeder Policy und jedem Read Model,
 - die ID einer Invariante in kleingeschriebenen Worten mit Leerzeichen, ohne Bindestriche.
 
+Ein Context, der ein Event eines anderen hört, listet es unter `imports`:
+
+```yaml
+imports:
+  - context: Notizen
+    event: Notiz entfernt
+    payload:
+      - { name: id, type: NotizId }
+```
+
 Referenzen zwischen Elementen (`handledBy`, `emits`, `on`, `issues`, `from`) kann JSON Schema nicht auflösen. Die prüft das Gate als ersten Schritt.
 
 ## Code-Konventionen
@@ -162,6 +174,9 @@ Das Gate ist ein Testmodul, das in `./gradlew build` läuft und bei jedem Versto
 | --- | --- | --- |
 | Schema | Datei verletzt das JSON Schema | JSON-Schema-Validator |
 | Referenzen | `handledBy`, `emits`, `on`, `issues`, `from` zeigen ins Leere | Eigener Check im Modellgraphen |
+| Datei | Die Datei heißt nicht `<Context>.yaml` | Dateiname gegen `context` |
+| Package | Das Base-Package ist nicht `de.fourteen.<context klein>` | Vergleich mit dem Namen des Contexts |
+| Imports | Der Nachbar ist nicht gegeben, hat das Event nicht oder mit anderer Payload; sein Record fehlt; der Import wird nicht gehört; der Handler nimmt einen anderen Record als den des Nachbarn; die Domäne hat eine Kopie des Events | Modell und ArchUnit gegen das Modell und den Code des Nachbarn |
 | Elemente | Element fehlt im Code oder fehlt im Modell | ArchUnit: Annotationen + Namensregel |
 | Rolle | Typ im Domänen-Package ohne jMolecules-Rolle (Exceptions ausgenommen); ein Typ mit `@Command` | ArchUnit |
 | Veränderlichkeit | Aggregate oder Entity als Record oder nur mit `final`-Feldern; Value Object mit einem Feld, das sich ändern kann | ArchUnit, mit Begründung in der Meldung |
@@ -191,7 +206,7 @@ Zwei Ansichten, beide als Mermaid-Markdown eingecheckt, damit der Diagramm-Diff 
 | Board (Soll) | YAML | Commands, Events, Entscheider, Policies, Read Models, Invarianten, Payload auf Wunsch | Fachexperten, Reviewer |
 | Struktur (Ist) | Kompilierter Code | Aggregate, Value Objects, Repositories, Use Cases, Felder, Operationen, Beziehungen | Reviewer |
 
-Die Struktur-Ansicht gibt es im Repo schon: `docs/domain-model.md`, erzeugt von `DomainModelTest` (siehe README). Sie wird nicht im YAML dupliziert.
+Die Struktur-Ansicht gibt es im Repo schon: `docs/domain-model/<Context>.md`, erzeugt von `DomainModelTest` (siehe README). Sie wird nicht im YAML dupliziert.
 
 Board:
 
@@ -242,7 +257,8 @@ Offen:
 - [x] `EventEnvelope<E>`: entfällt (Spike, Schritt 3).
 - [x] Aufbewahrung abgeschlossener Einträge: `completion-mode=delete`.
 - [ ] Wenn ein zweiter Context das Gate braucht: Extraktion in eine Bibliothek, Schnittstelle mit Modell-Pfad und Basis-Package als Parameter.
-- [ ] Mehrere Contexts: Events über Contexts hinweg, Modulith zeigt nur den Prozess.
+- [x] Events über Contexts hinweg: `imports`, geprüft gegen Modell und Code des Nachbarn (Beispiel `Erinnerungen` als Testfixture, `EventStormingGateImportTest`).
+- [ ] Modulith zeigt nur den Prozess; Abhängigkeiten zwischen Contexts (Zyklen, erlaubte Richtung) prüft das Gate noch nicht.
 
 Risiken:
 
@@ -256,11 +272,11 @@ Risiken:
 
 ## Stand der Umsetzung
 
-Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Seit Fassung 5 geändert: Das Notizen-Modell und der Code seiner Domäne, Application und Infrastructure sind deutsch (Tabelle unten); Web-Schicht, REST-Pfad `/api/notes`, Tabellennamen und Package `de.fourteen.notes` bleiben englisch. Seit Fassung 4 geändert: Commands sind Methoden (das Gate kennt keine `@Command`-Typen mehr), Aggregate sind veränderlich (`MutabilityTest`), Invarianten-IDs ohne Bindestriche, `Activity` heißt `Erstellungsprotokoll`. Abweichungen und Befunde:
+Schritte 1 bis 5, 7 bis 8 und 10 sind umgesetzt, `./gradlew build` ist grün. Seit Fassung 6 geändert: Das Package des Notizen-Contexts heißt `de.fourteen.notizen` (vorher `de.fourteen.notes`), das Fixture `antrag` heißt `leistungsantrag`, die Modelldatei `Notizen.yaml` (vorher `notes.yaml`), das Board `docs/eventstorming/Notizen.md` (nach dem Context benannt); `imports` und die Prüfungen Datei, Package und Imports sind neu. Das Beispiel `Erinnerungen` (Fixture unter `src/test`, Modell in `src/test/resources/contexts/`) hört `Notiz entfernt` von Notizen. Die Fixtures liegen jetzt in `src/test/resources/contexts/`. Seit Fassung 5 geändert: Das Notizen-Modell und der Code seiner Domäne, Application und Infrastructure sind deutsch (Tabelle unten); Web-Schicht, REST-Pfad `/api/notes` und Tabellennamen bleiben englisch. Seit Fassung 4 geändert: Commands sind Methoden (das Gate kennt keine `@Command`-Typen mehr), Aggregate sind veränderlich (`MutabilityTest`), Invarianten-IDs ohne Bindestriche, `Activity` heißt `Erstellungsprotokoll`. Abweichungen und Befunde:
 
 - **Schema:** Eindeutige Namen über Elementtypen und „ein Command je Entscheider“ kann JSON Schema nicht ausdrücken; beides prüft `ModelReferences`. Neu im Format: `optional: true` an Payload-Feldern (Gate: gleichbedeutend mit `@Nullable`).
 - **Handler:** Bei einem neuen Aggregate kommt die ID vom Repository (`nextId()`) als Parameter nach dem Command. Application Services halten `DomainEvents`, weil sie es dem Handler des Aggregates übergeben; erlaubt sind auch Adapter und Wiring.
-- **Beispiel:** Das Notizen-Modell ist deutsch (`eventstorming/notes.yaml`) und hat drei Entscheider (`Notiz` neu, `Notizentfernung` als Service, `Erstellungsprotokoll` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode.
+- **Beispiel:** Das Notizen-Modell ist deutsch (`eventstorming/Notizen.yaml`) und hat drei Entscheider (`Notiz` neu, `Notizentfernung` als Service, `Erstellungsprotokoll` als bestehendes Aggregate), weil ein Entscheider genau einen Command behandelt. Das Leistungsantrag-Modell (deutsch, Umlaute) ist das zweite Beispiel im Testcode, das Erinnerungen-Modell das dritte (Events über Contexts).
   Umbenennung gegenüber Fassung 5:
 
   | Element | Fassung 5 | Fassung 6 |
