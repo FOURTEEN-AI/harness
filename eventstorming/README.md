@@ -76,6 +76,11 @@ A context is named once, and the rest follows from the name; the gate checks bot
   rings `domain`, `application` and `infrastructure` below it (check `Package`). Gate and tests of
   the gate are no context and live in `de.fourteen.eventstorming`.
 
+A model without code is a draft: it lives in `eventstorming/entwurf/` until the code exists, because
+the build reads every file of `eventstorming/` and wants the code of its context. The draft of the
+context Erinnerungen is the start for an agent; when the gate is green the file moves to
+`eventstorming/`.
+
 The gate takes the model file and the base package as parameters
 (`Gate.check(model, base, mainClasses, testClasses)`). The context of the tests,
 `src/test/resources/contexts/Leistungsantrag.yaml` with the code in
