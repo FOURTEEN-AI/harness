@@ -1,0 +1,42 @@
+# The third example: a context that listens to an event of another context (Leistungsantrag). The
+# gate compares the import with the model and the code of that context
+# (EventStormingGateImportTest). It has nothing to do with the product.
+context: Auszahlung
+
+imports:
+  - context: Leistungsantrag
+    event: Antrag geprüft
+    payload:
+      - { name: antragsnummer, type: Antragsnummer }
+
+deciders:
+  - name: Zahlung
+    kind: aggregate
+    invariants:
+      - id: eine zahlung je antrag
+        rule: Zu einem Antrag wird höchstens eine Zahlung vorgemerkt.
+        test: Zahlung_Test
+
+commands:
+  - name: Zahlung vormerken
+    actor: Sachbearbeiter
+    ui: Zahlungsliste
+    handledBy: Zahlung
+    emits: [Zahlung vorgemerkt]
+    payload:
+      - { name: antragsnummer, type: Antragsnummer }
+
+events:
+  - name: Zahlung vorgemerkt
+    payload:
+      - { name: zahlungId, type: ZahlungId }
+      - { name: antragsnummer, type: Antragsnummer }
+
+policies:
+  - name: Geprüfte Anträge vormerken
+    on: Antrag geprüft
+    issues: [Zahlung vormerken]
+    invariants:
+      - id: doppelte zustellung aendert nichts
+        rule: Zweimal zugestellt, merkt die Policy die Zahlung nur einmal vor.
+        test: Geprüfte_Anträge_vormerken_Test

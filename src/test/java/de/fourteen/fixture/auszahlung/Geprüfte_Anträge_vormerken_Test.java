@@ -1,7 +1,7 @@
-package de.fourteen.fixture.erinnerungen;
+package de.fourteen.fixture.auszahlung;
 
 /** Stands for the test of an invariant of the fixture; one nested class per invariant. */
-class Erinnerungen_zu_entfernter_Notiz_verwerfen_Test {
+class Geprüfte_Anträge_vormerken_Test {
     @org.junit.jupiter.api.Nested
     class doppelte_zustellung_aendert_nichts {}
 }

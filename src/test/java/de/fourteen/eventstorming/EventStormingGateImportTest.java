@@ -17,52 +17,59 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A context that listens to an event of another context imports it: the model lists it under {@code
  * imports}, and the gate compares it with the model and the code of that context. The context
- * Erinnerungen (model in the test resources, code in {@code de.fourteen.fixture.erinnerungen})
- * listens to {@code Notiz entfernt} of Notizen and is green; each test breaks one thing.
+ * Auszahlung (model in the test resources, code in {@code de.fourteen.fixture.auszahlung}) listens
+ * to {@code Antrag geprüft} of Leistungsantrag, the second example, and is green; each test breaks
+ * one thing. Neither has anything to do with the product.
  */
 class EventStormingGateImportTest {
 
     private static final String FIXTURES = "de.fourteen.fixture";
-    private static final String BASE = FIXTURES + ".erinnerungen";
-    private static final Path MODEL = Path.of("src/test/resources/contexts/Erinnerungen.yaml");
-    private static final Path NOTES = Path.of("eventstorming/Notizen.yaml");
+    private static final String BASE = FIXTURES + ".auszahlung";
+    private static final Path MODEL = Path.of("src/test/resources/contexts/Auszahlung.yaml");
+    private static final Path NEIGHBOR =
+            Path.of("src/test/resources/contexts/Leistungsantrag.yaml");
+    private static final String NEIGHBOR_BASE = FIXTURES + ".leistungsantrag";
 
-    private static final JavaClasses NOTES_MAIN =
+    private static final JavaClasses NEIGHBOR_MAIN =
             new ClassFileImporter()
-                    .withImportOption(new ImportOption.DoNotIncludeTests())
-                    .importPackages("de.fourteen.notizen");
+                    .withImportOption(location -> !location.contains("/broken/"))
+                    .importPackages(NEIGHBOR_BASE);
 
     @TempDir Path temp;
 
     @Test
     void the_context_that_imports_an_event_of_its_neighbor_has_no_finding() throws IOException {
-        assertThat(check(read(), Files.readString(NOTES), null, true)).isEmpty();
+        assertThat(check(read(), Files.readString(NEIGHBOR), null, true)).isEmpty();
     }
 
     @Test
     void an_import_whose_context_is_not_given_is_found() throws IOException {
         assertFinding(
-                check(read(), Files.readString(NOTES), null, false),
+                check(read(), Files.readString(NEIGHBOR), null, false),
                 "Imports",
-                "has no model of the context Notizen");
+                "has no model of the context Leistungsantrag");
     }
 
     @Test
     void an_event_that_the_neighbor_does_not_have_is_found() throws IOException {
-        String notes = Files.readString(NOTES).replace("Notiz entfernt", "Notiz gelöscht");
-        assertFinding(check(read(), notes, null, true), "Imports", "has no event 'Notiz entfernt'");
+        String neighbor =
+                Files.readString(NEIGHBOR).replace("Antrag geprüft", "Antrag kontrolliert");
+        assertFinding(
+                check(read(), neighbor, null, true), "Imports", "has no event 'Antrag geprüft'");
     }
 
     @Test
     void a_payload_type_that_differs_from_the_neighbor_is_found() throws IOException {
         assertFinding(
                 check(
-                        mutate("{ name: id, type: NotizId }", "{ name: id, type: Anzahl }"),
-                        Files.readString(NOTES),
+                        mutate(
+                                "{ name: antragsnummer, type: Antragsnummer }",
+                                "{ name: antragsnummer, type: ZahlungId }"),
+                        Files.readString(NEIGHBOR),
                         null,
                         true),
                 "Imports",
-                "this model says Anzahl, the context of the event says NotizId");
+                "this model says ZahlungId, the context of the event says Antragsnummer");
     }
 
     @Test
@@ -70,8 +77,10 @@ class EventStormingGateImportTest {
             throws IOException {
         List<Violation> found =
                 check(
-                        mutate("{ name: id, type: NotizId }", "{ name: nummer, type: NotizId }"),
-                        Files.readString(NOTES),
+                        mutate(
+                                "{ name: antragsnummer, type: Antragsnummer }",
+                                "{ name: nummer, type: Antragsnummer }"),
+                        Files.readString(NEIGHBOR),
                         null,
                         true);
         assertThat(found)
@@ -91,17 +100,17 @@ class EventStormingGateImportTest {
                 mutate(
                         """
                         policies:
-                          - name: Erinnerungen zu entfernter Notiz verwerfen
-                            on: Notiz entfernt
-                            issues: [Erinnerungen verwerfen]
+                          - name: Geprüfte Anträge vormerken
+                            on: Antrag geprüft
+                            issues: [Zahlung vormerken]
                             invariants:
                               - id: doppelte zustellung aendert nichts
-                                rule: Zweimal zugestellt, verwirft die Policy die Erinnerungen der Notiz nur einmal.
-                                test: Erinnerungen_zu_entfernter_Notiz_verwerfen_Test
+                                rule: Zweimal zugestellt, merkt die Policy die Zahlung nur einmal vor.
+                                test: Geprüfte_Anträge_vormerken_Test
                         """,
                         "");
         assertFinding(
-                check(withoutPolicy, Files.readString(NOTES), null, true),
+                check(withoutPolicy, Files.readString(NEIGHBOR), null, true),
                 "Imports",
                 "no policy or read model of this context listens");
     }
@@ -109,7 +118,7 @@ class EventStormingGateImportTest {
     @Test
     void a_copy_of_the_event_in_the_own_domain_is_found() throws IOException {
         assertFinding(
-                check(read(), Files.readString(NOTES), "copy", true),
+                check(read(), Files.readString(NEIGHBOR), "copy", true),
                 "Imports",
                 "the domain has its own copy of the event");
     }
@@ -118,12 +127,12 @@ class EventStormingGateImportTest {
     void a_command_cannot_emit_an_imported_event() throws IOException {
         assertFinding(
                 check(
-                        mutate("emits: [Erinnerung verworfen]", "emits: [Notiz entfernt]"),
-                        Files.readString(NOTES),
+                        mutate("emits: [Zahlung vorgemerkt]", "emits: [Antrag geprüft]"),
+                        Files.readString(NEIGHBOR),
                         null,
                         true),
                 "References",
-                "emits names 'Notiz entfernt'");
+                "emits names 'Antrag geprüft'");
     }
 
     // ---- Helpers ----------------------------------------------------------------------------
@@ -148,16 +157,17 @@ class EventStormingGateImportTest {
     }
 
     private List<Violation> check(
-            String model, String notes, String brokenPackage, boolean withNeighbor)
+            String model, String neighbor, String brokenPackage, boolean withNeighbor)
             throws IOException {
-        Path file = temp.resolve("Erinnerungen.yaml");
+        Path file = temp.resolve("Auszahlung.yaml");
         Files.writeString(file, model);
-        Path notesFile = Files.createDirectories(temp.resolve("neighbor")).resolve("Notizen.yaml");
-        Files.writeString(notesFile, notes);
+        Path neighborFile =
+                Files.createDirectories(temp.resolve("neighbor")).resolve("Leistungsantrag.yaml");
+        Files.writeString(neighborFile, neighbor);
         JavaClasses classes = classes(brokenPackage);
         List<Neighbor> neighbors =
                 withNeighbor
-                        ? List.of(new Neighbor(notesFile, "de.fourteen.notizen", NOTES_MAIN))
+                        ? List.of(new Neighbor(neighborFile, NEIGHBOR_BASE, NEIGHBOR_MAIN))
                         : List.of();
         return Gate.check(file, FIXTURES, BASE, classes, classes, neighbors);
     }

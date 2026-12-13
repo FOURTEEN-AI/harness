@@ -132,6 +132,7 @@ check `Imports`:
   record,
 - the domain of this context has no copy of the event.
 
-`src/test/resources/contexts/Erinnerungen.yaml` with the code in
-`src/test/java/de/fourteen/fixture/erinnerungen` listens to `Notiz entfernt` of Notizen;
-`EventStormingGateImportTest` breaks it in each of these ways.
+`src/test/resources/contexts/Auszahlung.yaml` with the code in
+`src/test/java/de/fourteen/fixture/auszahlung` listens to `Antrag geprüft` of the example
+Leistungsantrag, which has nothing to do with the product; `EventStormingGateImportTest` breaks it in
+each of these ways.

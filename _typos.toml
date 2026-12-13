@@ -8,6 +8,9 @@ extend-exclude = [
   # The second EventStorming context, in German with umlauts (Leistungsantrag).
   "src/test/java/de/fourteen/fixture/leistungsantrag/",
   "src/test/resources/contexts/Leistungsantrag.yaml",
+  # The third one (Auszahlung), also German with umlauts.
+  "src/test/java/de/fourteen/fixture/auszahlung/",
+  "src/test/resources/contexts/Auszahlung.yaml",
   # Plans in German, for people; no spell check.
   "plan/",
 ]
