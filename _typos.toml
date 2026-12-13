@@ -5,6 +5,8 @@ extend-exclude = [
   "frontend/pnpm-lock.yaml",
   # German like the scenarios they implement; cspell checks them.
   "src/test/java/de/fourteen/notes/acceptance/",
+  # Plans in German, for people; no spell check.
+  "plan/",
 ]
 
 # Words that typos would take for English typos: German words in the UI texts, the scenarios and
