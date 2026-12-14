@@ -49,7 +49,7 @@ Nicht-Ziele:
 | Schutz des Modells | Der Agent ändert Modell und Code frei; der Schutz vor schwachen Invarianten und Tests wird außerhalb dieses Plans gelöst |
 | Ringe | Domäne: Modell und Ports; Application: Application Services, Policies; Infrastructure: Adapter, Read Models |
 | Ansichten | Soll: Board aus dem YAML. Ist: Struktur aus dem Code. Beide als Mermaid eingecheckt, vom Pre-commit-Hook erzeugt, vom Build geprüft |
-| Ort des Gates | Als Tests unter `src/test` in diesem Repo; ein parametrisierter Test prüft jeden Context ohne Änderung. Extraktion in eine Bibliothek oder ein Modul erst, wenn ein zweites Projekt das Gate braucht |
+| Ort des Gates | Als Tests unter `src/test` in diesem Repo; ein parametrisierter Test prüft jeden Context ohne Änderung. Eine Extraktion in eine Bibliothek oder ein Modul ist nicht geplant: Es gibt keine Notwendigkeit |
 | Package und Datei eines Contexts | Unter `de.fourteen` folgt ein Package je Context, benannt nach dem Context in Kleinschreibung (`notizen`), darunter die Ringe. Die Datei heißt `eventstorming/<Context>.yaml`. Das Gate prüft beides. Gate und seine Tests gehören keinem Context und liegen in `de.fourteen.eventstorming` |
 | Events anderer Contexts | Ein Context listet sie unter `imports` (Context, Event, Payload); `on` und `from` nennen sie wie eigene Events, `emits` nicht. Importiert, nicht kopiert: Der Handler nimmt den Record des Nachbarn. Das Gate bekommt die Nachbarn als Parameter und vergleicht den Import mit deren Modell und Code; den Nachbarn selbst prüft dessen eigenes Gate |
 | Beispiel | Die Notizen-App bekommt Events, eine Policy und ein Read Model; der Context Leistungsantrag dient als Testbeispiel für die Negativtests |
@@ -257,7 +257,7 @@ Offen:
 - [x] `EventEnvelope<E>`: entfällt (Spike, Schritt 3).
 - [x] Aufbewahrung abgeschlossener Einträge: `completion-mode=delete`.
 - [x] Gate für jeden Context ohne handgeschriebenen Test: `EventStormingGateTest` ist über `Contexts.names()` parametrisiert, findet Modell und Nachbarn nach der Namensregel und prüft, dass jedes Modell ein Package hat und umgekehrt.
-- [ ] Extraktion des Gates in eine Bibliothek oder ein Gradle-Modul (Schema als Resource, Wurzel-Package und Modellverzeichnis als Parameter), sobald ein zweites Projekt das Gate braucht. Für weitere Contexts im selben Repo ist sie nicht nötig; die Schnittstelle `Gate.check(Modell, Basis-Package, …)` steht.
+- [x] Extraktion des Gates in eine Bibliothek oder ein Gradle-Modul: entschieden, wird nicht umgesetzt, weil es keine Notwendigkeit gibt. Das Gate bleibt als Tests in diesem Repo; die Schnittstelle `Gate.check(Modell, Basis-Package, …)` steht.
 - [x] Events über Contexts hinweg: `imports`, geprüft gegen Modell und Code des Nachbarn (Beispiel `Auszahlung` als Testfixture, `EventStormingGateImportTest`).
 - [ ] Modulith zeigt nur den Prozess; Abhängigkeiten zwischen Contexts (Zyklen, erlaubte Richtung) prüft das Gate noch nicht.
 
@@ -307,4 +307,4 @@ Schritte 1 bis 10 sind umgesetzt, `./gradlew build` ist grün; was offen bleibt,
 - **Gate für jeden Context:** `EventStormingGateTest` ist ein parametrisierter Test über `Contexts.names()` (jetzt öffentlich). Er sucht `eventstorming/<Context>.yaml` (Groß-/Kleinschreibung egal), importiert Code und Tests von `de.fourteen.<context>` und baut die Nachbarn aus `imports`; ein Import ohne Modell des Nachbarn ist weiter ein Verstoß des Gates. `EventStormingGateErinnerungenTest` entfällt.
 - **Architekturchecks für jeden Context:** `OnionArchitectureTest`, `JMoleculesRulesTest`, `MutabilityTest` und `DomainTypesTest` liegen in `de.fourteen.architecture` und laufen für jedes Package unter `de.fourteen` (`Contexts` liest die Ordner von `src/main/java/de/fourteen`); ein neuer Context wird ohne Änderung geprüft. Pre-commit-Hook, typos und cspell folgen derselben Regel. Das ist keine Extraktion in eine Bibliothek: die Checks liegen weiter als Tests in diesem Repo.
 - **Decider-Stil, Grenzen:** Das Gate liest Rückgabetypen bis zur Tiefe 3; ein Record zählt nur, wenn er im Entscheider selbst verschachtelt ist. Ob ein Handler das Event unter der richtigen Bedingung zurückgibt, prüft weiter nur die Testklasse der Invariante. Ein Handler, der ein Event zurückgibt, das der Application Service stillschweigend verwirft, fällt auf; eines, das er unter falscher Bedingung sendet, nicht.
-- **Nicht erledigt:** Die übrigen Punkte der Lückenliste und die Extraktion des Gates in eine Bibliothek, die auf ein zweites Projekt wartet (siehe Offene Punkte).
+- **Nicht erledigt:** Die übrigen Punkte der Lückenliste (siehe Offene Punkte). Die Extraktion des Gates in eine Bibliothek ist gestrichen.
