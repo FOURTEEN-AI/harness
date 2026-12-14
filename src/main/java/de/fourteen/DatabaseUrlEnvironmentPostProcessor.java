@@ -1,4 +1,4 @@
-package de.fourteen.notizen.infrastructure;
+package de.fourteen;
 
 import java.net.URI;
 import java.net.URLDecoder;

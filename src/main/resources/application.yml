@@ -2,10 +2,12 @@
 spring:
   application:
     name: notes
-  # The schema is created on every start (create table if not exists).
+  # The schema is created on every start (create table if not exists). Each context has its own
+  # schema.sql next to its package, so a new context needs no change here.
   sql:
     init:
       mode: always
+      schema-locations: classpath*:de/fourteen/*/schema.sql
   # One small Postgres (512 MB RAM); keep the app's share small.
   datasource:
     hikari:

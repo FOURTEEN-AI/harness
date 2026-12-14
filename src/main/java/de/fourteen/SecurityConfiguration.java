@@ -1,4 +1,4 @@
-package de.fourteen.notizen.web;
+package de.fourteen;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

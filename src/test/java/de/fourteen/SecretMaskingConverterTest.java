@@ -1,4 +1,4 @@
-package de.fourteen.notizen.infrastructure;
+package de.fourteen;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
