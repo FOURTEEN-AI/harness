@@ -19,7 +19,7 @@
   },
   "customizations": {
     "vscode": {
-      "extensions": ["vscjava.vscode-java-pack", "stateful.runme"],
+      "extensions": ["vscjava.vscode-java-pack", "stateful.runme", "ritwickdey.liveserver"],
       "settings": {
         "java.server.launchMode": "Standard"
       }
