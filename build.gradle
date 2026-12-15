@@ -52,6 +52,8 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-restclient-test'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	// Restart on changed classes in the local loop (bootTestRun); not in the jar.
+	testImplementation 'org.springframework.boot:spring-boot-devtools'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	// The rules of jMolecules (DDD building blocks, onion rings) as ArchUnit tests.
 	testImplementation platform('org.jmolecules:jmolecules-bom:2026.0.0')
