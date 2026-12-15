@@ -39,8 +39,8 @@ class OnionArchitectureTest {
     }
 
     /**
-     * The events are what other contexts see: they know the JDK, jMolecules and each other, and no
-     * other ring of the context.
+     * The events are what other contexts see: they know the JDK, jMolecules, the annotation of the
+     * named interface and each other, and no other ring of the context.
      */
     @ParameterizedTest
     @MethodSource("contexts")
@@ -50,6 +50,7 @@ class OnionArchitectureTest {
                         assertThat(i)
                                 .matches(
                                         "(java\\.|org\\.jspecify\\.annotations\\.|org\\.jmolecules\\.|"
+                                                + "org\\.springframework\\.modulith\\.NamedInterface|"
                                                 + "de\\.fourteen\\."
                                                 + context
                                                 + "\\.events\\.).*"));

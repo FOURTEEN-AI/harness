@@ -56,6 +56,8 @@ dependencies {
 	// The rules of jMolecules (DDD building blocks, onion rings) as ArchUnit tests.
 	testImplementation platform('org.jmolecules:jmolecules-bom:2026.0.0')
 	testImplementation 'org.jmolecules.integrations:jmolecules-archunit'
+	// ApplicationModules.verify(): the boundaries of the contexts (ModulithTest).
+	testImplementation 'org.springframework.modulith:spring-modulith-core'
 	testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
 	testImplementation 'com.tngtech.jgiven:jgiven-junit5:3.0.0'
 	// The EventStorming gate: the model is a YAML file, validated against a JSON Schema.

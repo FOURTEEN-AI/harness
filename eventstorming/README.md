@@ -140,6 +140,9 @@ events of another context and nothing else of it (`ContextBoundaryTest`, on ever
 `de.fourteen.<other context>.<ring>` in the sources). The ring knows no other ring of its own
 context, so an event never holds a type of the domain (check `Events`, `OnionArchitectureTest`);
 the domain uses the events, as the deciders return them.
+Spring Modulith checks the same boundary on the compiled classes (`ModulithTest`): every context is
+a module, the package `events` is its named interface (`@NamedInterface("events")` in the
+`package-info.java`), everything else is internal, and the modules have no cycle.
 
 `src/test/resources/contexts/Auszahlung.yaml` with the code in
 `src/test/java/de/fourteen/fixture/auszahlung` listens to `Antrag geprüft` of the example
