@@ -5,13 +5,55 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.fourteen.notizen.domain.DomainException;
 import de.fourteen.notizen.domain.Notiztext;
+import net.jqwik.api.Arbitraries;
+import net.jqwik.api.Arbitrary;
+import net.jqwik.api.ForAll;
+import net.jqwik.api.Group;
+import net.jqwik.api.Property;
+import net.jqwik.api.Provide;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class Notiz_Test {
 
     @Nested
+    @Group
     class text_ist_nie_leer {
+
+        @Provide
+        Arbitrary<String> blanks() {
+            return Arbitraries.strings()
+                    .withChars(' ', '\t', '\n', '\r', '\u2003')
+                    .ofMaxLength(400);
+        }
+
+        @Provide
+        Arbitrary<String> validTexts() {
+            return Arbitraries.strings()
+                    .ofMinLength(1)
+                    .ofMaxLength(280)
+                    .filter(text -> !text.isBlank());
+        }
+
+        @Provide
+        Arbitrary<String> tooLongTexts() {
+            return Arbitraries.strings().alpha().ofMinLength(281).ofMaxLength(600);
+        }
+
+        @Property
+        void every_blank_text_is_rejected(@ForAll("blanks") String text) {
+            assertThatThrownBy(() -> new Notiztext(text)).isInstanceOf(DomainException.class);
+        }
+
+        @Property
+        void every_text_up_to_280_characters_is_kept_as_written(@ForAll("validTexts") String text) {
+            assertThat(new Notiztext(text).value()).isEqualTo(text);
+        }
+
+        @Property
+        void every_text_over_280_characters_is_rejected(@ForAll("tooLongTexts") String text) {
+            assertThatThrownBy(() -> new Notiztext(text)).isInstanceOf(DomainException.class);
+        }
 
         @Test
         void a_blank_text_cannot_be_built() {

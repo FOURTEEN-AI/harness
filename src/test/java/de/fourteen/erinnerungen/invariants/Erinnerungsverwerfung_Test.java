@@ -9,6 +9,12 @@ import de.fourteen.erinnerungen.domain.NotizId;
 import de.fourteen.erinnerungen.domain.Zeitpunkt;
 import de.fourteen.erinnerungen.events.Erinnerung_verworfen;
 import java.time.Instant;
+import java.util.List;
+import net.jqwik.api.ForAll;
+import net.jqwik.api.Group;
+import net.jqwik.api.Property;
+import net.jqwik.api.constraints.IntRange;
+import net.jqwik.api.constraints.Size;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +33,40 @@ class Erinnerungsverwerfung_Test {
     }
 
     @Nested
+    @Group
     class nur_erinnerungen_der_notiz {
+
+        @Property
+        void exactly_the_reminders_of_the_note_go_and_each_says_so(
+                @ForAll @Size(max = 30) List<@IntRange(min = 1, max = 5) Integer> notes,
+                @ForAll @IntRange(min = 1, max = 5) int discarded) {
+            InMemoryErinnerungRepository repo = new InMemoryErinnerungRepository();
+            Erinnerungsverwerfung service = new Erinnerungsverwerfung(repo);
+            for (int note : notes) {
+                repo.add(
+                        new Erinnerung(
+                                repo.nextId(),
+                                new Erinnerungsziel(
+                                        new NotizId(note),
+                                        new Zeitpunkt(Instant.now().plusSeconds(60)))));
+            }
+            List<Erinnerung> before = List.copyOf(repo.erinnerungen);
+
+            var events = service.Erinnerungen_verwerfen(new NotizId(discarded));
+
+            List<Erinnerung> own =
+                    before.stream().filter(e -> e.ziel().notiz().value() == discarded).toList();
+            assertThat(events)
+                    .containsExactlyElementsOf(
+                            own.stream()
+                                    .map(e -> new Erinnerung_verworfen(e.id().value()))
+                                    .toList());
+            assertThat(repo.erinnerungen)
+                    .containsExactlyElementsOf(
+                            before.stream().filter(e -> !own.contains(e)).toList());
+            // A second discard finds nothing more: no event.
+            assertThat(service.Erinnerungen_verwerfen(new NotizId(discarded))).isEmpty();
+        }
 
         @Test
         void only_the_reminders_of_the_note_are_discarded() {

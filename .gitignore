@@ -16,3 +16,4 @@ frontend/dist/
 .claude/worktrees/
 frontend/test-results/
 frontend/playwright-report/
+.jqwik-database

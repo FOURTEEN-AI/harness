@@ -62,6 +62,8 @@ dependencies {
 	testImplementation 'org.springframework.modulith:spring-modulith-core'
 	testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
 	testImplementation 'com.tngtech.jgiven:jgiven-junit5:3.0.0'
+	// Property-based tests of the invariants (src/test/.../invariants): jqwik is its own JUnit Platform engine.
+	testImplementation 'net.jqwik:jqwik:1.10.2'
 	// The EventStorming gate: the model is a YAML file, validated against a JSON Schema.
 	testImplementation 'com.networknt:json-schema-validator:3.0.9'
 	testImplementation 'tools.jackson.dataformat:jackson-dataformat-yaml'
