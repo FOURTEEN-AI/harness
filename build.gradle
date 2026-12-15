@@ -4,6 +4,7 @@ plugins {
 	id 'com.tngtech.jgiven.gradle-plugin' version '3.0.0'
 	id 'com.diffplug.spotless' version '8.12.0'
 	id 'net.ltgt.errorprone' version '5.2.0'
+	id 'info.solidsoft.pitest' version '1.19.0'
 }
 
 group = 'de.fourteen.notes'
@@ -122,6 +123,61 @@ tasks.named('test') {
 	}
 }
 
+
+// Mutation testing of the domain core (the domain packages of both contexts): PIT changes the code
+// and every change must make a test fail. The tests that count are the fast ones without Spring and
+// Docker (invariants, acceptance); the API tests do not. Not part of `build` (it takes minutes); CI
+// runs both.
+//
+// `./gradlew pitest` is the gate: the STRONGER mutators, a kill rate of 100 %, the report in
+// build/reports/pitest.
+// `./gradlew pitest -PpitestAll` is the ratchet: all mutators, report in build/reports/pitest-all.
+// Many survivors of ALL would be equivalent mutants (the behavior does not change), so it has no
+// fixed threshold and never fails: pitest-all-baseline.txt holds the number of survivors at the last
+// look, and the task only hints when there are more (a new gap) or fewer (lower the number).
+def pitestAll = project.hasProperty('pitestAll')
+pitest {
+	pitestVersion = '1.31.0'
+	junit5PluginVersion = '1.2.3'
+	targetClasses = ['de.fourteen.notizen.domain.*', 'de.fourteen.erinnerungen.domain.*']
+	targetTests = ['de.fourteen.notizen.invariants.*', 'de.fourteen.notizen.acceptance.*',
+			'de.fourteen.erinnerungen.invariants.*']
+	mutators = [pitestAll ? 'ALL' : 'STRONGER']
+	if (!pitestAll) {
+		mutationThreshold = 100
+		coverageThreshold = 100
+	}
+	reportDir = layout.buildDirectory.dir(pitestAll ? 'reports/pitest-all' : 'reports/pitest')
+	threads = 4
+	outputFormats = ['HTML', 'XML']
+	timestampedReports = false
+}
+
+tasks.register('pitestAllRatchet') {
+	onlyIf { pitestAll }
+	def report = layout.buildDirectory.file('reports/pitest-all/mutations.xml')
+	def baselineFile = layout.projectDirectory.file('pitest-all-baseline.txt')
+	doLast {
+		def survivors = new groovy.xml.XmlSlurper().parse(report.get().asFile).mutation.count {
+			it.@status.text() in ['SURVIVED', 'NO_COVERAGE']
+		}
+		def allowed = baselineFile.asFile.text.trim() as int
+		if (survivors > allowed) {
+			logger.warn("Mutation ratchet (hint): ${survivors} mutants survive the ALL mutators, " +
+					"more than the ${allowed} of pitest-all-baseline.txt. See build/reports/pitest-all.")
+			return
+		}
+		if (survivors < allowed) {
+			logger.warn("Mutation ratchet (hint): only ${survivors} mutants survive, fewer than the " +
+					"${allowed} of pitest-all-baseline.txt. Lower the number there.")
+			return
+		}
+		logger.lifecycle("Mutation ratchet: ${survivors} survivors, as in pitest-all-baseline.txt.")
+	}
+}
+tasks.named('pitest') {
+	finalizedBy 'pitestAllRatchet'
+}
 
 // Event evolution (eventstorming/Notizen.yaml): events change only additively; a break needs a
 // migration of the outbox in the same pull request (src/main/resources/outbox-migrations). Depends

@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.fourteen.notizen.domain.DomainException;
+import de.fourteen.notizen.domain.Notiz;
+import de.fourteen.notizen.domain.NotizId;
 import de.fourteen.notizen.domain.Notiztext;
+import de.fourteen.notizen.events.Notiz_erstellt;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.ForAll;
@@ -15,6 +18,20 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class Notiz_Test {
+
+    @Nested
+    class notiz_erstellen {
+
+        @Test
+        void the_decision_holds_the_note_and_an_event_that_says_the_same() {
+            Notiz.Entscheidung decision =
+                    Notiz.Notiz_erstellen(new Notiztext("Milch kaufen"), new NotizId(7));
+
+            assertThat(decision.notiz().id()).isEqualTo(new NotizId(7));
+            assertThat(decision.notiz().text()).isEqualTo(new Notiztext("Milch kaufen"));
+            assertThat(decision.ereignis()).isEqualTo(new Notiz_erstellt(7, "Milch kaufen"));
+        }
+    }
 
     @Nested
     @Group

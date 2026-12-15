@@ -70,6 +70,10 @@ jobs:
       - name: PMD checksum
         run: .devcontainer/install-habit-hooks.sh "$RUNNER_TEMP/bin" --verify-only
       - run: ./gradlew build
+      # Mutation testing of the domain core: every mutant must be killed (100 %).
+      - run: ./gradlew pitest
+      # All mutators, only a hint (pitest-all-baseline.txt): it never fails the build.
+      - run: ./gradlew pitest -PpitestAll
       # Browser tests of the frontend in Chromium, Firefox and WebKit. The user flows are end-to-end:
       # Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker) and Vite. The
       # axe-core tests answer the API inside the test.

@@ -52,6 +52,14 @@ class Erstellungsprotokoll_Test {
         }
 
         @Test
+        void the_record_keeps_its_identity_and_names_the_reported_notes() {
+            creationRecord.Erstellung_protokollieren(new NotizId(7));
+
+            assertThat(creationRecord.id().value()).isEqualTo(1);
+            assertThat(creationRecord.erstellteNotizen()).containsExactly(new NotizId(7));
+        }
+
+        @Test
         void two_notes_are_counted_twice() {
             NotizId noteId1 = new NotizId(1);
             NotizId noteId2 = new NotizId(2);
