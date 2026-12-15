@@ -4,28 +4,46 @@ A harness of quality gates, security checks and infrastructure as code, around a
 app: a notes app (write a note, see all notes, newest first, delete a note) behind one login.
 
 - Stack: Spring Boot 4 (Java 25, Gradle) serves a React app (Vite, pnpm) from `frontend/`.
-  PostgreSQL. Fly.io.
+   PostgreSQL. Fly.io.
 - Backend in onion rings under `de.fourteen.notizen` (`domain`, `application`, `infrastructure`,
-  `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
+   `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
 - [Domain model](docs/domain-model/): the classes of each context as a diagram, by building block of
-  tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
+   tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
 - [EventStorming](eventstorming/README.md): the specification of a bounded context as a YAML file that the
-  build checks against the code. The [board](docs/eventstorming/Notizen.md) is generated from it.
+   build checks against the code. The [board](docs/eventstorming/Notizen.md) is generated from it.
 - [Harness Coverage Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
-  runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
-  [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
+   runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
+   [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
 
 ## Develop
 
 Open the repository in the devcontainer (`.devcontainer/`). It brings Java, Node, pnpm, Docker,
 GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, lychee, Chromium, habit-hooks), and
-sets up the git hooks in `.githooks/`. Then:
+sets up the git hooks in `.githooks/`. It also installs the [Runme](https://marketplace.visualstudio.com/items?itemName=stateful.runme)
+extension: open this file with "Open With… → Runme" and run each block with its play button.
+
+Build the frontend and the backend and run all tests and checks (needs Docker):
 
 ```sh
-./gradlew build         # build frontend and backend, run all tests and checks (needs Docker)
-./gradlew format        # fix formatting of Java (Spotless) and frontend (Prettier)
-./gradlew bootTestRun   # app on http://localhost:8080 with a throwaway database, login dev/dev
-cd frontend && pnpm dev # optional: frontend with hot reload on http://localhost:5173
+./gradlew build
+```
+
+Fix the formatting of Java (Spotless) and frontend (Prettier):
+
+```sh
+./gradlew format
+```
+
+Start the app on <http://localhost:8080> with a throwaway database, login dev/dev:
+
+```sh
+./gradlew bootTestRun
+```
+
+Optional: the frontend with hot reload on <http://localhost:5173>:
+
+```sh
+cd frontend && pnpm dev
 ```
 
 ## Checks
@@ -124,7 +142,7 @@ A rotated secret takes effect with the next run of `infra.yml` and the next depl
 - GitHub secret scanning with push protection blocks a push that contains a known token.
 - `.gitleaks.toml` adds the tokens of this project; the pre-commit hook and `secret-scan` use it.
 - The app masks the values of environment variables whose name contains PASSWORD, TOKEN, SECRET,
-  KEY or `DATABASE_URL` in its logs.
+   KEY or `DATABASE_URL` in its logs.
 
 **A secret that was pushed is compromised.** The repository is public and the history is copied
 within seconds, so removing the commit does not help. Revoke and replace it at once (Fly token:
