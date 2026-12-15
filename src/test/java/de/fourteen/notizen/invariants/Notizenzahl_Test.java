@@ -26,22 +26,30 @@ class Notizenzahl_Test {
 
         @Autowired NotizErstellen createNote;
         @Autowired Notizenzahl noteCount;
+        @Autowired JdbcClient jdbc;
 
         @Test
         void delivered_twice_the_projection_leaves_the_state_as_it_is() {
-            long before = noteCount.count();
             Notiz note = createNote.Notiz_erstellen(new Notiztext("counted"));
             Notiz_erstellt event = new Notiz_erstellt(note.id().value(), note.text().value());
 
             noteCount.on(event);
             noteCount.on(event);
 
-            // The outbox delivers the same event as well, once or more; the count is one more.
+            // The outbox delivers the same event as well, once or more; the note is counted once.
+            // Only the entry of this note counts: other deliveries may be under way.
             Awaitility.await()
                     .atMost(Duration.ofSeconds(10))
-                    .untilAsserted(() -> assertThat(noteCount.count()).isEqualTo(before + 1));
+                    .untilAsserted(() -> assertThat(entries(note)).isEqualTo(1));
             noteCount.on(event);
-            assertThat(noteCount.count()).isEqualTo(before + 1);
+            assertThat(entries(note)).isEqualTo(1);
+        }
+
+        private long entries(Notiz note) {
+            return jdbc.sql("select count(*) from note_count_entry where note_id = :id")
+                    .param("id", note.id().value())
+                    .query(Long.class)
+                    .single();
         }
     }
 

@@ -11,6 +11,7 @@ import de.fourteen.erinnerungen.infrastructure.Geplante_Erinnerungen;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -26,17 +27,23 @@ class Geplante_Erinnerungen_Test {
     @Autowired Geplante_Erinnerungen geplante;
     @Autowired JdbcClient jdbc;
 
-    private Erinnerung_geplant plane(long notiz) {
+    private static final AtomicLong NOTIZEN = new AtomicLong(System.nanoTime());
+
+    /** A note id no other test uses, so the rows of this test are the only ones with it. */
+    private static long eigeneNotiz() {
+        return NOTIZEN.incrementAndGet();
+    }
+
+    private void plane(long notiz) {
         planen.Erinnerung_planen(
                 new Erinnerungsziel(
                         new NotizId(notiz), new Zeitpunkt(Instant.now().plusSeconds(3600))));
-        long id =
-                jdbc.sql("select max(id) from reminder where note_id = :n")
-                        .param("n", notiz)
-                        .query(Long.class)
-                        .single();
-        var e = new Erinnerung_geplant(id, notiz, Instant.now());
-        return e;
+    }
+
+    private void wartetAufDieZustellung(long notiz) {
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(geplante.count(notiz)).isEqualTo(1));
     }
 
     @Nested
@@ -44,17 +51,21 @@ class Geplante_Erinnerungen_Test {
 
         @Test
         void delivered_twice_the_projection_leaves_the_state_as_it_is() {
-            Erinnerung_geplant event = plane(9001);
+            long notiz = eigeneNotiz();
+            plane(notiz);
+            // Only the outbox projects here: the test waits for its delivery.
+            wartetAufDieZustellung(notiz);
+            long id =
+                    jdbc.sql("select id from reminder where note_id = :n")
+                            .param("n", notiz)
+                            .query(Long.class)
+                            .single();
+            var event = new Erinnerung_geplant(id, notiz, Instant.now());
 
             geplante.on(event);
             geplante.on(event);
 
-            // The outbox delivers the same event as well, once or more; there is one row.
-            Awaitility.await()
-                    .atMost(Duration.ofSeconds(10))
-                    .untilAsserted(() -> assertThat(geplante.count(9001)).isEqualTo(1));
-            geplante.on(event);
-            assertThat(geplante.count(9001)).isEqualTo(1);
+            assertThat(geplante.count(notiz)).isEqualTo(1);
         }
     }
 
@@ -63,15 +74,14 @@ class Geplante_Erinnerungen_Test {
 
         @Test
         void the_rebuild_gives_the_state_of_the_projection() {
-            geplante.on(plane(9002));
-            Awaitility.await()
-                    .atMost(Duration.ofSeconds(10))
-                    .untilAsserted(() -> assertThat(rows(9002)).hasSize(1));
-            List<Long> projected = rows(9002);
+            long notiz = eigeneNotiz();
+            plane(notiz);
+            wartetAufDieZustellung(notiz);
+            List<Long> projected = rows(notiz);
 
             geplante.rebuild();
 
-            assertThat(rows(9002)).isEqualTo(projected).hasSize(1);
+            assertThat(rows(notiz)).isEqualTo(projected).hasSize(1);
         }
 
         private List<Long> rows(long notiz) {
