@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "project": ["src/**/*.{ts,tsx}"],
-  "ignoreDependencies": ["markdownlint-cli2", "@mermaid-js/mermaid-cli", "openapi-typescript"]
+  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts"],
+  "ignoreDependencies": ["markdownlint-cli2", "@mermaid-js/mermaid-cli", "openapi-typescript"],
+  "entry": ["e2e/**/*.e2e.ts"]
 }

@@ -12,20 +12,25 @@
     "lint": "eslint . && knip",
     "test": "vitest run",
     "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/*/acceptance/**\"",
-    "lint:md": "cd .. && frontend/node_modules/.bin/markdownlint-cli2"
+    "lint:md": "cd .. && frontend/node_modules/.bin/markdownlint-cli2",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@cspell/dict-de-de": "^4.1.4",
     "@eslint/js": "^10.0.1",
     "@mermaid-js/mermaid-cli": "^12.2.0",
+    "@playwright/test": "1.56.1",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "cspell": "^10.7.0",
     "eslint": "^10.17.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",

@@ -70,6 +70,12 @@ jobs:
       - name: PMD checksum
         run: .devcontainer/install-habit-hooks.sh "$RUNNER_TEMP/bin" --verify-only
       - run: ./gradlew build
+      # Browser tests of the frontend (axe-core incl. colour contrast); the API is answered by the test.
+      - name: Browser tests
+        working-directory: frontend
+        run: |
+          pnpm exec playwright install --with-deps chromium-headless-shell
+          pnpm run e2e
       # Events change only additively; a break needs a migration of the outbox in this pull request.
       - name: Event evolution
         if: github.event_name == 'pull_request'

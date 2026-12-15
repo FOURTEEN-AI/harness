@@ -3,6 +3,12 @@
   font-family: system-ui, sans-serif;
 }
 
+/* An explicit background, so that the contrast of the text is the same for every tool. */
+body {
+  background: light-dark(#ffffff, #121212);
+  color: light-dark(#1a1a1a, #f0f0f0);
+}
+
 main {
   max-width: 40rem;
   margin: 0 auto;
@@ -54,7 +60,7 @@ time {
   background: none;
   border: none;
   color: inherit;
-  opacity: 0.5;
+  opacity: 0.75;
   padding: 0.25rem;
   cursor: pointer;
   display: flex;
