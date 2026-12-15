@@ -8,6 +8,8 @@ type NewReminder = PlanReminder['requestBody']['content']['application/json'];
 type ListReminders = paths['/api/reminders']['get'];
 type Reminder = ListReminders['responses'][200]['content']['*/*'][number];
 
+const isOverdue = (reminder: Reminder) => new Date(reminder.dueAt).getTime() <= Date.now();
+
 export function useReminders(onError: (message: string | null) => void) {
   const [reminders, setReminders] = useState<Reminder[]>([]);
 
@@ -65,6 +67,7 @@ export function ReminderPlanner({
       <ul>
         {reminders.map((reminder) => (
           <li key={reminder.id}>
+            {isOverdue(reminder) && <span title="Abgelaufen">❗ </span>}
             Erinnerung:{' '}
             <time dateTime={reminder.dueAt}>
               {new Date(reminder.dueAt).toLocaleString('de-DE')}
@@ -84,5 +87,33 @@ export function ReminderPlanner({
         </button>
       </form>
     </div>
+  );
+}
+
+// The reminders whose time has passed, above the notes, the oldest first.
+export function OverdueReminders({
+  reminders,
+  noteText,
+}: {
+  reminders: Reminder[];
+  noteText: (noteId: number) => string | undefined;
+}) {
+  const overdue = reminders.filter(isOverdue);
+  if (overdue.length === 0) return null;
+  return (
+    <section className="overdue">
+      <h2>Abgelaufene Erinnerungen</h2>
+      <ul>
+        {overdue.map((reminder) => (
+          <li key={reminder.id}>
+            <span title="Abgelaufen">❗ </span>
+            <time dateTime={reminder.dueAt}>
+              {new Date(reminder.dueAt).toLocaleString('de-DE')}
+            </time>
+            <p>{noteText(reminder.noteId) ?? 'Notiz nicht gefunden'}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

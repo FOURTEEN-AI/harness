@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { paths } from './api';
 import { csrfHeader } from './csrf';
 import { untilCaughtUp } from './outbox';
-import { ReminderPlanner, useReminders } from './reminders';
+import { OverdueReminders, ReminderPlanner, useReminders } from './reminders';
 
 type ListNotes = paths['/api/notes']['get'];
 type Note = ListNotes['responses'][200]['content']['*/*'][number];
@@ -91,6 +91,10 @@ export function App() {
         </button>
       </form>
       {error && <p className="error">{error}</p>}
+      <OverdueReminders
+        reminders={reminders}
+        noteText={(noteId) => notes.find((note) => note.id === noteId)?.text}
+      />
       <p>Notizen insgesamt: {noteCount ?? '…'}</p>
       <ul data-ui="Notizliste">
         {notes.map((note) => (

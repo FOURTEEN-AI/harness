@@ -67,3 +67,22 @@ time {
 .icon-button:focus-visible {
   opacity: 1;
 }
+
+.overdue {
+  margin: 1.5rem 0;
+  padding: 0.5rem 1rem;
+  border: 2px solid light-dark(#c62828, #ef9a9a);
+  border-left-width: 0.5rem;
+  border-radius: 0.5rem;
+  background: light-dark(#ffebee, #3b1a1d);
+}
+
+.overdue h2 {
+  margin: 0.25rem 0;
+  font-size: 1.1rem;
+  color: light-dark(#c62828, #ef9a9a);
+}
+
+.overdue li:last-child {
+  border-bottom: none;
+}
