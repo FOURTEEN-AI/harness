@@ -1,5 +1,6 @@
 package de.fourteen.erinnerungen.domain;
 
+import de.fourteen.erinnerungen.events.Erinnerung_verworfen;
 import java.util.List;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.ddd.annotation.Service;
@@ -16,7 +17,7 @@ public class Erinnerungsverwerfung {
     @CommandHandler
     public List<Erinnerung_verworfen> Erinnerungen_verwerfen(NotizId notiz) {
         return erinnerungen.removeOf(notiz).stream()
-                .map(erinnerung -> new Erinnerung_verworfen(erinnerung.id()))
+                .map(erinnerung -> new Erinnerung_verworfen(erinnerung.id().value()))
                 .toList();
     }
 }

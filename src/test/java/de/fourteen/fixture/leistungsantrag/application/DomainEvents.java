@@ -1,7 +1,7 @@
 package de.fourteen.fixture.leistungsantrag.application;
 
-import de.fourteen.fixture.leistungsantrag.domain.Antrag_eingereicht;
-import de.fourteen.fixture.leistungsantrag.domain.Antrag_geprüft;
+import de.fourteen.fixture.leistungsantrag.events.Antrag_eingereicht;
+import de.fourteen.fixture.leistungsantrag.events.Antrag_geprüft;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 @SecondaryPort

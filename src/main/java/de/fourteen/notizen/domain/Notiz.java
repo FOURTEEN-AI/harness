@@ -1,5 +1,6 @@
 package de.fourteen.notizen.domain;
 
+import de.fourteen.notizen.events.Notiz_erstellt;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.jmolecules.architecture.cqrs.CommandHandler;
@@ -26,7 +27,7 @@ public class Notiz {
     public static Entscheidung Notiz_erstellen(Notiztext text, NotizId id) {
         return new Entscheidung(
                 new Notiz(id, text, OffsetDateTime.now(ZoneOffset.UTC)),
-                new Notiz_erstellt(id, text));
+                new Notiz_erstellt(id.value(), text.value()));
     }
 
     public NotizId id() {

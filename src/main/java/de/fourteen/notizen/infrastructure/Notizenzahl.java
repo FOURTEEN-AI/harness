@@ -1,7 +1,7 @@
 package de.fourteen.notizen.infrastructure;
 
-import de.fourteen.notizen.domain.Notiz_entfernt;
-import de.fourteen.notizen.domain.Notiz_erstellt;
+import de.fourteen.notizen.events.Notiz_entfernt;
+import de.fourteen.notizen.events.Notiz_erstellt;
 import org.jmolecules.architecture.cqrs.QueryModel;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -33,7 +33,7 @@ public class Notizenzahl {
         jdbc.sql(
                         "insert into note_count_entry (note_id) select id from note where id = :id"
                                 + " on conflict do nothing")
-                .param("id", event.notizId().value())
+                .param("id", event.notizId())
                 .update();
     }
 
@@ -41,7 +41,7 @@ public class Notizenzahl {
     @ApplicationModuleListener
     public void on(Notiz_entfernt event) {
         jdbc.sql("delete from note_count_entry where note_id = :id")
-                .param("id", event.id().value())
+                .param("id", event.id())
                 .update();
     }
 

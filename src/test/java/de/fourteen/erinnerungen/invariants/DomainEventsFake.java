@@ -1,8 +1,8 @@
 package de.fourteen.erinnerungen.invariants;
 
 import de.fourteen.erinnerungen.application.DomainEvents;
-import de.fourteen.erinnerungen.domain.Erinnerung_geplant;
-import de.fourteen.erinnerungen.domain.Erinnerung_verworfen;
+import de.fourteen.erinnerungen.events.Erinnerung_geplant;
+import de.fourteen.erinnerungen.events.Erinnerung_verworfen;
 import java.util.ArrayList;
 import java.util.List;
 

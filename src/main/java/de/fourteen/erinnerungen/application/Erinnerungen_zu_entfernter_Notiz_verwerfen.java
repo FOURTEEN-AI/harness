@@ -1,7 +1,7 @@
 package de.fourteen.erinnerungen.application;
 
 import de.fourteen.erinnerungen.domain.NotizId;
-import de.fourteen.notizen.domain.Notiz_entfernt;
+import de.fourteen.notizen.events.Notiz_entfernt;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -22,6 +22,6 @@ public class Erinnerungen_zu_entfernter_Notiz_verwerfen {
     @DomainEventHandler
     @ApplicationModuleListener
     public void on(Notiz_entfernt ereignis) {
-        verwerfen.Erinnerungen_verwerfen(new NotizId(ereignis.id().value()));
+        verwerfen.Erinnerungen_verwerfen(new NotizId(ereignis.id()));
     }
 }

@@ -1,7 +1,7 @@
 package de.fourteen.erinnerungen.infrastructure;
 
-import de.fourteen.erinnerungen.domain.Erinnerung_geplant;
-import de.fourteen.erinnerungen.domain.Erinnerung_verworfen;
+import de.fourteen.erinnerungen.events.Erinnerung_geplant;
+import de.fourteen.erinnerungen.events.Erinnerung_verworfen;
 import org.jmolecules.architecture.cqrs.QueryModel;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -42,7 +42,7 @@ public class Geplante_Erinnerungen {
                         "insert into planned_reminder (reminder_id, note_id, due_at)"
                                 + " select id, note_id, due_at from reminder where id = :id"
                                 + " on conflict do nothing")
-                .param("id", ereignis.erinnerungId().value())
+                .param("id", ereignis.erinnerungId())
                 .update();
     }
 
@@ -50,7 +50,7 @@ public class Geplante_Erinnerungen {
     @ApplicationModuleListener
     public void on(Erinnerung_verworfen ereignis) {
         jdbc.sql("delete from planned_reminder where reminder_id = :id")
-                .param("id", ereignis.erinnerungId().value())
+                .param("id", ereignis.erinnerungId())
                 .update();
     }
 

@@ -1,5 +1,6 @@
 package de.fourteen.erinnerungen.domain;
 
+import de.fourteen.erinnerungen.events.Erinnerung_geplant;
 import java.time.Instant;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -24,7 +25,9 @@ public class Erinnerung {
         if (!ziel.zeitpunkt().wert().isAfter(Instant.now())) {
             throw new DomainException("Der Zeitpunkt der Erinnerung liegt nicht in der Zukunft");
         }
-        return new Entscheidung(new Erinnerung(id, ziel), new Erinnerung_geplant(id, ziel));
+        return new Entscheidung(
+                new Erinnerung(id, ziel),
+                new Erinnerung_geplant(id.value(), ziel.notiz().value(), ziel.zeitpunkt().wert()));
     }
 
     public ErinnerungId id() {

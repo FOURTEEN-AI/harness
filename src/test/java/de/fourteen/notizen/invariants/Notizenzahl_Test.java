@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.fourteen.notizen.application.NotizEntfernen;
 import de.fourteen.notizen.application.NotizErstellen;
 import de.fourteen.notizen.domain.Notiz;
-import de.fourteen.notizen.domain.Notiz_erstellt;
 import de.fourteen.notizen.domain.Notiztext;
+import de.fourteen.notizen.events.Notiz_erstellt;
 import de.fourteen.notizen.infrastructure.Notizenzahl;
 import java.time.Duration;
 import java.util.List;
@@ -31,7 +31,7 @@ class Notizenzahl_Test {
         void delivered_twice_the_projection_leaves_the_state_as_it_is() {
             long before = noteCount.count();
             Notiz note = createNote.Notiz_erstellen(new Notiztext("counted"));
-            Notiz_erstellt event = new Notiz_erstellt(note.id(), note.text());
+            Notiz_erstellt event = new Notiz_erstellt(note.id().value(), note.text().value());
 
             noteCount.on(event);
             noteCount.on(event);

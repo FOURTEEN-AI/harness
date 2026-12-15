@@ -48,16 +48,16 @@ commands:
 events:
   - name: Notiz erstellt
     payload:
-      - { name: notizId, type: NotizId }
-      - { name: text, type: Notiztext }
+      - { name: notizId, type: long }
+      - { name: text, type: String }
 
   - name: Notiz entfernt
     payload:
-      - { name: id, type: NotizId }
+      - { name: id, type: long }
 
   - name: Erstellung protokolliert
     payload:
-      - { name: gesamt, type: Anzahl }
+      - { name: gesamt, type: long }
 
 policies:
   - name: Erstellte Notizen protokollieren

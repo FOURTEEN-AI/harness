@@ -1,6 +1,6 @@
 package de.fourteen.fixture.auszahlung.application;
 
-import de.fourteen.fixture.auszahlung.domain.Zahlung_vorgemerkt;
+import de.fourteen.fixture.auszahlung.events.Zahlung_vorgemerkt;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 @SecondaryPort

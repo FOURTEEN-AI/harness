@@ -1,5 +1,6 @@
 package de.fourteen.notizen.domain;
 
+import de.fourteen.notizen.events.Erstellung_protokolliert;
 import java.util.Collection;
 import java.util.Optional;
 import org.jmolecules.architecture.cqrs.CommandHandler;
@@ -23,7 +24,7 @@ public class Erstellungsprotokoll {
             return Optional.empty();
         }
         protokollierteNotizen = protokollierteNotizen.with(notiz);
-        return Optional.of(new Erstellung_protokolliert(protokollierteNotizen.gesamt()));
+        return Optional.of(new Erstellung_protokolliert(protokollierteNotizen.gesamt().value()));
     }
 
     public ErstellungsprotokollId id() {

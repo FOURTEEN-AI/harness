@@ -1,9 +1,9 @@
 package de.fourteen.notizen.invariants;
 
 import de.fourteen.notizen.application.DomainEvents;
-import de.fourteen.notizen.domain.Erstellung_protokolliert;
-import de.fourteen.notizen.domain.Notiz_entfernt;
-import de.fourteen.notizen.domain.Notiz_erstellt;
+import de.fourteen.notizen.events.Erstellung_protokolliert;
+import de.fourteen.notizen.events.Notiz_entfernt;
+import de.fourteen.notizen.events.Notiz_erstellt;
 import java.util.ArrayList;
 import java.util.List;
 

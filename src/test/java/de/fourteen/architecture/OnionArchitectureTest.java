@@ -35,7 +35,24 @@ class OnionArchitectureTest {
                                         "(java\\.|org\\.jspecify\\.annotations\\.|org\\.jmolecules\\.|"
                                                 + "de\\.fourteen\\."
                                                 + context
-                                                + "\\.domain\\.).*"));
+                                                + "\\.(domain|events)\\.).*"));
+    }
+
+    /**
+     * The events are what other contexts see: they know the JDK, jMolecules and each other, and no
+     * other ring of the context.
+     */
+    @ParameterizedTest
+    @MethodSource("contexts")
+    void events_know_no_other_ring(String context) throws IOException {
+        assertThat(imports(context, "events"))
+                .allSatisfy(i ->
+                        assertThat(i)
+                                .matches(
+                                        "(java\\.|org\\.jspecify\\.annotations\\.|org\\.jmolecules\\.|"
+                                                + "de\\.fourteen\\."
+                                                + context
+                                                + "\\.events\\.).*"));
     }
 
     @ParameterizedTest

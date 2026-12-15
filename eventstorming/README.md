@@ -34,8 +34,11 @@ wording of the model, literally. See `Erstellungsprotokoll_Test`.
 A space becomes an underscore: "Notiz erstellt" is `Notiz_erstellt`, "Antrag prüfen" is `Antrag_prüfen`.
 A command is a method; its name follows the same rule: "Notiz entfernen" is `Notiz_entfernen`.
 Umlauts are allowed. Names are unique across all element types of a context. The annotation gives
-the role, the name the identity. Payload fields are named as in the model; the type of a field is a
-class with `@ValueObject` in the domain.
+the role, the name the identity. Payload fields are named as in the model. The type of a field of a
+command is a class with `@ValueObject` in the domain. The type of a field of an event is `String`,
+a primitive type (`long`, `int`, ...), `Instant` or a type of the ring `events` (check
+`Business type`): an event is the published language of the context and holds no type of the
+domain.
 
 ## Elements and where they live
 
@@ -44,7 +47,7 @@ class with `@ValueObject` in the domain.
 | decider, `kind: aggregate` | domain: `@AggregateRoot`, one `@CommandHandler` method named like the command; it returns its events | `handledBy` = the class of that method |
 | decider, `kind: service` | domain: jMolecules `@Service`, `@CommandHandler` method named like the command; returns its events; gets aggregates only from repository ports | same |
 | command | application: one public `@CommandHandler` method (the use case) in a class of its own; its parameters are the payload | the use case calls the handler of `handledBy` and sends the events it returns; there is no type for a command |
-| event | domain: record with `@DomainEvent`; the port `DomainEvents` (application, `@SecondaryPort`) has one `publish(Event)` for it | the handler returns the event, the use case calls that overload; that is `emits` |
+| event | events: record with `@DomainEvent`, never in the domain (check `Events`); the port `DomainEvents` (application, `@SecondaryPort`) has one `publish(Event)` for it | the handler returns the event, the use case calls that overload; that is `emits` |
 | policy | application: class with a method `@DomainEventHandler` and `@ApplicationModuleListener` that takes the event | the parameter is `on`; calls to a use case are `issues` |
 | read model | infrastructure: `@QueryModel`, handler methods as the policy, a method `rebuild()` | the parameters are `from` |
 | invariant | a test class with the name from `test`, and in it a `@Nested` class named like the id | both classes exist |
@@ -82,7 +85,7 @@ A context is named once, and the rest follows from the name; the gate checks bot
 
 - The file is `eventstorming/<Context>.yaml`: `Notizen.yaml` for the context Notizen (check `File`).
 - The code is in the package `de.fourteen.<context in lower case>`: `de.fourteen.notizen`, with the
-  rings `domain`, `application` and `infrastructure` below it (check `Package`). Gate and tests of
+  rings `events`, `domain`, `application` and `infrastructure` below it (check `Package`). Gate and tests of
   the gate are no context and live in `de.fourteen.eventstorming`.
 
 A model without code is a draft: it lives in `eventstorming/entwurf/` until the code exists, because
@@ -116,10 +119,10 @@ imports:
 ```
 
 The event is imported, not copied. The handler takes the record of the other context
-(`de.fourteen.notizen.domain.Notiz_entfernt`); the context has no record of that name in its own
-domain. The payload types of an import are not classes of this context, so a command of this
-context that carries the same identity has a value object of its own (`NotizId` in
-`de.fourteen.erinnerungen.domain`).
+(`de.fourteen.notizen.events.Notiz_entfernt`); the context has no record of that name of its own.
+The payload of an event is made of primitive types, `String` and `Instant`, so a listener
+needs no class of the domain of the other context. A command of this context that carries the same
+identity has a value object of its own (`NotizId` in `de.fourteen.erinnerungen.domain`).
 
 The gate gets the neighbors as a list: `Gate.check(model, base, main, tests, neighbors)`, where
 `Neighbor(modelFile, base, main)` is the model file, the base package and the classes of the other
@@ -127,10 +130,16 @@ context. It does not check the neighbor itself; the gate of that context does. I
 check `Imports`:
 
 - the neighbor is given and its model has the event with the same payload (name, type, `optional`),
-- its code has the record with `@DomainEvent` in its domain ring,
+- its code has the record with `@DomainEvent` in its ring `events`,
 - a policy or read model of this context uses the import, and its handler takes exactly that
   record,
-- the domain of this context has no copy of the event.
+- this context has no copy of the event.
+
+The ring `events` is what other contexts see, and the only thing they see: a context knows the
+events of another context and nothing else of it (`ContextBoundaryTest`, on every name of the form
+`de.fourteen.<other context>.<ring>` in the sources). The ring knows no other ring of its own
+context, so an event never holds a type of the domain (check `Events`, `OnionArchitectureTest`);
+the domain uses the events, as the deciders return them.
 
 `src/test/resources/contexts/Auszahlung.yaml` with the code in
 `src/test/java/de/fourteen/fixture/auszahlung` listens to `Antrag geprüft` of the example

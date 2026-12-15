@@ -3,11 +3,11 @@ package de.fourteen.erinnerungen.invariants;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.fourteen.erinnerungen.domain.Erinnerung;
-import de.fourteen.erinnerungen.domain.Erinnerung_verworfen;
 import de.fourteen.erinnerungen.domain.Erinnerungsverwerfung;
 import de.fourteen.erinnerungen.domain.Erinnerungsziel;
 import de.fourteen.erinnerungen.domain.NotizId;
 import de.fourteen.erinnerungen.domain.Zeitpunkt;
+import de.fourteen.erinnerungen.events.Erinnerung_verworfen;
 import java.time.Instant;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,8 @@ class Erinnerungsverwerfung_Test {
             assertThat(repository.erinnerungen).containsExactly(fremd);
             assertThat(ereignisse)
                     .containsExactly(
-                            new Erinnerung_verworfen(a.id()), new Erinnerung_verworfen(b.id()));
+                            new Erinnerung_verworfen(a.id().value()),
+                            new Erinnerung_verworfen(b.id().value()));
         }
 
         @Test

@@ -1,7 +1,7 @@
 package de.fourteen.erinnerungen.application;
 
-import de.fourteen.erinnerungen.domain.Erinnerung_geplant;
-import de.fourteen.erinnerungen.domain.Erinnerung_verworfen;
+import de.fourteen.erinnerungen.events.Erinnerung_geplant;
+import de.fourteen.erinnerungen.events.Erinnerung_verworfen;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /** The deciders return their events; the application service sends them through this port. */

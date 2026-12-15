@@ -1,7 +1,7 @@
 package de.fourteen.fixture.auszahlung.application;
 
 import de.fourteen.fixture.auszahlung.domain.Antragsnummer;
-import de.fourteen.fixture.leistungsantrag.domain.Antrag_geprüft;
+import de.fourteen.fixture.leistungsantrag.events.Antrag_geprüft;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.modulith.events.ApplicationModuleListener;
 
@@ -17,6 +17,6 @@ public class Geprüfte_Anträge_vormerken {
     @DomainEventHandler
     @ApplicationModuleListener
     public void on(Antrag_geprüft ereignis) {
-        vormerken.Zahlung_vormerken(new Antragsnummer(ereignis.antragsnummer().wert()));
+        vormerken.Zahlung_vormerken(new Antragsnummer(ereignis.antragsnummer()));
     }
 }

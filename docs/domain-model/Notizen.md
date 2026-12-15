@@ -29,7 +29,7 @@ classDiagram
     }
     class Erstellung_protokolliert {
         <<DomainEvent>>
-        Anzahl gesamt
+        long gesamt
     }
     class Erstellungsprotokoll {
         <<AggregateRoot>>
@@ -80,12 +80,12 @@ classDiagram
     }
     class Notiz_entfernt {
         <<DomainEvent>>
-        NotizId id
+        long id
     }
     class Notiz_erstellt {
         <<DomainEvent>>
-        NotizId notizId
-        Notiztext text
+        long notizId
+        String text
     }
     class NotizenAuflisten {
         <<UseCases>>
@@ -116,7 +116,6 @@ classDiagram
     ErstellungProtokollieren --> DomainEvents
     ErstellungProtokollieren --> ErstellungsprotokollRepository
     ErstellungProtokollieren ..> NotizId
-    Erstellung_protokolliert *-- Anzahl
     Erstellungsprotokoll *-- ErstellungsprotokollId
     Erstellungsprotokoll *-- ProtokollierteNotizen
     Erstellungsprotokoll ..> Anzahl
@@ -137,9 +136,6 @@ classDiagram
     NotizErstellen ..> Notiztext
     NotizRepository ..> Notiz
     NotizRepository ..> NotizId
-    Notiz_entfernt *-- NotizId
-    Notiz_erstellt *-- NotizId
-    Notiz_erstellt *-- Notiztext
     NotizenAuflisten --> NotizRepository
     NotizenAuflisten ..> Notiz
     Notizentfernung *-- NotizRepository

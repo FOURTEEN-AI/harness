@@ -5,9 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.fourteen.notizen.application.Erstellte_Notizen_protokollieren;
 import de.fourteen.notizen.application.ErstellungProtokollieren;
 import de.fourteen.notizen.domain.Anzahl;
-import de.fourteen.notizen.domain.NotizId;
-import de.fourteen.notizen.domain.Notiz_erstellt;
-import de.fourteen.notizen.domain.Notiztext;
+import de.fourteen.notizen.events.Notiz_erstellt;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +22,7 @@ class Erstellte_Notizen_protokollieren_Test {
 
         @Test
         void delivered_twice_the_note_is_counted_once() {
-            Notiz_erstellt event = new Notiz_erstellt(new NotizId(1), new Notiztext("x"));
+            Notiz_erstellt event = new Notiz_erstellt(1, "x");
 
             policy.on(event);
             policy.on(event);

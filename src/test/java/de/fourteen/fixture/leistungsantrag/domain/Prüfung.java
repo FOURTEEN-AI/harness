@@ -1,5 +1,6 @@
 package de.fourteen.fixture.leistungsantrag.domain;
 
+import de.fourteen.fixture.leistungsantrag.events.Antrag_geprüft;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.ddd.annotation.Service;
 
@@ -15,6 +16,6 @@ public class Prüfung {
     @CommandHandler
     public Antrag_geprüft Antrag_prüfen(Antragsnummer antragsnummer) {
         anträge.speichere(anträge.finde(antragsnummer));
-        return new Antrag_geprüft(antragsnummer);
+        return new Antrag_geprüft(antragsnummer.wert());
     }
 }

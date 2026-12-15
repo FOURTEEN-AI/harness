@@ -262,7 +262,7 @@ class EventStormingGateNegativeTest {
                                 """
                                   - name: Antrag geprüft
                                     payload:
-                                      - { name: antragsnummer, type: Antragsnummer }
+                                      - { name: antragsnummer, type: long }
                                 """,
                                 "")
                         .replace("emits: [Antrag geprüft]", "emits: [Antrag eingereicht]")
@@ -383,6 +383,16 @@ class EventStormingGateNegativeTest {
         assertThat(model).as("the change must find its text: %s", old).contains(old);
         return model.replaceFirst(
                 Pattern.quote(old), java.util.regex.Matcher.quoteReplacement(replacement));
+    }
+
+    @Test
+    void an_event_that_holds_a_type_of_the_domain_is_found() throws IOException {
+        assertFinding(read(), "domaindep", "Events", "the events ring knows no other ring");
+    }
+
+    @Test
+    void an_event_in_the_domain_ring_is_found() throws IOException {
+        assertFinding(read(), "domainevent", "Events", "belongs in the ring events");
     }
 
     private void assertFinding(String model, String brokenPackage, String check, String text)

@@ -6,10 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.fourteen.erinnerungen.domain.DomainException;
 import de.fourteen.erinnerungen.domain.Erinnerung;
 import de.fourteen.erinnerungen.domain.ErinnerungId;
-import de.fourteen.erinnerungen.domain.Erinnerung_geplant;
 import de.fourteen.erinnerungen.domain.Erinnerungsziel;
 import de.fourteen.erinnerungen.domain.NotizId;
 import de.fourteen.erinnerungen.domain.Zeitpunkt;
+import de.fourteen.erinnerungen.events.Erinnerung_geplant;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Nested;
@@ -41,7 +41,7 @@ class Erinnerung_Test {
 
             assertThat(entscheidung.erinnerung().ziel().zeitpunkt()).isEqualTo(kommend);
             assertThat(entscheidung.ereignis())
-                    .isEqualTo(new Erinnerung_geplant(id, new Erinnerungsziel(notiz, kommend)));
+                    .isEqualTo(new Erinnerung_geplant(id.value(), notiz.value(), kommend.wert()));
         }
     }
 }

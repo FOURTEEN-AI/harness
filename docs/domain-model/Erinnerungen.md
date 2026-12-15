@@ -38,12 +38,13 @@ classDiagram
     }
     class Erinnerung_geplant {
         <<DomainEvent>>
-        ErinnerungId erinnerungId
-        Erinnerungsziel ziel
+        long erinnerungId
+        long notiz
+        Instant zeitpunkt
     }
     class Erinnerung_verworfen {
         <<DomainEvent>>
-        ErinnerungId erinnerungId
+        long erinnerungId
     }
     class ErinnerungenVerwerfen {
         <<UseCases>>
@@ -83,9 +84,6 @@ classDiagram
     ErinnerungRepository ..> Erinnerung
     ErinnerungRepository ..> ErinnerungId
     ErinnerungRepository ..> NotizId
-    Erinnerung_geplant *-- ErinnerungId
-    Erinnerung_geplant *-- Erinnerungsziel
-    Erinnerung_verworfen *-- ErinnerungId
     ErinnerungenVerwerfen --> DomainEvents
     ErinnerungenVerwerfen --> Erinnerungsverwerfung
     ErinnerungenVerwerfen ..> NotizId

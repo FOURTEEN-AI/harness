@@ -63,13 +63,13 @@ class EventStormingGateImportTest {
         assertFinding(
                 check(
                         mutate(
-                                "{ name: antragsnummer, type: Antragsnummer }",
-                                "{ name: antragsnummer, type: ZahlungId }"),
+                                "{ name: antragsnummer, type: long }",
+                                "{ name: antragsnummer, type: String }"),
                         Files.readString(NEIGHBOR),
                         null,
                         true),
                 "Imports",
-                "this model says ZahlungId, the context of the event says Antragsnummer");
+                "this model says String, the context of the event says long");
     }
 
     @Test
@@ -78,8 +78,8 @@ class EventStormingGateImportTest {
         List<Violation> found =
                 check(
                         mutate(
-                                "{ name: antragsnummer, type: Antragsnummer }",
-                                "{ name: nummer, type: Antragsnummer }"),
+                                "{ name: antragsnummer, type: long }",
+                                "{ name: nummer, type: long }"),
                         Files.readString(NEIGHBOR),
                         null,
                         true);
@@ -120,7 +120,7 @@ class EventStormingGateImportTest {
         assertFinding(
                 check(read(), Files.readString(NEIGHBOR), "copy", true),
                 "Imports",
-                "the domain has its own copy of the event");
+                "the events ring has its own copy of the event");
     }
 
     @Test

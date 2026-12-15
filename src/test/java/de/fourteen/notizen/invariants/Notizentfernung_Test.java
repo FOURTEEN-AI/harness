@@ -7,9 +7,9 @@ import de.fourteen.notizen.acceptance.InMemoryNotizRepository;
 import de.fourteen.notizen.domain.DomainException;
 import de.fourteen.notizen.domain.Notiz;
 import de.fourteen.notizen.domain.NotizId;
-import de.fourteen.notizen.domain.Notiz_entfernt;
 import de.fourteen.notizen.domain.Notizentfernung;
 import de.fourteen.notizen.domain.Notiztext;
+import de.fourteen.notizen.events.Notiz_entfernt;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +39,6 @@ class Notizentfernung_Test {
         Notiz_entfernt event = removal.Notiz_entfernen(note.id());
 
         assertThat(notizen.newestFirst()).isEmpty();
-        assertThat(event).isEqualTo(new Notiz_entfernt(note.id()));
+        assertThat(event).isEqualTo(new Notiz_entfernt(note.id().value()));
     }
 }

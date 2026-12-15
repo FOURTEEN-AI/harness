@@ -7,7 +7,7 @@ imports:
   - context: Leistungsantrag
     event: Antrag geprüft
     payload:
-      - { name: antragsnummer, type: Antragsnummer }
+      - { name: antragsnummer, type: long }
 
 deciders:
   - name: Zahlung
@@ -29,8 +29,8 @@ commands:
 events:
   - name: Zahlung vorgemerkt
     payload:
-      - { name: zahlungId, type: ZahlungId }
-      - { name: antragsnummer, type: Antragsnummer }
+      - { name: zahlungId, type: long }
+      - { name: antragsnummer, type: long }
 
 policies:
   - name: Geprüfte Anträge vormerken

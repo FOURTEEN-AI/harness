@@ -1,6 +1,7 @@
 package de.fourteen.notizen.application;
 
-import de.fourteen.notizen.domain.Notiz_erstellt;
+import de.fourteen.notizen.domain.NotizId;
+import de.fourteen.notizen.events.Notiz_erstellt;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,6 @@ public class Erstellte_Notizen_protokollieren {
     @DomainEventHandler
     @ApplicationModuleListener
     public void on(Notiz_erstellt event) {
-        creationRecording.Erstellung_protokollieren(event.notizId());
+        creationRecording.Erstellung_protokollieren(new NotizId(event.notizId()));
     }
 }

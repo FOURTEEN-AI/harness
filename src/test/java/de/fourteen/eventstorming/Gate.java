@@ -109,6 +109,7 @@ public final class Gate {
         elements();
         roles();
         valueTypes();
+        eventsKnowNoOtherRing();
         imports();
         payloads();
         commandToDecider();
@@ -210,8 +211,8 @@ public final class Gate {
                 "event",
                 names(model.events(), Model.Event::name),
                 Model::className,
-                locations(code.domainWith(DomainEvent.class)),
-                "a record with @DomainEvent in the domain ring");
+                locations(code.events()),
+                "a record with @DomainEvent in the events ring");
         compare(
                 "policy",
                 names(model.policies(), Model.Policy::name),
@@ -285,6 +286,16 @@ public final class Gate {
                                 + type.getSimpleName());
                 continue;
             }
+            if (type.isAnnotatedWith(DomainEvent.class)) {
+                add(
+                        "Events",
+                        "-",
+                        type.getName(),
+                        Violation.CODE,
+                        "an event belongs in the ring events, not in the domain: move "
+                                + type.getSimpleName());
+                continue;
+            }
             List<String> roles = Code.roles(type);
             if (roles.size() != 1) {
                 add(
@@ -294,8 +305,7 @@ public final class Gate {
                         Violation.CODE,
                         roles.isEmpty()
                                 ? "a type of the domain needs a role of jMolecules (@AggregateRoot,"
-                                        + " @ValueObject, @Repository, @Service, @DomainEvent"
-                                        + " or @SecondaryPort)"
+                                        + " @ValueObject, @Repository or @Service)"
                                 : "a type of the domain has exactly one role, this one has "
                                         + roles);
             }
@@ -318,26 +328,101 @@ public final class Gate {
                 .orElse(false);
     }
 
+    /** The types of an event payload that need no class of the context. */
+    private static final Set<String> SCALARS =
+            Set.of(
+                    "String",
+                    "boolean",
+                    "byte",
+                    "short",
+                    "int",
+                    "long",
+                    "float",
+                    "double",
+                    "char",
+                    "Boolean",
+                    "Byte",
+                    "Short",
+                    "Integer",
+                    "Long",
+                    "Float",
+                    "Double",
+                    "Character",
+                    "Instant");
+
+    /**
+     * The payload of a command is made of business types: classes with {@code @ValueObject} in the
+     * domain. The payload of an event is the published language of the context: primitive types,
+     * {@code String}, {@code Instant} or types of the ring {@code events}, never a type of the
+     * domain.
+     */
     private void valueTypes() {
         Map<String, JavaClass> valueObjects = code.domainWith(ValueObject.class);
-        for (String type : payloadTypes()) {
-            if (!valueObjects.containsKey(Model.className(type))) {
-                add(
-                        "Business type",
-                        type,
-                        "-",
-                        Violation.MODEL_TO_CODE,
-                        "a payload type is a class with @ValueObject in the domain ring named "
-                                + Model.className(type));
+        Set<String> eventTypes =
+                code.ring("events").stream()
+                        .map(JavaClass::getSimpleName)
+                        .collect(Collectors.toSet());
+        Set<String> commandTypes = new TreeSet<>();
+        model.commands().forEach(c -> c.payload().forEach(f -> commandTypes.add(f.type())));
+        for (String type : commandTypes) {
+            requireValueObject(valueObjects, type);
+        }
+        for (Model.Event event : model.events()) {
+            for (Model.Field field : event.payload()) {
+                String type = Model.className(field.type());
+                if (!SCALARS.contains(type) && !eventTypes.contains(type)) {
+                    add(
+                            "Business type",
+                            event.name() + "." + field.name(),
+                            "-",
+                            Violation.MODEL_TO_CODE,
+                            "the payload of an event is a primitive type, String, Instant or a"
+                                    + " type of the ring events, not "
+                                    + field.type());
+                }
             }
         }
     }
 
-    private Set<String> payloadTypes() {
-        Set<String> types = new TreeSet<>();
-        model.commands().forEach(c -> c.payload().forEach(f -> types.add(f.type())));
-        model.events().forEach(e -> e.payload().forEach(f -> types.add(f.type())));
-        return types;
+    private void requireValueObject(Map<String, JavaClass> valueObjects, String type) {
+        if (!valueObjects.containsKey(Model.className(type))) {
+            add(
+                    "Business type",
+                    type,
+                    "-",
+                    Violation.MODEL_TO_CODE,
+                    "a payload type is a class with @ValueObject in the domain ring named "
+                            + Model.className(type));
+        }
+    }
+
+    /**
+     * The ring {@code events} is what other contexts see, so it knows no other ring of this
+     * context: a type of the domain in an event would pull the domain into every listener.
+     */
+    private void eventsKnowNoOtherRing() {
+        for (JavaClass type : code.ring("events")) {
+            for (var dependency : type.getDirectDependenciesFromSelf()) {
+                JavaClass target = dependency.getTargetClass();
+                String ring = ringOf(target);
+                if (target.getPackageName().startsWith(code.base + ".")
+                        && !ring.isEmpty()
+                        && !ring.equals("events")) {
+                    add(
+                            "Events",
+                            "-",
+                            type.getName(),
+                            Violation.CODE,
+                            "the events ring knows no other ring of the context, but "
+                                    + type.getSimpleName()
+                                    + " uses "
+                                    + target.getName()
+                                    + " ("
+                                    + ring
+                                    + ")");
+                }
+            }
+        }
     }
 
     // ---- Imports ---------------------------------------------------------------------------
@@ -387,13 +472,13 @@ public final class Gate {
                 add(
                         "Imports",
                         element,
-                        neighbor.base() + ".domain." + className,
+                        neighbor.base() + ".events." + className,
                         Violation.MODEL_TO_CODE,
                         "the code of "
                                 + imported.context()
                                 + " has no record "
                                 + className
-                                + " with @DomainEvent in its domain ring");
+                                + " with @DomainEvent in its events ring");
             }
             boolean used =
                     model.policies().stream().anyMatch(p -> p.on().equals(imported.event()))
@@ -424,13 +509,13 @@ public final class Gate {
                                     + ": an event of another context is imported, not copied");
                 }
             }
-            if (code.domainWith(DomainEvent.class).containsKey(className)) {
+            if (code.events().containsKey(className)) {
                 add(
                         "Imports",
                         element,
-                        code.base + ".domain." + className,
+                        code.events().get(className).getName(),
                         Violation.CODE,
-                        "the domain has its own copy of the event; remove it and import "
+                        "the events ring has its own copy of the event; remove it and import "
                                 + (record == null ? className : record.getName()));
             }
         }
@@ -453,7 +538,7 @@ public final class Gate {
 
     private static @Nullable JavaClass domainEvent(Neighbor neighbor, String className) {
         return neighbor.main().stream()
-                .filter(c -> c.getPackageName().equals(neighbor.base() + ".domain"))
+                .filter(c -> c.getPackageName().equals(neighbor.base() + ".events"))
                 .filter(c -> c.getSimpleName().equals(className))
                 .filter(c -> c.isAnnotatedWith(DomainEvent.class))
                 .findFirst()
@@ -506,7 +591,7 @@ public final class Gate {
     // ---- Payload ---------------------------------------------------------------------------
 
     private void payloads() {
-        Map<String, JavaClass> events = code.domainWith(DomainEvent.class);
+        Map<String, JavaClass> events = code.events();
         Map<String, List<JavaMethod>> useCases = code.useCases();
         for (Model.Command command : model.commands()) {
             List<JavaMethod> methods =
@@ -1295,7 +1380,7 @@ public final class Gate {
 
     private static String ringOf(JavaClass type) {
         String rest = type.getPackageName();
-        for (String ring : List.of("domain", "application", "infrastructure", "web")) {
+        for (String ring : List.of("domain", "events", "application", "infrastructure", "web")) {
             if (rest.endsWith("." + ring) || rest.contains("." + ring + ".")) {
                 return ring;
             }

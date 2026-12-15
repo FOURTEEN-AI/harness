@@ -1,8 +1,8 @@
 package de.fourteen.notizen.application;
 
-import de.fourteen.notizen.domain.Erstellung_protokolliert;
-import de.fourteen.notizen.domain.Notiz_entfernt;
-import de.fourteen.notizen.domain.Notiz_erstellt;
+import de.fourteen.notizen.events.Erstellung_protokolliert;
+import de.fourteen.notizen.events.Notiz_entfernt;
+import de.fourteen.notizen.events.Notiz_erstellt;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /** The deciders return their events; the application service sends them through this port. */

@@ -3,11 +3,11 @@ package de.fourteen.notizen.invariants;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.fourteen.notizen.domain.Anzahl;
-import de.fourteen.notizen.domain.Erstellung_protokolliert;
 import de.fourteen.notizen.domain.Erstellungsprotokoll;
 import de.fourteen.notizen.domain.ErstellungsprotokollId;
 import de.fourteen.notizen.domain.NotizId;
 import de.fourteen.notizen.domain.ProtokollierteNotizen;
+import de.fourteen.notizen.events.Erstellung_protokolliert;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +38,7 @@ class Erstellungsprotokoll_Test {
                     creationRecord.Erstellung_protokollieren(notizId);
 
             assertThat(creationRecord.gesamtzahl()).isEqualTo(new Anzahl(1));
-            assertThat(first).contains(new Erstellung_protokolliert(new Anzahl(1)));
+            assertThat(first).contains(new Erstellung_protokolliert(1));
             assertThat(second).isEmpty();
         }
 

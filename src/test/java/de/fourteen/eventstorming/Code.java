@@ -72,6 +72,14 @@ final class Code {
         return byName(ring("domain"), c -> c.isAnnotatedWith(role));
     }
 
+    /**
+     * The events of the context: records with {@code @DomainEvent} in the ring {@code events}, the
+     * published language of the context.
+     */
+    Map<String, JavaClass> events() {
+        return byName(ring("events"), c -> c.isAnnotatedWith(DomainEvent.class));
+    }
+
     Map<String, JavaClass> deciders() {
         return byName(
                 ring("domain"),

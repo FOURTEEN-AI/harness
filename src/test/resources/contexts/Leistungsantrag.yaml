@@ -29,10 +29,10 @@ commands:
 events:
   - name: Antrag eingereicht
     payload:
-      - { name: antragsnummer, type: Antragsnummer }
+      - { name: antragsnummer, type: long }
   - name: Antrag geprüft
     payload:
-      - { name: antragsnummer, type: Antragsnummer }
+      - { name: antragsnummer, type: long }
 
 policies:
   - name: Eingereichte Anträge prüfen

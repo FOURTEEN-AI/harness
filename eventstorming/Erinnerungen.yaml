@@ -7,7 +7,7 @@ imports:
   - context: Notizen
     event: Notiz entfernt
     payload:
-      - { name: id, type: NotizId }
+      - { name: id, type: long }
 
 deciders:
   - name: Erinnerung
@@ -41,12 +41,13 @@ commands:
 events:
   - name: Erinnerung geplant
     payload:
-      - { name: erinnerungId, type: ErinnerungId }
-      - { name: ziel, type: Erinnerungsziel }
+      - { name: erinnerungId, type: long }
+      - { name: notiz, type: long }
+      - { name: zeitpunkt, type: Instant }
 
   - name: Erinnerung verworfen
     payload:
-      - { name: erinnerungId, type: ErinnerungId }
+      - { name: erinnerungId, type: long }
 
 policies:
   - name: Erinnerungen zu entfernter Notiz verwerfen

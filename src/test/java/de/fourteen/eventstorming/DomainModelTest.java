@@ -96,15 +96,19 @@ class DomainModelTest {
     }
 
     /**
-     * The classes of the domain and the application of a context that are part of the model: no
-     * annotation, no exception, no Spring wiring. Found by their source files.
+     * The classes of the events, the domain and the application of a context that are part of the
+     * model: no annotation, no exception, no Spring wiring. Found by their source files. A context
+     * need not have the ring {@code events}.
      */
     private static List<Class<?>> modelClasses(String context) throws IOException {
         String base = Gate.packageOf(context);
         List<Class<?>> classes = new ArrayList<>();
-        for (String ring : List.of("domain", "application")) {
-            try (Stream<Path> files =
-                    Files.list(SOURCES.resolve(base.replace('.', '/') + "/" + ring))) {
+        for (String ring : List.of("events", "domain", "application")) {
+            Path directory = SOURCES.resolve(base.replace('.', '/') + "/" + ring);
+            if (!Files.exists(directory)) {
+                continue;
+            }
+            try (Stream<Path> files = Files.list(directory)) {
                 for (String name :
                         files.map(p -> p.getFileName().toString())
                                 .filter(n -> n.endsWith(".java") && !n.equals("package-info.java"))

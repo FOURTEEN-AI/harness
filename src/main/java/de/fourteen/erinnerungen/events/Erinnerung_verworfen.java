@@ -1,7 +1,7 @@
-package de.fourteen.erinnerungen.domain;
+package de.fourteen.erinnerungen.events;
 
 import org.jmolecules.event.annotation.DomainEvent;
 
 /** Eine Erinnerung wurde verworfen. */
 @DomainEvent
-public record Erinnerung_verworfen(ErinnerungId erinnerungId) {}
+public record Erinnerung_verworfen(long erinnerungId) {}

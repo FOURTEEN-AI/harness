@@ -1,5 +1,6 @@
 package de.fourteen.notizen.domain;
 
+import de.fourteen.notizen.events.Notiz_entfernt;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.ddd.annotation.Service;
 
@@ -17,6 +18,6 @@ public class Notizentfernung {
         if (!notizen.remove(id)) {
             throw new DomainException(DomainException.Kind.NOT_FOUND, "Notiz nicht gefunden");
         }
-        return new Notiz_entfernt(id);
+        return new Notiz_entfernt(id.value());
     }
 }

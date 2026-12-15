@@ -3,10 +3,10 @@ package de.fourteen.erinnerungen.invariants;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.fourteen.erinnerungen.application.ErinnerungPlanen;
-import de.fourteen.erinnerungen.domain.Erinnerung_geplant;
 import de.fourteen.erinnerungen.domain.Erinnerungsziel;
 import de.fourteen.erinnerungen.domain.NotizId;
 import de.fourteen.erinnerungen.domain.Zeitpunkt;
+import de.fourteen.erinnerungen.events.Erinnerung_geplant;
 import de.fourteen.erinnerungen.infrastructure.Geplante_Erinnerungen;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,10 +35,7 @@ class Geplante_Erinnerungen_Test {
                         .param("n", notiz)
                         .query(Long.class)
                         .single();
-        var e =
-                new Erinnerung_geplant(
-                        new de.fourteen.erinnerungen.domain.ErinnerungId(id),
-                        new Erinnerungsziel(new NotizId(notiz), new Zeitpunkt(Instant.now())));
+        var e = new Erinnerung_geplant(id, notiz, Instant.now());
         return e;
     }
 

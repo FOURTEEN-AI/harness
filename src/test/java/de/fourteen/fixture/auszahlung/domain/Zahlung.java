@@ -1,5 +1,6 @@
 package de.fourteen.fixture.auszahlung.domain;
 
+import de.fourteen.fixture.auszahlung.events.Zahlung_vorgemerkt;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
@@ -22,7 +23,8 @@ public class Zahlung {
     @CommandHandler
     public static Entscheidung Zahlung_vormerken(Antragsnummer antragsnummer, ZahlungId id) {
         return new Entscheidung(
-                new Zahlung(id, antragsnummer), new Zahlung_vorgemerkt(id, antragsnummer));
+                new Zahlung(id, antragsnummer),
+                new Zahlung_vorgemerkt(id.value(), antragsnummer.wert()));
     }
 
     public ZahlungId id() {
