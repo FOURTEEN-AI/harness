@@ -40,6 +40,13 @@ Start the app on <http://localhost:8080> with a throwaway database, login dev/de
 ./gradlew bootTestRun
 ```
 
+Production-like: the image from the `Dockerfile` with a Postgres next to it (512 MB each, like on Fly), on
+<http://localhost:8080>, login dev/dev:
+
+```sh
+./gradlew bootJar && docker compose up --build
+```
+
 Optional: the frontend with hot reload on <http://localhost:5173>:
 
 ```sh

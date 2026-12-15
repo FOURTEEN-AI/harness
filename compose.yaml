@@ -1,0 +1,24 @@
+# The production image (Dockerfile) with a Postgres next to it, like on Fly.
+# Build the jar first: ./gradlew bootJar
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: pw
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+    mem_limit: 512m
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:pw@db:5432/postgres?sslmode=disable
+      SPRING_SECURITY_USER_NAME: dev
+      SPRING_SECURITY_USER_PASSWORD: dev
+    ports:
+      - "8080:8080"
+    mem_limit: 512m
