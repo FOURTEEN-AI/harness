@@ -1,6 +1,5 @@
 package de.fourteen;
 
-import java.util.stream.Stream;
 import org.springframework.boot.SpringApplication;
 
 /**
@@ -10,14 +9,10 @@ import org.springframework.boot.SpringApplication;
 public class TestApplication {
 
     public static void main(String[] args) {
-        var withLocalUser =
-                Stream.concat(
-                        Stream.of(
-                                "--spring.security.user.name=dev",
-                                "--spring.security.user.password=dev"),
-                        Stream.of(args));
-        SpringApplication.from(Application::main)
-                .with(TestcontainersConfiguration.class)
-                .run(withLocalUser.toArray(String[]::new));
+        // System properties, not arguments: DevTools restarts the app without the arguments added
+        // here, the properties survive the restart. A command-line argument still wins.
+        System.setProperty("spring.security.user.name", "dev");
+        System.setProperty("spring.security.user.password", "dev");
+        SpringApplication.from(Application::main).with(TestcontainersConfiguration.class).run(args);
     }
 }
