@@ -123,6 +123,11 @@ tasks.register('eventEvolutionCheck', JavaExec) {
 	args 'eventstorming/Notizen.yaml'
 }
 
+// src/test has a second main (EventEvolution), so bootTestRun must be told which one starts the app.
+tasks.named('bootTestRun') {
+	mainClass = 'de.fourteen.TestApplication'
+}
+
 // One executable jar with a fixed name, which the Dockerfile copies.
 tasks.named('jar') {
 	enabled = false
