@@ -26,6 +26,10 @@ One entry is one `<li>` inside a `section.grp` (a group such as Testing or Secur
 | `data-na` | Not applicable to this project: the entry stays in the list but is neither covered nor a gap. | the user decides it does not apply |
 | `data-id` | Stable id, kebab-case, unique. | never (not on rename either) |
 
+The reference for `data-closed` and `data-class` is the original wheel of Semantic Anchors
+(<https://llm-coding.github.io/Semantic-Anchors/harness-coverage-wheel.html>), where each entry says
+`Closed-loop: Yes|Partial|No` in its text. Compare with it when in doubt; our values must match it.
+
 Do not mix these up. `data-closed="Yes"` does not mean "done" and `Partial` does not mean "half
 done in this project". Ticking a check is `checked`, nothing else. Reading the attribute names is
 not enough; this was gotten wrong before.
