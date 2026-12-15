@@ -84,6 +84,7 @@ if grep -qE '^frontend/(src/.*|[^/]*\.(js|json|ts|html))$' <<< "$staged_changes"
   && [ -x frontend/node_modules/.bin/prettier ]; then
   (cd frontend && pnpm run format:check) || { echo "pre-commit: unformatted frontend, run ./gradlew format" >&2; exit 1; }
   (cd frontend && pnpm run lint) || exit 1
+  (cd frontend && pnpm run test) || exit 1
 fi
 # Smells (habit-hooks), as the `smells` job of CI: only enforced findings in production code block.
 # Suggestions are printed, not blocking. A missing tool is skipped, CI checks anyway.

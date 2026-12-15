@@ -260,6 +260,16 @@ tasks.register('apiTypesCheck', Exec) {
 	commandLine '.github/api-types.sh', 'check'
 }
 
+tasks.register('frontendTest', Exec) {
+	dependsOn 'frontendInstall'
+	workingDir = frontendDir
+	commandLine 'pnpm', 'run', 'test'
+	inputs.files(frontendDir.file('package.json'), frontendDir.file('pnpm-lock.yaml'),
+			frontendDir.file('tsconfig.json'), frontendDir.file('vite.config.ts'))
+	inputs.dir(frontendDir.dir('src'))
+	outputs.upToDateWhen { true }
+}
+
 tasks.named('check') {
-	dependsOn 'apiTypesCheck', 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
+	dependsOn 'apiTypesCheck', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
 }

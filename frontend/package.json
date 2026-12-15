@@ -10,6 +10,7 @@
     "format": "prettier --write src *.ts *.js *.json index.html",
     "format:check": "prettier --check src *.ts *.js *.json index.html",
     "lint": "eslint . && knip",
+    "test": "vitest run",
     "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/*/acceptance/**\"",
     "lint:md": "cd .. && frontend/node_modules/.bin/markdownlint-cli2"
   },
@@ -21,6 +22,7 @@
     "@cspell/dict-de-de": "^4.1.4",
     "@eslint/js": "^10.0.1",
     "@mermaid-js/mermaid-cli": "^12.2.0",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
@@ -29,6 +31,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "jsdom": "^31.3.0",
     "knip": "^6.55.0",
     "markdownlint-cli2": "^0.24.2",
     "openapi-typescript": "^7.13.0",
@@ -36,6 +39,7 @@
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "^8.75.0",
     "typescript7": "npm:typescript@7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
