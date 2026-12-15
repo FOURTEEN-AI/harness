@@ -72,6 +72,7 @@ readModels:
   - name: Notizenzahl
     from: [Notiz erstellt, Notiz entfernt]
     usedBy: [Schreiber]
+    ui: Notizliste
     invariants:
       - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, lässt die Projektion den Zustand, wie er ist.

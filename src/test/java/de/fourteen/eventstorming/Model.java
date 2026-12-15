@@ -86,7 +86,11 @@ public record Model(
     }
 
     public record ReadModel(
-            String name, List<String> from, List<String> usedBy, List<Invariant> invariants) {
+            String name,
+            List<String> from,
+            List<String> usedBy,
+            String ui,
+            List<Invariant> invariants) {
 
         public ReadModel {
             from = orEmpty(from);

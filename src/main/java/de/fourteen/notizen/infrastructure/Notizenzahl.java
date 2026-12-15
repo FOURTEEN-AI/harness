@@ -1,5 +1,7 @@
 package de.fourteen.notizen.infrastructure;
 
+import de.fourteen.notizen.domain.Anzahl;
+import de.fourteen.notizen.domain.NotizenzahlSicht;
 import de.fourteen.notizen.events.Notiz_entfernt;
 import de.fourteen.notizen.events.Notiz_erstellt;
 import org.jmolecules.architecture.cqrs.QueryModel;
@@ -15,7 +17,7 @@ import org.springframework.stereotype.Component;
  */
 @QueryModel
 @Component
-public class Notizenzahl {
+public class Notizenzahl implements NotizenzahlSicht {
 
     private final JdbcClient jdbc;
 
@@ -25,6 +27,11 @@ public class Notizenzahl {
 
     public long count() {
         return jdbc.sql("select count(*) from note_count_entry").query(Long.class).single();
+    }
+
+    @Override
+    public Anzahl anzahl() {
+        return new Anzahl(count());
     }
 
     @DomainEventHandler

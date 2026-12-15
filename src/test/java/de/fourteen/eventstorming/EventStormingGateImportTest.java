@@ -28,6 +28,7 @@ class EventStormingGateImportTest {
     private static final Path MODEL = Path.of("src/test/resources/contexts/Auszahlung.yaml");
     private static final Path NEIGHBOR =
             Path.of("src/test/resources/contexts/Leistungsantrag.yaml");
+    private static final Path FRONTEND = Path.of("src/test/resources/contexts/frontend");
     private static final String NEIGHBOR_BASE = FIXTURES + ".leistungsantrag";
 
     private static final JavaClasses NEIGHBOR_MAIN =
@@ -169,7 +170,7 @@ class EventStormingGateImportTest {
                 withNeighbor
                         ? List.of(new Neighbor(neighborFile, NEIGHBOR_BASE, NEIGHBOR_MAIN))
                         : List.of();
-        return Gate.check(file, FIXTURES, BASE, classes, classes, neighbors);
+        return Gate.check(file, FIXTURES, BASE, classes, classes, neighbors, FRONTEND);
     }
 
     /** The fixture classes, plus the classes of one package of {@code broken}. */

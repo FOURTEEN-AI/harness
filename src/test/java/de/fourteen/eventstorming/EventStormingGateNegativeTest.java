@@ -26,6 +26,8 @@ class EventStormingGateNegativeTest {
     private static final String BASE = FIXTURES + ".leistungsantrag";
     private static final Path MODEL = Path.of("src/test/resources/contexts/Leistungsantrag.yaml");
 
+    private static final Path FRONTEND = Path.of("src/test/resources/contexts/frontend");
+
     @TempDir Path temp;
 
     // ---- The fixture is green --------------------------------------------------------------
@@ -395,6 +397,96 @@ class EventStormingGateNegativeTest {
         assertFinding(read(), "domainevent", "Events", "belongs in the ring events");
     }
 
+    // ---- Entry points: actor, ui and usedBy need an endpoint and a frontend --------------------
+
+    @Test
+    void an_actor_without_a_ui_is_found() throws IOException {
+        assertFinding(
+                mutate("    ui: Antragsformular\n", ""),
+                null,
+                "Entry points",
+                "has an actor (Versicherter) but no ui");
+    }
+
+    @Test
+    void a_command_with_an_actor_that_no_endpoint_calls_is_found() throws IOException {
+        assertFinding(
+                mutate(
+                        "  - name: Antrag prüfen\n",
+                        "  - name: Antrag prüfen\n    actor: Prüfer\n    ui: Prüfliste\n"),
+                null,
+                "Entry points",
+                "a method of a @RestController in the ring web calls");
+    }
+
+    @Test
+    void an_endpoint_for_a_command_without_actor_and_ui_is_found() throws IOException {
+        assertFinding(
+                mutate("    actor: Versicherter\n    ui: Antragsformular\n", ""),
+                null,
+                "Entry points",
+                "the model gives the command no actor and no ui");
+    }
+
+    @Test
+    void a_read_model_with_usedBy_and_no_ui_is_found() throws IOException {
+        assertFinding(
+                mutate("    ui: Antragsliste\n", ""),
+                null,
+                "Entry points",
+                "is used by [Sachbearbeiter] but has no ui");
+    }
+
+    @Test
+    void an_endpoint_that_reads_a_read_model_without_usedBy_is_found() throws IOException {
+        assertFinding(
+                mutate("    usedBy: [Sachbearbeiter]\n    ui: Antragsliste\n", ""),
+                null,
+                "Entry points",
+                "the model gives it no usedBy");
+    }
+
+    @Test
+    void a_ui_the_frontend_does_not_have_is_found() throws IOException {
+        assertThat(checkFrontend(appSource().replace("data-ui=\"Antragsformular\"", "")))
+                .anySatisfy(v -> {
+                    assertThat(v.check()).isEqualTo("Entry points");
+                    assertThat(v.toString()).contains("data-ui=\"Antragsformular\"");
+                });
+    }
+
+    @Test
+    void an_endpoint_the_frontend_does_not_use_is_found() throws IOException {
+        assertThat(
+                        checkFrontend(
+                                appSource()
+                                        .replace(
+                                                "paths['/api/claims/{number}/submission']['post']",
+                                                "paths['/api/claims/open']['get']")))
+                .anySatisfy(v -> {
+                    assertThat(v.check()).isEqualTo("Entry points");
+                    assertThat(v.toString())
+                            .contains(
+                                    "does not use the endpoint POST /api/claims/{number}/submission");
+                });
+    }
+
+    @Test
+    void a_missing_frontend_is_found() throws IOException {
+        assertThat(check(read(), null, "Leistungsantrag.yaml", temp.resolve("nowhere")))
+                .anySatisfy(v -> assertThat(v.check()).isEqualTo("Entry points"));
+    }
+
+    private static String appSource() throws IOException {
+        return Files.readString(FRONTEND.resolve("App.tsx"));
+    }
+
+    private List<Violation> checkFrontend(String app) throws IOException {
+        Path directory = Files.createDirectories(temp.resolve("frontend"));
+        Files.writeString(directory.resolve("App.tsx"), app);
+        return check(read(), null, "Leistungsantrag.yaml", directory);
+    }
+
     private void assertFinding(String model, String brokenPackage, String check, String text)
             throws IOException {
         List<Violation> found = check(model, brokenPackage);
@@ -412,10 +504,15 @@ class EventStormingGateNegativeTest {
 
     private List<Violation> check(String model, String brokenPackage, String fileName)
             throws IOException {
+        return check(model, brokenPackage, fileName, FRONTEND);
+    }
+
+    private List<Violation> check(
+            String model, String brokenPackage, String fileName, Path frontend) throws IOException {
         Path file = temp.resolve(fileName);
         Files.writeString(file, model);
         JavaClasses classes = classes(brokenPackage);
-        return Gate.check(file, FIXTURES, BASE, classes, classes, List.of());
+        return Gate.check(file, FIXTURES, BASE, classes, classes, List.of(), frontend);
     }
 
     /** The fixture classes, plus the classes of one package of {@code broken}. */

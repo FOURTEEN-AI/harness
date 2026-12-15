@@ -1,23 +1,34 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { components } from './api';
+import type { paths } from './api';
+import { csrfHeader } from './csrf';
+import { untilCaughtUp } from './outbox';
+import { ReminderPlanner, useReminders } from './reminders';
 
-type Note = components['schemas']['NoteResponse'];
+type ListNotes = paths['/api/notes']['get'];
+type Note = ListNotes['responses'][200]['content']['*/*'][number];
+type CountNotes = paths['/api/notes/count']['get'];
+type NoteCount = CountNotes['responses'][200]['content']['*/*'];
+type CreateNote = paths['/api/notes']['post'];
+type NewNote = CreateNote['requestBody']['content']['application/json'];
+type DeleteNote = paths['/api/notes/{id}']['delete'];
 
 const MAX_LENGTH = 280;
-
-// Spring hands the CSRF token out in this cookie; every write sends it back in this header.
-function csrfHeader(): Record<string, string> {
-  const token = document.cookie
-    .split('; ')
-    .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
-    ?.slice('XSRF-TOKEN='.length);
-  return token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {};
-}
-
 export function App() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [text, setText] = useState('');
+  const [noteCount, setNoteCount] = useState<NoteCount['count'] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { reminders, plan } = useReminders(setError);
+
+  async function loadCount(expected: number) {
+    await untilCaughtUp(async () => {
+      const response = await fetch('/api/notes/count');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const { count } = (await response.json()) as NoteCount;
+      setNoteCount(count);
+      return count === expected;
+    });
+  }
 
   useEffect(() => {
     fetch('/api/notes')
@@ -25,7 +36,10 @@ export function App() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<Note[]>;
       })
-      .then(setNotes)
+      .then((loaded) => {
+        setNotes(loaded);
+        return loadCount(loaded.length);
+      })
       .catch(() => setError('Notizen konnten nicht geladen werden.'));
   }, []);
 
@@ -35,7 +49,7 @@ export function App() {
     const response = await fetch('/api/notes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...csrfHeader() },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text } satisfies NewNote),
     });
     if (!response.ok) {
       setError('Notiz konnte nicht gespeichert werden.');
@@ -43,10 +57,11 @@ export function App() {
     }
     const note = (await response.json()) as Note;
     setNotes([note, ...notes]);
+    loadCount(notes.length + 1).catch(() => setError('Notizenzahl konnte nicht geladen werden.'));
     setText('');
   }
 
-  async function remove(id: number) {
+  async function remove(id: DeleteNote['parameters']['path']['id']) {
     setError(null);
     const response = await fetch(`/api/notes/${id}`, { method: 'DELETE', headers: csrfHeader() });
     if (!response.ok && response.status !== 404) {
@@ -54,12 +69,13 @@ export function App() {
       return;
     }
     setNotes((current) => current.filter((note) => note.id !== id));
+    loadCount(notes.length - 1).catch(() => setError('Notizenzahl konnte nicht geladen werden.'));
   }
 
   return (
     <main>
       <h1>Notizen</h1>
-      <form onSubmit={save}>
+      <form data-ui="Notizformular" onSubmit={save}>
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -75,13 +91,18 @@ export function App() {
         </button>
       </form>
       {error && <p className="error">{error}</p>}
-      <ul>
+      <p>Notizen insgesamt: {noteCount ?? '…'}</p>
+      <ul data-ui="Notizliste">
         {notes.map((note) => (
           <li key={note.id}>
             <time dateTime={note.createdAt}>
               {new Date(note.createdAt).toLocaleString('de-DE')}
             </time>
             <p>{note.text}</p>
+            <ReminderPlanner
+              reminders={reminders.filter((reminder) => reminder.noteId === note.id)}
+              onPlan={(dueAt) => plan(note.id, dueAt)}
+            />
             <button type="button" className="icon-button" onClick={() => remove(note.id)}>
               <svg
                 width="18"

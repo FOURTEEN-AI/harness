@@ -47,7 +47,12 @@ class OpenApiSpecTest {
                         .getResponse()
                         .getContentAsString(StandardCharsets.UTF_8);
 
-        assertThat(json).contains("\"/api/notes\"");
+        assertThat(json)
+                .contains(
+                        "\"/api/notes\"",
+                        "\"/api/notes/count\"",
+                        "\"/api/notes/{id}/reminders\"",
+                        "\"/api/reminders\"");
         Files.createDirectories(SPEC.getParent());
         Files.writeString(SPEC, json);
     }

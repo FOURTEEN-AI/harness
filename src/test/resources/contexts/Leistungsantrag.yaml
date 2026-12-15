@@ -47,6 +47,7 @@ readModels:
   - name: Offene Anträge
     from: [Antrag eingereicht, Antrag geprüft]
     usedBy: [Sachbearbeiter]
+    ui: Antragsliste
     invariants:
       - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, ändert die Projektion den Zustand nicht.

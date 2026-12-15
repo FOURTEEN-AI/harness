@@ -75,8 +75,8 @@
       "required": ["name", "handledBy", "emits", "payload"],
       "properties": {
         "name": { "$ref": "#/$defs/name" },
-        "actor": { "description": "Documentation only.", "$ref": "#/$defs/name" },
-        "ui": { "description": "Documentation only.", "$ref": "#/$defs/name" },
+        "actor": { "description": "Documentation only: the code has no roles. A command with an actor has a ui.", "$ref": "#/$defs/name" },
+        "ui": { "description": "The element of the frontend, data-ui=\"<ui>\". A command with an actor or a ui has an endpoint that the frontend uses (check Entry points).", "$ref": "#/$defs/name" },
         "handledBy": { "$ref": "#/$defs/name" },
         "emits": { "$ref": "#/$defs/names" },
         "payload": { "$ref": "#/$defs/payload" }
@@ -109,7 +109,8 @@
       "properties": {
         "name": { "$ref": "#/$defs/name" },
         "from": { "$ref": "#/$defs/names" },
-        "usedBy": { "description": "Documentation only.", "type": "array", "items": { "$ref": "#/$defs/name" } },
+        "usedBy": { "description": "Who reads the read model (documentation only, like actor). A read model with usedBy has a ui and a GET endpoint that the frontend uses (check Entry points).", "type": "array", "items": { "$ref": "#/$defs/name" } },
+        "ui": { "description": "The element of the frontend, data-ui=\"<ui>\", that shows the read model.", "$ref": "#/$defs/name" },
         "invariants": { "$ref": "#/$defs/invariants" }
       }
     }

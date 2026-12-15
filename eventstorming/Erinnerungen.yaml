@@ -62,6 +62,7 @@ readModels:
   - name: Geplante Erinnerungen
     from: [Erinnerung geplant, Erinnerung verworfen]
     usedBy: [Schreiber]
+    ui: Notizliste
     invariants:
       - id: doppelte zustellung aendert nichts
         rule: Zweimal zugestellt, lässt die Projektion den Zustand, wie er ist.

@@ -91,10 +91,18 @@ classDiagram
         <<UseCases>>
         +all() List~Notiz~
     }
+    class NotizenZaehlen {
+        <<UseCases>>
+        +anzahl() Anzahl
+    }
     class Notizentfernung {
         <<DomainService>>
         NotizRepository notizen
         +Notiz_entfernen(NotizId) Notiz_entfernt
+    }
+    class NotizenzahlSicht {
+        <<Repository>>
+        +anzahl() Anzahl
     }
     class Notiztext {
         <<ValueObject>>
@@ -138,9 +146,12 @@ classDiagram
     NotizRepository ..> NotizId
     NotizenAuflisten --> NotizRepository
     NotizenAuflisten ..> Notiz
+    NotizenZaehlen --> NotizenzahlSicht
+    NotizenZaehlen ..> Anzahl
     Notizentfernung *-- NotizRepository
     Notizentfernung ..> NotizId
     Notizentfernung ..> Notiz_entfernt
+    NotizenzahlSicht ..> Anzahl
     ProtokollierteNotizen *-- NotizId
     ProtokollierteNotizen ..> Anzahl
     ProtokollierteNotizen ..> NotizId

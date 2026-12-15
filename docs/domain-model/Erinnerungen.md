@@ -64,6 +64,14 @@ classDiagram
         NotizId notiz
         Zeitpunkt zeitpunkt
     }
+    class GeplanteErinnerungenAuflisten {
+        <<UseCases>>
+        +all() List~Erinnerung~
+    }
+    class GeplanteErinnerungenSicht {
+        <<Repository>>
+        +geplant() List~Erinnerung~
+    }
     class NotizId {
         <<ValueObject>>
         long value
@@ -93,4 +101,7 @@ classDiagram
     Erinnerungsverwerfung ..> NotizId
     Erinnerungsziel *-- NotizId
     Erinnerungsziel *-- Zeitpunkt
+    GeplanteErinnerungenAuflisten --> GeplanteErinnerungenSicht
+    GeplanteErinnerungenAuflisten ..> Erinnerung
+    GeplanteErinnerungenSicht ..> Erinnerung
 ```

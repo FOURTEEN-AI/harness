@@ -59,6 +59,32 @@ class NotesApiTest {
     }
 
     @Test
+    void the_count_follows_the_notes_from_the_read_model() throws Exception {
+        mvc.perform(
+                        post("/api/notes")
+                                .with(csrf())
+                                .header(HttpHeaders.AUTHORIZATION, LOGIN)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"text\":\"counted\"}"))
+                .andExpect(status().isCreated());
+
+        // The read model is filled from the outbox, after the request.
+        org.awaitility.Awaitility.await()
+                .atMost(java.time.Duration.ofSeconds(10))
+                .untilAsserted(() ->
+                        mvc.perform(
+                                        get("/api/notes/count")
+                                                .header(HttpHeaders.AUTHORIZATION, LOGIN))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.count").isNumber())
+                                .andExpect(
+                                        jsonPath("$.count")
+                                                .value(
+                                                        org.hamcrest.Matchers.greaterThanOrEqualTo(
+                                                                1))));
+    }
+
+    @Test
     void deleted_note_disappears_and_unknown_id_is_not_found() throws Exception {
         String body =
                 mvc.perform(

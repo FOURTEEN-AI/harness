@@ -1,7 +1,17 @@
 package de.fourteen.erinnerungen.infrastructure;
 
+import de.fourteen.erinnerungen.domain.Erinnerung;
+import de.fourteen.erinnerungen.domain.ErinnerungId;
+import de.fourteen.erinnerungen.domain.Erinnerungsziel;
+import de.fourteen.erinnerungen.domain.GeplanteErinnerungenSicht;
+import de.fourteen.erinnerungen.domain.NotizId;
+import de.fourteen.erinnerungen.domain.Zeitpunkt;
 import de.fourteen.erinnerungen.events.Erinnerung_geplant;
 import de.fourteen.erinnerungen.events.Erinnerung_verworfen;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
 import org.jmolecules.architecture.cqrs.QueryModel;
 import org.jmolecules.event.annotation.DomainEventHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,7 +25,7 @@ import org.springframework.stereotype.Component;
  */
 @QueryModel
 @Component
-public class Geplante_Erinnerungen {
+public class Geplante_Erinnerungen implements GeplanteErinnerungenSicht {
 
     private final JdbcClient jdbc;
 
@@ -33,6 +43,23 @@ public class Geplante_Erinnerungen {
 
     public long count() {
         return jdbc.sql("select count(*) from planned_reminder").query(Long.class).single();
+    }
+
+    @Override
+    public List<Erinnerung> geplant() {
+        return jdbc.sql(
+                        "select reminder_id, note_id, due_at from planned_reminder"
+                                + " order by due_at, reminder_id")
+                .query(Geplante_Erinnerungen::toErinnerung)
+                .list();
+    }
+
+    private static Erinnerung toErinnerung(ResultSet row, int rowNumber) throws SQLException {
+        return new Erinnerung(
+                new ErinnerungId(row.getLong("reminder_id")),
+                new Erinnerungsziel(
+                        new NotizId(row.getLong("note_id")),
+                        new Zeitpunkt(row.getObject("due_at", OffsetDateTime.class).toInstant())));
     }
 
     @DomainEventHandler

@@ -38,14 +38,22 @@ public final class Gate {
     private final Code code;
     private final List<Neighbor> neighbors;
     private final String root;
+    private final Path frontend;
     private final List<Violation> violations = new ArrayList<>();
 
-    private Gate(Path modelFile, Model model, Code code, List<Neighbor> neighbors, String root) {
+    private Gate(
+            Path modelFile,
+            Model model,
+            Code code,
+            List<Neighbor> neighbors,
+            String root,
+            Path frontend) {
         this.modelFile = modelFile;
         this.model = model;
         this.code = code;
         this.neighbors = neighbors;
         this.root = root;
+        this.frontend = frontend;
     }
 
     /**
@@ -75,6 +83,9 @@ public final class Gate {
         return check(modelFile, ROOT, base, main, tests, neighbors);
     }
 
+    /** The sources of the frontend of the product: the proof of {@code ui} and {@code usedBy}. */
+    public static final Path FRONTEND = Path.of("frontend/src");
+
     /**
      * All findings for a context whose package is not directly below {@code de.fourteen}: the
      * fixtures of the gate tests live below {@code de.fourteen.fixture}, so that they do not look
@@ -89,6 +100,23 @@ public final class Gate {
             JavaClasses main,
             JavaClasses tests,
             List<Neighbor> neighbors) {
+        return check(modelFile, root, base, main, tests, neighbors, FRONTEND);
+    }
+
+    /**
+     * All findings for a context, with the sources of the frontend where the gate looks for the UI
+     * of the context.
+     *
+     * @param frontend the directory with the {@code .ts} and {@code .tsx} files of the frontend
+     */
+    public static List<Violation> check(
+            Path modelFile,
+            String root,
+            String base,
+            JavaClasses main,
+            JavaClasses tests,
+            List<Neighbor> neighbors,
+            Path frontend) {
         List<Violation> schema = ModelLoader.validate(modelFile);
         if (!schema.isEmpty()) {
             return schema;
@@ -98,7 +126,8 @@ public final class Gate {
         if (!references.isEmpty()) {
             return references;
         }
-        Gate gate = new Gate(modelFile, model, new Code(base, main, tests), neighbors, root);
+        Gate gate =
+                new Gate(modelFile, model, new Code(base, main, tests), neighbors, root, frontend);
         gate.run();
         return List.copyOf(gate.violations);
     }
@@ -121,6 +150,22 @@ public final class Gate {
         listeners();
         invariants();
         dependencies();
+        entryPoints();
+    }
+
+    private void entryPoints() {
+        Map<String, List<JavaMethod>> useCases = code.useCases();
+        violations.addAll(
+                EntryPoints.check(
+                        model,
+                        code,
+                        frontend,
+                        command -> {
+                            List<JavaMethod> found =
+                                    useCases.getOrDefault(
+                                            Model.methodName(command.name()), List.of());
+                            return found.size() == 1 ? found.get(0) : null;
+                        }));
     }
 
     // ---- Package of the context -----------------------------------------------------------

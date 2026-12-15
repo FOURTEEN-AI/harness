@@ -52,6 +52,9 @@ domain.
 | read model | infrastructure: `@QueryModel`, handler methods as the policy, a method `rebuild()` | the parameters are `from` |
 | invariant | a test class with the name from `test`, and in it a `@Nested` class named like the id | both classes exist |
 
+| actor, ui of a command | web: a method of a `@RestController` calls the use case; frontend: `data-ui="<ui>"` and the type `paths['/api/…']['post']` | check `Entry points` |
+| usedBy, ui of a read model | web: a GET method calls an application service that depends on a port of the domain that the read model implements; frontend as above | check `Entry points` |
+
 One decider handles exactly one command: give two commands two deciders. A decider never sends an
 event: its handler returns the events it decides on, and the use case of the command sends them. A
 handler returns the event (`Notiz_entfernt`), an `Optional` of it when there may be none, a `List`
@@ -71,6 +74,21 @@ The id of an invariant is written in words with spaces, in lower case, without h
 
 Delivery is at least once. Every policy and every read model is idempotent, and has an invariant and
 a test that says so.
+
+## Actor, UI and read access
+
+`ui` and `usedBy` are proven, `actor` is not: the code has no roles, so `actor` stays documentation, and
+the gate asks only that a command with an actor has a `ui`.
+
+- A command with `actor` or `ui` has an endpoint. A command with neither has none: no controller
+  calls its use case (policies call it).
+- A read model with `usedBy` has a `ui` and a GET endpoint. The read model lives in the
+  infrastructure and `web` does not reach into it, so the read goes through a port of the domain
+  that the read model implements (`GeplanteErinnerungenSicht`) and an application service that
+  depends on the port (`GeplanteErinnerungenAuflisten`). A read model nobody uses has no `usedBy`.
+- The frontend (`frontend/src`) marks the UI with `data-ui="<ui>"` and uses each endpoint as a
+  type of the generated description of the API, `paths['/api/notes']['post']`. The compiler checks
+  that the endpoint exists, the gate checks that the frontend names it.
 
 ## Events change only additively
 
