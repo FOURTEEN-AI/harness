@@ -17,5 +17,13 @@
     "GH_TOKEN_FOURTEEN_AI": "${localEnv:GH_TOKEN_FOURTEEN_AI}",
     "PATH": "${containerEnv:PATH}:/home/vscode/.fly/bin"
   },
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack"],
+      "settings": {
+        "java.server.launchMode": "Standard"
+      }
+    }
+  },
   "postCreateCommand": ".devcontainer/post-create.sh"
 }
