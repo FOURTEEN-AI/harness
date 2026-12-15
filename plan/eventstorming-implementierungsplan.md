@@ -259,7 +259,7 @@ Offen:
 - [x] Gate für jeden Context ohne handgeschriebenen Test: `EventStormingGateTest` ist über `Contexts.names()` parametrisiert, findet Modell und Nachbarn nach der Namensregel und prüft, dass jedes Modell ein Package hat und umgekehrt.
 - [x] Extraktion des Gates in eine Bibliothek oder ein Gradle-Modul: entschieden, wird nicht umgesetzt, weil es keine Notwendigkeit gibt. Das Gate bleibt als Tests in diesem Repo; die Schnittstelle `Gate.check(Modell, Basis-Package, …)` steht.
 - [x] Events über Contexts hinweg: `imports`, geprüft gegen Modell und Code des Nachbarn (Beispiel `Auszahlung` als Testfixture, `EventStormingGateImportTest`).
-- [ ] Modulith zeigt nur den Prozess; Abhängigkeiten zwischen Contexts (Zyklen, erlaubte Richtung) prüft das Gate noch nicht.
+- [x] Abhängigkeiten zwischen Contexts: `ModulithTest` (`ApplicationModules.verify()`) prüft Zyklen und den Zugriff auf Interna; ein Context sieht von einem anderen nur das benannte Interface `events`. Eine Liste erlaubter Richtungen gibt es nicht.
 
 Risiken:
 
@@ -298,7 +298,7 @@ Schritte 1 bis 10 sind umgesetzt, `./gradlew build` ist grün; was offen bleibt,
 - **Schritt 9, Agent-Anbindung:** Ein Agent hat das Modell Erinnerungen allein, nur mit dem Entwurf (damals `eventstorming/entwurf/Erinnerungen.yaml`, jetzt `eventstorming/Erinnerungen.yaml`) und den Anweisungen (`eventstorming/README.md`, `CLAUDE.md`), bis zum grünen Gate umgesetzt.
 - **Lückenliste aus Schritt 6** (für die folgenden Schritte):
   - Kopplung im Start: behoben. Der Start ist `de.fourteen.Application` und gehört keinem Context; sie scannt alles unter `de.fourteen` ohne feste Namen. `TestApplication` (lokale Schleife) und `TestcontainersConfiguration` liegen ebenfalls in `de.fourteen`; die Tests beider Contexts nutzen sie. Ein neuer Context ist ohne Änderung am Start Teil des Produkts. Auch die App-weiten Dinge sind aus Notizen heraus: `SecurityConfiguration`, `DatabaseUrlEnvironmentPostProcessor` und `SecretMaskingConverter` liegen direkt in `de.fourteen`; jeder Context hat sein `schema.sql` neben dem Package (`de/fourteen/<context>/schema.sql`), geladen über `spring.sql.init.schema-locations`.
-  - Abhängigkeiten zwischen Contexts (Zyklen, erlaubte Richtung) prüft nichts; jeder Context hat eigene `NotizId`, `DomainEvents` und `DomainException`.
+  - Abhängigkeiten zwischen Contexts: Zyklen und Zugriff auf Interna prüft `ModulithTest`; eine Richtungsliste gibt es nicht. Jeder Context hat eigene `NotizId`, `DomainEvents` und `DomainException`.
   - Jeder Context braucht einen handgeschriebenen Gate-Test: behoben, `EventStormingGateTest` läuft für jeden Context (Fassung 9).
   - Akteur und UI des Modells (`Schreiber`, `Notizliste`) sind reine Dokumentation: Für `Erinnerung planen` gibt es weder REST-Endpunkt noch Frontend, und das Gate merkt es nicht.
   - Smell `too-many-parameters` an `Erinnerung_planen` (damals vier Parameter: Payload, Identität, `DomainEvents`; heute zwei, weil der Handler keinen Port mehr bekommt) behoben: Das Wertobjekt `Erinnerungsziel` (`NotizId`, `Zeitpunkt`) ist die Payload des Commands und des Events `Erinnerung geplant`; das Workshopergebnis (`eventstorming/Erinnerungen.yaml`) ist entsprechend geändert. Die Konvention zwingt bei jedem neuen Aggregate zu Payload und Identität als Parametern; ein Command-Objekt wurde erwogen und verworfen, weil das Projekt Command-Typen bewusst abgeschafft hat.
