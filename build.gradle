@@ -104,6 +104,13 @@ tasks.named('test') {
 	// BoardTest compares the boards with the ones generated from the EventStorming files.
 	inputs.dir('docs/eventstorming')
 	inputs.dir('eventstorming')
+	// DocsSnippetsTest checks the commands and YAML blocks of the Markdown files.
+	inputs.files(fileTree(dir: '.', includes: ['*.md', 'plan/**/*.md', '.claude/**/*.md']))
+	inputs.file('frontend/package.json')
+	// ... and needs the names of the Gradle tasks (the clean rule makes cleanTest of test).
+	doFirst {
+		systemProperty 'gradle.tasks', project.tasks.names.join(',')
+	}
 	// Error Prone runs inside the test JVM (TypeSensorTest) and needs the javac internals.
 	['api', 'code', 'comp', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util'].each {
 		jvmArgs "--add-exports=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED"
