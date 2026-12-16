@@ -99,6 +99,7 @@ jobs:
         with:
           name: notes-jar
           path: build/libs/notes.jar
+          retention-days: 1
 
   # Structural smells (habit-hooks) in the files that the pull request changed. It runs tools over
   # code of the pull request (ESLint and knip load configuration files of it), so it has a read-only
