@@ -24,6 +24,10 @@ import tools.jackson.databind.node.ObjectNode;
  * docs exists, and a YAML block in eventstorming/*.md is valid against eventstorming/schema.json.
  * (The diagrams are generated and checked by DomainModelTest and BoardTest, the links by
  * .github/links.sh.)
+ *
+ * <p>What it reads: every Markdown file, the Gradle task names, frontend/package.json and
+ * eventstorming/schema.json. The pre-commit hook runs it only when one of these, or this test and
+ * its helpers, is staged (.githooks/pre-commit); a new input must be added there.
  */
 class DocsSnippetsTest {
 

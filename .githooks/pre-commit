@@ -117,6 +117,14 @@ if changed '^(src/.*\.java|build\.gradle)$'; then
   gradle_args=(spotlessCheck test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*'
     --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*'
     --tests 'de.fourteen.eventstorming.*')
+  # DocsSnippetsTest (5 s) checks the Markdown files against the Gradle task names, the scripts of
+  # frontend/package.json and the schema of the EventStorming files. It runs when one of its
+  # inputs is staged: a Markdown file, package.json, a Gradle file (the task names), the schema, or
+  # the test itself and its helpers (src/test/.../eventstorming). Keep this list in step with what
+  # the test reads (the list is repeated in its Javadoc).
+  if ! changed '(\.md|^frontend/package\.json|^(build|settings)\.gradle|^eventstorming/schema\.json|^src/test/java/de/fourteen/eventstorming/.*)$'; then
+    gradle_args+=(-PskipDocsSnippets)
+  fi
 elif [ "$update_model" = 1 ] || [ "$update_board" = 1 ]; then
   gradle_args=(test -q --tests 'de.fourteen.eventstorming.DomainModelTest' --tests 'de.fourteen.eventstorming.BoardTest')
 fi
