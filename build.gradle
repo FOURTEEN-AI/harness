@@ -210,7 +210,10 @@ tasks.register('frontendInstall', Exec) {
 	workingDir = frontendDir
 	commandLine 'pnpm', 'install', '--frozen-lockfile'
 	inputs.files(frontendDir.file('package.json'), frontendDir.file('pnpm-lock.yaml'))
-	outputs.dir(frontendDir.dir('node_modules'))
+	// Not outputs.dir('node_modules'): Gradle would fingerprint the whole tree on every build, which
+	// took 13 s of every test run. pnpm rewrites this file on each install, and without it (no
+	// node_modules) the task runs.
+	outputs.file(frontendDir.file('node_modules/.modules.yaml'))
 }
 
 tasks.register('frontendBuild', Exec) {
