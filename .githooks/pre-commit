@@ -9,6 +9,20 @@
 # knip finding, a failing fast test (domain, acceptance, infrastructure, architecture), and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
+# Timing: every step prints how long it took (stderr) and the hook the total, so it is always
+# visible where the time goes. A failing step is timed too; its exit code is kept.
+hook_start=$EPOCHREALTIME
+elapsed() { awk -v a="$1" -v b="$EPOCHREALTIME" 'BEGIN { printf "%.1f", b - a }'; }
+timed() {
+  local label=$1 start=$EPOCHREALTIME code
+  shift
+  "$@"
+  code=$?
+  printf 'pre-commit: %-24s %6ss%s\n' "$label" "$(elapsed "$start")" "$([ "$code" -ne 0 ] && echo ' (failed)')" >&2
+  return "$code"
+}
+in_frontend() { (cd frontend && "$@"); }
+trap 'printf "pre-commit: %-24s %6ss\n" total "$(elapsed "$hook_start")" >&2' EXIT
 if [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] \
   && [ "$(git branch --show-current)" = "main" ] \
   && [ "$(git worktree list --porcelain | grep -c '^worktree ')" -gt 1 ]; then
@@ -20,7 +34,7 @@ fi
 mapfile -d '' staged < <(git diff --cached --name-only --diff-filter=d -z)
 if [ "${#staged[@]}" -gt 0 ]; then
   if command -v typos > /dev/null; then
-    typos --format brief --force-exclude "${staged[@]}" || exit 1
+    timed typos typos --format brief --force-exclude "${staged[@]}" || exit 1
   else
     echo "pre-commit: typos is not installed, skipping (run .devcontainer/install-typos.sh); CI checks anyway." >&2
   fi
@@ -33,65 +47,74 @@ if [ "${#staged[@]}" -gt 0 ]; then
   done
   if [ "${#german[@]}" -gt 0 ]; then
     if [ -d frontend/node_modules/cspell ]; then
-      (cd frontend && pnpm exec cspell --no-progress --no-summary "${german[@]}") || exit 1
+      timed cspell in_frontend pnpm exec cspell --no-progress --no-summary "${german[@]}" || exit 1
     else
       echo "pre-commit: cspell is not installed (pnpm install in frontend/), skipping; CI checks anyway." >&2
     fi
   fi
 fi
 if git diff --cached --name-only --diff-filter=ACM | grep -q '\.md$' && [ -x frontend/node_modules/.bin/markdownlint-cli2 ]; then
-  frontend/node_modules/.bin/markdownlint-cli2 || exit 1
+  timed markdownlint frontend/node_modules/.bin/markdownlint-cli2 || exit 1
 fi
 if git diff --cached --name-only --diff-filter=ACM | grep -q '\.md$'; then
   mapfile -t md < <(git diff --cached --name-only --diff-filter=ACM | grep '\.md$')
-  .github/diagrams.sh "${md[@]}" || exit 1
+  timed diagrams .github/diagrams.sh "${md[@]}" || exit 1
 fi
-# Type checks: main Java code must compile with NullAway and the switch checks (build.gradle), the
-# frontend with tsc. The drift check of frontend/src/api.d.ts needs the tests, so only build runs it.
-if git diff --cached --name-only --diff-filter=ACM | grep -qE '^(src/main/.*\.java|build\.gradle)$'; then
-  ./gradlew compileJava -q || exit 1
-fi
+# Type checks: the frontend must compile with tsc (the Java code with NullAway and the switch checks
+# is compiled by the Gradle call below). The drift check of frontend/src/api.d.ts needs the tests,
+# so only build runs it.
 if git diff --cached --name-only --diff-filter=ACM | grep -qE '^frontend/(src/.*\.tsx?|tsconfig\.json)$' \
   && [ -x frontend/node_modules/.bin/tsc ]; then
-  (cd frontend && node_modules/.bin/tsc --noEmit) || exit 1
+  timed tsc in_frontend node_modules/.bin/tsc --noEmit || exit 1
 fi
-# The domain model diagram is generated, not written: when the domain, the application or the
-# generator changes, it is regenerated and added to the commit (like `./gradlew format`, but done for
-# you). It is drawn from the working tree, so a partly staged change shows up in it whole.
-if git diff --cached --name-only --diff-filter=ACM \
-  | grep -qE '^(src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)'; then
-  UPDATE_DOMAIN_MODEL=1 ./gradlew test --rerun -q --tests 'de.fourteen.eventstorming.DomainModelTest' || exit 1
-  git add docs/domain-model
-fi
-# The board of every EventStorming (docs/eventstorming/*.md) is generated from eventstorming/*.yaml
-# in the same way, and also when the domain or the application changes: the gate in the build
-# compares the committed board with the generated one.
-if git diff --cached --name-only --diff-filter=ACM \
-  | grep -qE '^(eventstorming/|src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)'; then
-  UPDATE_EVENTSTORMING_BOARD=1 ./gradlew test --rerun -q --tests 'de.fourteen.eventstorming.BoardTest' || exit 1
-  git add docs/eventstorming
-fi
-# Format, lint and fast tests: what CI would fail on later. Format and lint need the frontend's
-# node_modules; a missing tool is skipped, CI checks anyway. `./gradlew format` fixes the format.
+# Java: ONE Gradle call (compile with NullAway, Spotless, the fast tests), because every call pays
+# for the daemon, the up-to-date checks and the test JVM, and parallel calls would only wait for each
+# other's lock. The two generated documents are written by their own tests in the same run: the
+# domain model diagram (docs/domain-model/*.md) when the domain, the application or the generator
+# changes, the board of every EventStorming (docs/eventstorming/*.md) from eventstorming/*.yaml also
+# when the domain or the application changes. They are drawn from the working tree and added to the
+# commit (like `./gradlew format`, but done for you). With UPDATE_* set their tests write instead of
+# compare, so they do not fail the gates that run beside them.
 staged_changes="$(git diff --cached --name-only --diff-filter=ACM)"
+update_model=0
+update_board=0
+grep -qE '^(src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)' \
+  <<< "$staged_changes" && update_model=1
+grep -qE '^(eventstorming/|src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)' \
+  <<< "$staged_changes" && update_board=1
+gradle_args=()
 if grep -qE '^(src/.*\.java|build\.gradle)$' <<< "$staged_changes"; then
-  ./gradlew spotlessCheck -q || { echo "pre-commit: unformatted Java, run ./gradlew format" >&2; exit 1; }
-  ./gradlew test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*' \
-    --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*' \
-    --tests 'de.fourteen.eventstorming.*' || exit 1
+  gradle_args=(spotlessCheck test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*'
+    --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*'
+    --tests 'de.fourteen.eventstorming.*')
+elif [ "$update_model" = 1 ] || [ "$update_board" = 1 ]; then
+  gradle_args=(test -q --tests 'de.fourteen.eventstorming.DomainModelTest' --tests 'de.fourteen.eventstorming.BoardTest')
 fi
+if [ "${#gradle_args[@]}" -gt 0 ]; then
+  # The generating tests must run even when Gradle finds nothing changed (the variables are no input).
+  [ "$update_model" = 1 ] || [ "$update_board" = 1 ] && gradle_args+=(--rerun)
+  [ "$update_model" = 1 ] && export UPDATE_DOMAIN_MODEL=1
+  [ "$update_board" = 1 ] && export UPDATE_EVENTSTORMING_BOARD=1
+  timed gradle ./gradlew "${gradle_args[@]}" \
+    || { echo "pre-commit: a Gradle step failed (compile, Spotless or a test); unformatted Java: ./gradlew format" >&2; exit 1; }
+  unset UPDATE_DOMAIN_MODEL UPDATE_EVENTSTORMING_BOARD
+  [ "$update_model" = 1 ] && git add docs/domain-model
+  [ "$update_board" = 1 ] && git add docs/eventstorming
+fi
+# Format and lint of the frontend need its node_modules; a missing tool is skipped, CI checks anyway.
+# `./gradlew format` fixes the format.
 if grep -qE '^frontend/(src/.*|[^/]*\.(js|json|ts|html))$' <<< "$staged_changes" \
   && [ -x frontend/node_modules/.bin/prettier ]; then
-  (cd frontend && pnpm run format:check) || { echo "pre-commit: unformatted frontend, run ./gradlew format" >&2; exit 1; }
-  (cd frontend && pnpm run lint) || exit 1
-  (cd frontend && pnpm run test) || exit 1
+  timed prettier in_frontend pnpm run format:check || { echo "pre-commit: unformatted frontend, run ./gradlew format" >&2; exit 1; }
+  timed eslint in_frontend pnpm run lint || exit 1
+  timed frontend-tests in_frontend pnpm run test || exit 1
 fi
 # Smells (habit-hooks), as the `smells` job of CI: only enforced findings in production code block.
 # Suggestions are printed, not blocking. A missing tool is skipped, CI checks anyway.
 if git diff --cached --name-only --diff-filter=ACM | grep -qE '\.(java|tsx?)$'; then
   if command -v habit-sensors > /dev/null && command -v jq > /dev/null; then
     smells_out="$(mktemp -d)"
-    .github/smells.sh "$smells_out"
+    timed smells .github/smells.sh "$smells_out"
     smells_code=$?
     [ -s "$smells_out/enforced.md" ] && cat "$smells_out/enforced.md" >&2
     [ -s "$smells_out/suggested.md" ] && cat "$smells_out/suggested.md" >&2
@@ -108,4 +131,4 @@ if ! command -v gitleaks > /dev/null; then
   echo "pre-commit: gitleaks is not installed, skipping (run .devcontainer/install-gitleaks.sh); CI scans anyway." >&2
   exit 0
 fi
-exec gitleaks git --pre-commit --staged --redact --no-banner --verbose
+timed gitleaks gitleaks git --pre-commit --staged --redact --no-banner --verbose

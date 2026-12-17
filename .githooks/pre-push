@@ -3,7 +3,9 @@
 # a commit of another session or of Dependabot. Fix with `git pull` (rebases, see pull.rebase).
 branch=$(git branch --show-current)
 [ -n "$branch" ] || exit 0
+start=$EPOCHREALTIME
 git fetch -q origin "$branch" 2> /dev/null || exit 0
+awk -v a="$start" -v b="$EPOCHREALTIME" 'BEGIN { printf "pre-push: %-24s %6.1fs\n", "fetch", b - a }' >&2
 if [ "$(git rev-list --count "HEAD..origin/$branch")" -gt 0 ]; then
   echo "pre-push: origin/$branch has commits you do not have. Run: git pull" >&2
   exit 1
