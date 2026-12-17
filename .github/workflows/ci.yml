@@ -40,7 +40,8 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
 
   build:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: that is Ubuntu 26.04 now, and Playwright cannot install its browsers there.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
