@@ -129,8 +129,8 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Install habit-hooks
         run: |
-          mkdir "$RUNNER_TEMP/habit-hooks" "$RUNNER_TEMP/bin"
-          for f in install-habit-hooks.sh habit-hooks-requirements.txt; do
+          mkdir -p "$RUNNER_TEMP/habit-hooks/pmd" "$RUNNER_TEMP/bin"
+          for f in install-habit-hooks.sh habit-hooks-requirements.txt pmd/build.gradle; do
             git show "origin/main:.devcontainer/$f" > "$RUNNER_TEMP/habit-hooks/$f"
           done
           chmod +x "$RUNNER_TEMP/habit-hooks/install-habit-hooks.sh"

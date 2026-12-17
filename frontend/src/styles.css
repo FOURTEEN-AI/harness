@@ -32,6 +32,19 @@ button {
   padding: 0.4rem 1rem;
 }
 
+/* Explicit colours for the buttons of the form: the default of the browser has too little contrast
+   in the dark scheme in WebKit (axe: color-contrast). */
+form button {
+  background: light-dark(#e8e8e8, #333333);
+  color: light-dark(#1a1a1a, #f0f0f0);
+  border: 1px solid light-dark(#767676, #9e9e9e);
+  border-radius: 0.25rem;
+}
+
+form button:disabled {
+  color: light-dark(#595959, #b0b0b0);
+}
+
 ul {
   list-style: none;
   padding: 0;
