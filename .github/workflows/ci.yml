@@ -17,7 +17,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Install gitleaks
@@ -44,18 +44,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 25
           cache: gradle
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -91,7 +91,10 @@ jobs:
       - run: infra/test/run.sh
       - run: .github/links.test.sh
       - run: .github/links.sh offline
-      - uses: actions/upload-artifact@v7
+      # The SBOM that Spring Boot embeds (CycloneDX) must be in the jar: it is what `attest` signs.
+      - name: SBOM in the jar
+        run: unzip -p build/libs/notes.jar META-INF/sbom/application.cdx.json | jq -e '.components | length > 0'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: notes-jar
           path: build/libs/notes.jar
@@ -106,17 +109,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 25
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -155,8 +158,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: notes-jar
           path: build/libs
@@ -175,34 +178,70 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 25
           cache: gradle
-      - uses: fossas/fossa-action@v2
+      - uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
         with:
           api-key: ${{ secrets.FOSSA_API_KEY }}
-      - uses: fossas/fossa-action@v2
+      - uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
         with:
           api-key: ${{ secrets.FOSSA_API_KEY }}
           run-tests: true
 
+  # Signs the jar that deploy ships: SLSA build provenance (which workflow, commit and runner built
+  # it) and its SBOM, both as attestations of GitHub (Sigstore). Only on main, never for the code
+  # of a pull request. deploy verifies them, so a jar that did not come out of this workflow is
+  # not deployed.
+  attest:
+    needs: build
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: notes-jar
+          path: build/libs
+      - run: unzip -p build/libs/notes.jar META-INF/sbom/application.cdx.json > "$RUNNER_TEMP/sbom.cdx.json"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: build/libs/notes.jar
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: build/libs/notes.jar
+          sbom-path: ${{ runner.temp }}/sbom.cdx.json
+
   deploy:
-    needs: [build, image-scan]
+    needs: [build, image-scan, attest]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: deploy
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: notes-jar
           path: build/libs
-      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+      # The jar must carry a provenance and an SBOM attestation signed by this workflow on main.
+      - name: Verify the attestations
+        run: |
+          for predicate in https://slsa.dev/provenance/v1 https://cyclonedx.org/bom; do
+            gh attestation verify build/libs/notes.jar --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+              --source-ref refs/heads/main --predicate-type "$predicate"
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       - run: flyctl deploy --remote-only --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

@@ -5,6 +5,8 @@ plugins {
 	id 'com.diffplug.spotless' version '8.12.0'
 	id 'net.ltgt.errorprone' version '5.2.0'
 	id 'info.solidsoft.pitest' version '1.19.0'
+	// Boot embeds the SBOM (CycloneDX) of the runtime classpath in the jar: META-INF/sbom/application.cdx.json.
+	id 'org.cyclonedx.bom' version '3.6.1'
 }
 
 group = 'de.fourteen.notes'
