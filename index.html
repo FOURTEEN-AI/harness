@@ -257,6 +257,13 @@
           <li data-class="R" data-id="doc-code-drift" data-closed="Yes"><input type="checkbox" checked disabled aria-label="Doc-code drift (SA Q-ID audit)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip R" aria-hidden="true">I</span><button class="name" type="button"><span class="nm">Doc-code drift (SA Q-ID audit)</span><span class="prop">doc-code traceability</span></button><div class="body" hidden><p class="impl"><b>In this project:</b> The diagrams in <code>docs/eventstorming/</code> and <code>docs/domain-model/</code> are generated, not written: <code>BoardTest</code> and <code>DomainModelTest</code> fail when a committed file differs from the generation. The EventStorming gate compares each model with the code in both directions, with no stable requirement IDs: the names of the model are the identity.</p><p class="when"><b>When it runs:</b> In the pre-commit hook, which regenerates the diagrams when a model, the domain or the application is staged, and in the <code>build</code> job of CI (<code>./gradlew build</code>, every pull request and every push to <code>main</code>; the deploy waits for it).</p><p><b>What it checks:</b> Catches documentation and code that reference stale or mismatched stable requirement IDs.</p></div></li>
         </ul>
       </section>
+
+      <section class="grp" data-section="Agents" data-short="Agents">
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Agents</span> <span class="sum"></span><span class="cnt">1 layer</span></h2>
+        <ul>
+          <li data-class="A" data-id="commit-size-content-verification" data-closed="Partial"><input type="checkbox" disabled aria-label="Commit size &amp; content verification"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">Commit size &amp; content verification</span><span class="prop">reviewable agent commits</span></button><div class="body" hidden><p><b>What it checks:</b> Catches agent commits that are too large or that contain more, or other, changes than the task asked for, such as unrelated files, generated output or leftovers.</p></div></li>
+        </ul>
+      </section>
     </div>
   </div>
 </div>
