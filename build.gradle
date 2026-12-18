@@ -60,7 +60,7 @@ dependencies {
 
 	// JSpecify: @NullMarked packages and @Nullable, which NullAway enforces (see compileJava).
 	implementation 'org.jspecify:jspecify:1.0.1'
-	errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+	errorprone 'com.google.errorprone:error_prone_core:2.54.0'
 	errorprone 'com.uber.nullaway:nullaway:0.14.4'
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -88,7 +88,7 @@ dependencies {
 	// classpath only: production serves no API description.
 	testImplementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0'
 	// TypeSensorTest runs Error Prone and NullAway on snippets that must not compile.
-	testImplementation 'com.google.errorprone:error_prone_core:2.53.0'
+	testImplementation 'com.google.errorprone:error_prone_core:2.54.0'
 	testImplementation 'com.uber.nullaway:nullaway:0.14.4'
 }
 
