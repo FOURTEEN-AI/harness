@@ -9,3 +9,9 @@
 # (2.43-2ubuntu2.8) is in Ubuntu but not yet in eclipse-temurin:25-jre; Dependabot bumps the digest
 # once it is.
 CVE-2026-136270 exp:2026-12-26
+
+# shadow-utils (login.defs, passwd): local privilege escalation via AccountsService, which is not
+# part of the image, and the app runs unprivileged (USER 10001). The fix (1:4.17.4-2ubuntu3.2) is
+# in Ubuntu but not yet in eclipse-temurin:25-jre; Dependabot bumps the digest once it is (issue
+# #27).
+CVE-2026-150246 exp:2027-01-01
