@@ -1,0 +1,13 @@
+# Licence findings of FOSSA that are accepted, one per line, tab separated:
+#   package@version <TAB> licence <TAB> reason
+# fossa-ignore.sh ignores exactly these in FOSSA, with the reason as note. A new version of a package
+# is not listed here, so it raises its findings again and someone has to decide again.
+# Each of these packages is dual or multi licensed, which lets the user pick one licence; the
+# reasons say which one. Check them against the licence policy before you merge.
+org.apache.tomcat.embed:tomcat-embed-core@11.0.30	GPL-2.0-with-classpath-exception	Tomcat is Apache-2.0; the GPL and CDDL entries come from bundled files of other origin, used with the Classpath Exception
+org.apache.tomcat.embed:tomcat-embed-core@11.0.30	CDDL-1.1	Tomcat is Apache-2.0; CDDL-1.1 comes from bundled files of other origin
+org.apache.tomcat.embed:tomcat-embed-core@11.0.30	EPL-2.0	Tomcat is Apache-2.0; EPL-2.0 comes from bundled files of other origin
+ch.qos.logback:logback-classic@1.6.8	EPL-2.0	Dual licensed EPL-2.0 or LGPL-2.1; used under EPL-2.0 as an unmodified library
+ch.qos.logback:logback-classic@1.6.8	LGPL-2.1-only	Dual licensed EPL-2.0 or LGPL-2.1; used under EPL-2.0 as an unmodified library
+ch.qos.logback:logback-core@1.6.8	EPL-2.0	Dual licensed EPL-2.0 or LGPL-2.1; used under EPL-2.0 as an unmodified library
+ch.qos.logback:logback-core@1.6.8	LGPL-2.1-only	Dual licensed EPL-2.0 or LGPL-2.1; used under EPL-2.0 as an unmodified library
