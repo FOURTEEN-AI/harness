@@ -1,0 +1,25 @@
+# Fachbegriffe des Kontexts Erinnerungen (Ubiquitous Language), deutsch, kleingeschrieben.
+# Format: begriff: Erklärung. Die Erklärung ist Pflicht. Zusammensetzungen (Erinnerungsziel) und der
+# Plural auf -n/-en/-e am Ende (Erinnerungen) sind erlaubt, unregelmäßige Formen stehen einzeln.
+# Ein englisches Wort für einen Fachbegriff gehört NICHT hierher: der Code wird umbenannt.
+erinnerung: Der Hinweis, zu einem Zeitpunkt an eine Notiz zu denken; hat eine Identität und ein Ziel.
+ziel: Worauf und wann eine Erinnerung zielt: eine Notiz und ein Zeitpunkt (Erinnerungsziel).
+zeitpunkt: Der Moment, zu dem eine Erinnerung fällig wird.
+notiz: Die Notiz, auf die eine Erinnerung zielt. Der Begriff gehört dem Kontext Notizen; hier kommt er nur als Verweis (Notiz-Id) und über das Ereignis Notiz entfernt vor.
+planen: Eine Erinnerung für eine Notiz zu einem Zeitpunkt vormerken (Befehl Erinnerung planen).
+geplant: Zustand einer Erinnerung nach dem Vormerken (Ereignis Erinnerung geplant).
+geplante: Die vorgemerkten Erinnerungen, wie sie die Lesesicht nennt.
+verwerfen: Eine Erinnerung nicht mehr gelten lassen, etwa weil ihre Notiz entfernt wurde.
+verworfen: Zustand einer Erinnerung nach dem Verwerfen (Ereignis Erinnerung verworfen).
+verwerfung: Der Vorgang des Verwerfens (Erinnerungsverwerfung).
+entfernt: Die Notiz wurde gelöscht (Ereignis Notiz entfernt aus dem Kontext Notizen).
+entfernter: Eine Notiz, die gelöscht wurde, in der Regel „zu entfernter Notiz“.
+zu: Verbindet eine Erinnerung mit ihrer Notiz (Erinnerungen zu entfernter Notiz verwerfen).
+auflisten: Alle geplanten Erinnerungen ausgeben.
+sicht: Eine aus Ereignissen aufgebaute Lesesicht (geplante Erinnerungen).
+wert: Der eingewickelte Wert eines einfachen Typs wie Zeitpunkt.
+entscheidung: Das Ergebnis eines Befehls: die Erinnerung und das Ereignis, das daraus folgt.
+ereignis: Etwas Fachliches, das geschehen ist und das andere Kontexte erfahren dürfen.
+am: Der Zeitpunkt, zu dem eine Erinnerung fällig ist (fällig am).
+neu: So beginnt eine Anfrage: noch nicht gespeichert (NeueErinnerung, der Eingang für Erinnerung planen).
+faellig: Der Zeitpunkt ist erreicht oder überschritten; die Erinnerung ist abgelaufen (fällig am).

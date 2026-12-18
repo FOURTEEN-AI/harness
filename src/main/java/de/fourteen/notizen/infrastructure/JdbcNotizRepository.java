@@ -23,7 +23,7 @@ class JdbcNotizRepository implements NotizRepository {
     @Override
     public List<Notiz> newestFirst() {
         return jdbc.sql("select id, text, created_at from note order by created_at desc, id desc")
-                .query(JdbcNotizRepository::toNote)
+                .query(JdbcNotizRepository::notiz)
                 .list();
     }
 
@@ -37,13 +37,13 @@ class JdbcNotizRepository implements NotizRepository {
     }
 
     @Override
-    public void add(Notiz note) {
+    public void add(Notiz notiz) {
         jdbc.sql(
                         "insert into note (id, text, created_at) overriding system value"
                                 + " values (:id, :text, :createdAt)")
-                .param("id", note.id().value())
-                .param("text", note.text().value())
-                .param("createdAt", note.erstelltAm())
+                .param("id", notiz.id().value())
+                .param("text", notiz.text().value())
+                .param("createdAt", notiz.erstelltAm())
                 .update();
     }
 
@@ -52,7 +52,7 @@ class JdbcNotizRepository implements NotizRepository {
         return jdbc.sql("delete from note where id = :id").param("id", id.value()).update() > 0;
     }
 
-    private static Notiz toNote(ResultSet row, int rowNumber) throws SQLException {
+    private static Notiz notiz(ResultSet row, int rowNumber) throws SQLException {
         return new Notiz(
                 new NotizId(row.getLong("id")),
                 new Notiztext(row.getString("text")),

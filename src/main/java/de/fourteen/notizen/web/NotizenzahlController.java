@@ -1,5 +1,6 @@
 package de.fourteen.notizen.web;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.fourteen.notizen.application.NotizenZaehlen;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,20 +11,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/notes/count")
 @Tag(name = "notes")
-class NoteCountController {
+class NotizenzahlController {
 
     /** The number of notes, from the read model: it follows the notes a moment later. */
-    record NoteCount(long count) {}
+    record NotizenzahlResponse(@JsonProperty("count") long anzahl) {}
 
-    private final NotizenZaehlen countNotes;
+    private final NotizenZaehlen notizenZaehlen;
 
-    NoteCountController(NotizenZaehlen countNotes) {
-        this.countNotes = countNotes;
+    NotizenzahlController(NotizenZaehlen notizenZaehlen) {
+        this.notizenZaehlen = notizenZaehlen;
     }
 
     @GetMapping
     @Operation(description = "Counts the notes from the read model, which follows a moment later.")
-    NoteCount count() {
-        return new NoteCount(countNotes.anzahl().value());
+    NotizenzahlResponse zaehlen() {
+        return new NotizenzahlResponse(notizenZaehlen.anzahl().value());
     }
 }

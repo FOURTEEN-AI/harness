@@ -7,5 +7,5 @@ public interface ErstellungsprotokollRepository {
 
     Erstellungsprotokoll current();
 
-    void save(Erstellungsprotokoll creationRecord);
+    void save(Erstellungsprotokoll erstellungsprotokoll);
 }

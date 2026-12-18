@@ -1,5 +1,6 @@
 package de.fourteen.erinnerungen.web;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.fourteen.erinnerungen.application.ErinnerungPlanen;
 import de.fourteen.erinnerungen.application.GeplanteErinnerungenAuflisten;
 import de.fourteen.erinnerungen.domain.DomainException;
@@ -25,33 +26,38 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api")
 @Tag(name = "reminders", description = "Plan and read reminders of notes.")
-class ReminderController {
+class ErinnerungController {
 
-    record NewReminder(@Nullable Instant dueAt) {}
+    record NeueErinnerung(@Nullable @JsonProperty("dueAt") Instant faelligAm) {}
 
     /** A planned reminder as the frontend reads it. */
-    record ReminderResponse(long id, long noteId, Instant dueAt) {
+    record ErinnerungResponse(
+            long id,
+            @JsonProperty("noteId") long notizId,
+            @JsonProperty("dueAt") Instant faelligAm) {
 
-        static ReminderResponse of(Erinnerung reminder) {
-            return new ReminderResponse(
-                    reminder.id().value(),
-                    reminder.ziel().notiz().value(),
-                    reminder.ziel().zeitpunkt().wert());
+        static ErinnerungResponse of(Erinnerung erinnerung) {
+            return new ErinnerungResponse(
+                    erinnerung.id().value(),
+                    erinnerung.ziel().notiz().value(),
+                    erinnerung.ziel().zeitpunkt().wert());
         }
     }
 
-    private final ErinnerungPlanen plan;
-    private final GeplanteErinnerungenAuflisten listReminders;
+    private final ErinnerungPlanen erinnerungPlanen;
+    private final GeplanteErinnerungenAuflisten geplanteErinnerungenAuflisten;
 
-    ReminderController(ErinnerungPlanen planReminder, GeplanteErinnerungenAuflisten listReminders) {
-        this.plan = planReminder;
-        this.listReminders = listReminders;
+    ErinnerungController(
+            ErinnerungPlanen erinnerungPlanen,
+            GeplanteErinnerungenAuflisten geplanteErinnerungenAuflisten) {
+        this.erinnerungPlanen = erinnerungPlanen;
+        this.geplanteErinnerungenAuflisten = geplanteErinnerungenAuflisten;
     }
 
     @GetMapping("/reminders")
     @Operation(description = "Lists all planned reminders.")
-    List<ReminderResponse> listReminders() {
-        return listReminders.all().stream().map(ReminderResponse::of).toList();
+    List<ErinnerungResponse> geplanteErinnerungen() {
+        return geplanteErinnerungenAuflisten.all().stream().map(ErinnerungResponse::of).toList();
     }
 
     // JSON only: a cross-site form cannot send it, which is the CSRF protection (see
@@ -59,11 +65,12 @@ class ReminderController {
     @PostMapping(value = "/notes/{id}/reminders", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(description = "Plans a reminder for a note at a point in time.")
-    void planReminder(@PathVariable long id, @RequestBody NewReminder reminder) {
-        Instant dueAt = reminder.dueAt();
-        if (dueAt == null) {
+    void erinnerungPlanen(@PathVariable long id, @RequestBody NeueErinnerung erinnerung) {
+        Instant faelligAm = erinnerung.faelligAm();
+        if (faelligAm == null) {
             throw new DomainException("Der Zeitpunkt der Erinnerung fehlt");
         }
-        plan.Erinnerung_planen(new Erinnerungsziel(new NotizId(id), new Zeitpunkt(dueAt)));
+        erinnerungPlanen.Erinnerung_planen(
+                new Erinnerungsziel(new NotizId(id), new Zeitpunkt(faelligAm)));
     }
 }

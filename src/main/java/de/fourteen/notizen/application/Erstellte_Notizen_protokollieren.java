@@ -9,15 +9,15 @@ import org.springframework.stereotype.Component;
 @Component("Policy")
 public class Erstellte_Notizen_protokollieren {
 
-    private final ErstellungProtokollieren creationRecording;
+    private final ErstellungProtokollieren erstellungProtokollieren;
 
-    public Erstellte_Notizen_protokollieren(ErstellungProtokollieren creationRecording) {
-        this.creationRecording = creationRecording;
+    public Erstellte_Notizen_protokollieren(ErstellungProtokollieren erstellungProtokollieren) {
+        this.erstellungProtokollieren = erstellungProtokollieren;
     }
 
     @DomainEventHandler
     @ApplicationModuleListener
     public void on(Notiz_erstellt event) {
-        creationRecording.Erstellung_protokollieren(new NotizId(event.notizId()));
+        erstellungProtokollieren.Erstellung_protokollieren(new NotizId(event.notizId()));
     }
 }

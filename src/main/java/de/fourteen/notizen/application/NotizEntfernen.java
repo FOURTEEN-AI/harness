@@ -10,16 +10,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class NotizEntfernen {
 
-    private final Notizentfernung removal;
+    private final Notizentfernung entfernung;
     private final DomainEvents events;
 
-    public NotizEntfernen(Notizentfernung removal, DomainEvents events) {
-        this.removal = removal;
+    public NotizEntfernen(Notizentfernung entfernung, DomainEvents events) {
+        this.entfernung = entfernung;
         this.events = events;
     }
 
     @CommandHandler
     public void Notiz_entfernen(NotizId id) {
-        events.publish(removal.Notiz_entfernen(id));
+        events.publish(entfernung.Notiz_entfernen(id));
     }
 }

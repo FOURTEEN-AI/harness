@@ -1,0 +1,29 @@
+# Fachbegriffe des Kontexts Notizen (Ubiquitous Language), deutsch, kleingeschrieben.
+# Format: begriff: Erklärung. Die Erklärung ist Pflicht. Zusammensetzungen (Notizenzahl) und der
+# Plural auf -n/-en/-e am Ende (Notizen) sind erlaubt, unregelmäßige Formen stehen einzeln.
+# Ein englisches Wort für einen Fachbegriff gehört NICHT hierher: der Code wird umbenannt.
+notiz: Ein kurzer Text, den eine Person festhält; hat eine Identität und einen Erstellungszeitpunkt.
+text: Der Inhalt einer Notiz (Notiztext); nie leer und höchstens so lang wie erlaubt.
+erstellen: Eine neue Notiz anlegen (Befehl Notiz erstellen).
+erstellt: Zustand einer Notiz nach dem Anlegen (Ereignis Notiz erstellt).
+erstellte: Die angelegten Notizen, wie sie das Erstellungsprotokoll nennt.
+erstellung: Der Vorgang des Anlegens einer Notiz, festgehalten im Erstellungsprotokoll.
+am: Der Zeitpunkt, an dem etwas geschah (erstellt am).
+entfernen: Eine Notiz löschen (Befehl Notiz entfernen).
+entfernt: Zustand einer Notiz nach dem Löschen (Ereignis Notiz entfernt).
+entfernung: Der Vorgang des Löschens einer Notiz (Notizentfernung).
+protokoll: Die Aufzeichnung, welche Notizen erstellt wurden (Erstellungsprotokoll).
+protokollieren: Eine Erstellung im Erstellungsprotokoll festhalten.
+protokolliert: Zustand, nachdem eine Erstellung festgehalten wurde (Ereignis Erstellung protokolliert).
+protokollierte: Die schon im Erstellungsprotokoll festgehaltenen Notizen.
+anzahl: Eine gezählte Menge, nie negativ.
+zahl: Die Zählung, wie viele Notizen es gibt (Notizenzahl).
+gesamt: Die Summe über alle, nicht nur über einen Teil.
+gesamtzahl: Die Zahl aller im Erstellungsprotokoll festgehaltenen Erstellungen.
+zaehlen: Die Anzahl der Notizen ermitteln (Abfrage Notizen zählen).
+auflisten: Alle Notizen der Reihe nach ausgeben, die neueste zuerst.
+sicht: Eine aus Ereignissen aufgebaute Lesesicht (Notizenzahlsicht).
+wert: Der eingewickelte Wert eines einfachen Typs wie Notiztext oder Anzahl.
+entscheidung: Das Ergebnis eines Befehls: die Notiz und das Ereignis, das daraus folgt.
+ereignis: Etwas Fachliches, das geschehen ist und das andere Kontexte erfahren dürfen.
+neu: So beginnt eine Anfrage: noch nicht gespeichert (NeueNotiz, der Eingang für Notiz erstellen).

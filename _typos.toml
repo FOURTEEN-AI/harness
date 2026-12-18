@@ -11,6 +11,8 @@ extend-exclude = [
   # The third one (Auszahlung), also German with umlauts.
   "src/test/java/de/fourteen/fixture/auszahlung/",
   "src/test/resources/contexts/Auszahlung.yaml",
+  # The glossaries of the ubiquitous language: German terms and explanations, English terms.
+  "src/test/resources/glossar/",
   # Plans in German, for people; no spell check.
   "plan/",
 ]

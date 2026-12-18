@@ -12,10 +12,10 @@ export interface paths {
       cookie?: never;
     };
     /** @description Lists all notes. */
-    get: operations['list'];
+    get: operations['auflisten'];
     put?: never;
     /** @description Creates a note from its text. */
-    post: operations['create'];
+    post: operations['erstellen'];
     delete?: never;
     options?: never;
     head?: never;
@@ -32,7 +32,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** @description Plans a reminder for a note at a point in time. */
-    post: operations['planReminder'];
+    post: operations['erinnerungPlanen'];
     delete?: never;
     options?: never;
     head?: never;
@@ -47,7 +47,7 @@ export interface paths {
       cookie?: never;
     };
     /** @description Lists all planned reminders. */
-    get: operations['listReminders'];
+    get: operations['geplanteErinnerungen'];
     put?: never;
     post?: never;
     delete?: never;
@@ -64,7 +64,7 @@ export interface paths {
       cookie?: never;
     };
     /** @description Counts the notes from the read model, which follows a moment later. */
-    get: operations['count'];
+    get: operations['zaehlen'];
     put?: never;
     post?: never;
     delete?: never;
@@ -84,7 +84,7 @@ export interface paths {
     put?: never;
     post?: never;
     /** @description Deletes a note. */
-    delete: operations['delete'];
+    delete: operations['entfernen'];
     options?: never;
     head?: never;
     patch?: never;
@@ -94,21 +94,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    NewNote: {
+    NeueNotiz: {
       text: string | null;
     };
-    NoteResponse: {
+    NotizResponse: {
       /** Format: int64 */
       id: number;
       text: string;
       /** Format: date-time */
       createdAt: string;
     };
-    NewReminder: {
+    NeueErinnerung: {
       /** Format: date-time */
       dueAt: string | null;
     };
-    ReminderResponse: {
+    ErinnerungResponse: {
       /** Format: int64 */
       id: number;
       /** Format: int64 */
@@ -116,7 +116,7 @@ export interface components {
       /** Format: date-time */
       dueAt: string;
     };
-    NoteCount: {
+    NotizenzahlResponse: {
       /** Format: int64 */
       count: number;
     };
@@ -129,7 +129,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  list: {
+  auflisten: {
     parameters: {
       query?: never;
       header?: never;
@@ -144,12 +144,12 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['NoteResponse'][];
+          '*/*': components['schemas']['NotizResponse'][];
         };
       };
     };
   };
-  create: {
+  erstellen: {
     parameters: {
       query?: never;
       header?: never;
@@ -158,7 +158,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['NewNote'];
+        'application/json': components['schemas']['NeueNotiz'];
       };
     };
     responses: {
@@ -168,12 +168,12 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['NoteResponse'];
+          '*/*': components['schemas']['NotizResponse'];
         };
       };
     };
   };
-  planReminder: {
+  erinnerungPlanen: {
     parameters: {
       query?: never;
       header?: never;
@@ -184,7 +184,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['NewReminder'];
+        'application/json': components['schemas']['NeueErinnerung'];
       };
     };
     responses: {
@@ -197,7 +197,7 @@ export interface operations {
       };
     };
   };
-  listReminders: {
+  geplanteErinnerungen: {
     parameters: {
       query?: never;
       header?: never;
@@ -212,12 +212,12 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['ReminderResponse'][];
+          '*/*': components['schemas']['ErinnerungResponse'][];
         };
       };
     };
   };
-  count: {
+  zaehlen: {
     parameters: {
       query?: never;
       header?: never;
@@ -232,12 +232,12 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['NoteCount'];
+          '*/*': components['schemas']['NotizenzahlResponse'];
         };
       };
     };
   };
-  delete: {
+  entfernen: {
     parameters: {
       query?: never;
       header?: never;

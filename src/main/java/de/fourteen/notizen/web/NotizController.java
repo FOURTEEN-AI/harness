@@ -1,5 +1,6 @@
 package de.fourteen.notizen.web;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.fourteen.notizen.application.NotizEntfernen;
 import de.fourteen.notizen.application.NotizErstellen;
 import de.fourteen.notizen.application.NotizenAuflisten;
@@ -25,33 +26,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/notes")
 @Tag(name = "notes", description = "Write and read notes.")
-class NoteController {
+class NotizController {
 
-    record NewNote(@Nullable String text) {}
+    record NeueNotiz(@Nullable String text) {}
 
     /** A note as the frontend reads it. */
-    record NoteResponse(long id, String text, OffsetDateTime createdAt) {
+    record NotizResponse(
+            long id, String text, @JsonProperty("createdAt") OffsetDateTime erstelltAm) {
 
-        static NoteResponse of(Notiz note) {
-            return new NoteResponse(note.id().value(), note.text().value(), note.erstelltAm());
+        static NotizResponse of(Notiz notiz) {
+            return new NotizResponse(notiz.id().value(), notiz.text().value(), notiz.erstelltAm());
         }
     }
 
-    private final NotizenAuflisten listNotes;
-    private final NotizErstellen createNote;
-    private final NotizEntfernen deleteNote;
+    private final NotizenAuflisten notizenAuflisten;
+    private final NotizErstellen notizErstellen;
+    private final NotizEntfernen notizEntfernen;
 
-    NoteController(
-            NotizenAuflisten listNotes, NotizErstellen createNote, NotizEntfernen deleteNote) {
-        this.listNotes = listNotes;
-        this.createNote = createNote;
-        this.deleteNote = deleteNote;
+    NotizController(
+            NotizenAuflisten notizenAuflisten,
+            NotizErstellen notizErstellen,
+            NotizEntfernen notizEntfernen) {
+        this.notizenAuflisten = notizenAuflisten;
+        this.notizErstellen = notizErstellen;
+        this.notizEntfernen = notizEntfernen;
     }
 
     @GetMapping
     @Operation(description = "Lists all notes.")
-    List<NoteResponse> list() {
-        return listNotes.all().stream().map(NoteResponse::of).toList();
+    List<NotizResponse> auflisten() {
+        return notizenAuflisten.all().stream().map(NotizResponse::of).toList();
     }
 
     // JSON only: a cross-site form cannot send it, which is the CSRF protection (see
@@ -59,14 +63,14 @@ class NoteController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(description = "Creates a note from its text.")
-    NoteResponse create(@RequestBody NewNote note) {
-        return NoteResponse.of(createNote.Notiz_erstellen(Notiztext.of(note.text())));
+    NotizResponse erstellen(@RequestBody NeueNotiz notiz) {
+        return NotizResponse.of(notizErstellen.Notiz_erstellen(Notiztext.of(notiz.text())));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(description = "Deletes a note.")
-    void delete(@PathVariable long id) {
-        deleteNote.Notiz_entfernen(new NotizId(id));
+    void entfernen(@PathVariable long id) {
+        notizEntfernen.Notiz_entfernen(new NotizId(id));
     }
 }
