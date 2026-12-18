@@ -1,0 +1,12 @@
+extends: existence
+message: "'%s' is vague; say what it is or how much."
+level: error
+ignorecase: true
+tokens:
+  - very
+  - really
+  - quite
+  - basically
+  - simply
+  - obviously
+  - easily

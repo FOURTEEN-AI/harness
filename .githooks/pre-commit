@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Blocks a commit that adds a secret (gitleaks, rules in .gitleaks.toml), a typo in the staged files
 # (typos for English, cspell for the German files), a Markdown finding
-# (markdownlint), a Mermaid diagram that does not render (.github/diagrams.sh), Java that does not
+# (markdownlint), a prose finding in the English Markdown files (Vale), a Mermaid diagram that does not render (.github/diagrams.sh), Java that does not
 # compile under the type checks, TypeScript that does not compile, and regenerates the domain model
 # diagram (docs/domain-model/*.md) when the domain changes and the EventStorming boards
 # (docs/eventstorming/) when a model or the domain changes, an enforced smell of
@@ -93,7 +93,15 @@ changed '^(policy/|\.github/(workflows/|policy\.sh)|Dockerfile$|fly\.toml$)' && 
 # The premises of the n/a entries of the Coverage Wheel (.github/na-premises.sh, as the `build` job of CI).
 changed '^(docs/Harness Coverage Wheel\.html|\.github/na-premises(\.test)?\.sh|settings\.gradle|build\.gradle|Dockerfile$|frontend/(package\.json|src/)|.*\.(c|cc|cpp|h|hpp|rs)$)' && job na-premises .github/na-premises.sh
 
-# Markdown: lint and Mermaid diagrams.
+# Markdown: lint, prose lint (Vale, English files) and Mermaid diagrams.
+run_vale() {
+  if command -v vale > /dev/null; then
+    vale --no-wrap README.md CLAUDE.md eventstorming/README.md .claude/skills
+  else
+    echo "pre-commit: vale is not installed, skipping (run .devcontainer/install-vale.sh); CI checks anyway." >&2
+  fi
+}
+changed '^(README\.md|CLAUDE\.md|eventstorming/README\.md|\.claude/skills/.*\.md|\.vale\.ini|\.vale/)' && job vale run_vale
 if changed '\.md$'; then
   mapfile -t md < <(grep '\.md$' <<< "$staged_changes")
   [ -x frontend/node_modules/.bin/markdownlint-cli2 ] && job markdownlint frontend/node_modules/.bin/markdownlint-cli2

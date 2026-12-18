@@ -1,0 +1,10 @@
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: error
+ignorecase: true
+swap:
+  whitelist: allowlist
+  blacklist: denylist
+  master/slave: primary/replica
+  sanity check: confidence check
+  dummy value: placeholder value

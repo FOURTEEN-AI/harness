@@ -339,6 +339,21 @@ tasks.register('typosCheck', Exec) {
 	commandLine typos ?: 'typos', '--format', 'brief'
 }
 
+// Prose lint: Vale on the English Markdown files (`.vale.ini`, own rules in .vale/styles). Without the
+// vale binary (.devcontainer/install-vale.sh) it is skipped with a warning; CI installs it.
+tasks.register('proseLint', Exec) {
+	def dirs = (System.getenv('PATH') ?: '').split(File.pathSeparator).toList() + "${System.getProperty('user.home')}/.local/bin"
+	def vale = dirs.collect { new File(it, 'vale') }.find { it.canExecute() }
+	onlyIf {
+		if (vale == null) {
+			logger.warn('proseLint skipped: vale is not installed (run .devcontainer/install-vale.sh); CI checks anyway.')
+		}
+		vale != null
+	}
+	workingDir = rootDir
+	commandLine vale ?: 'vale', '--no-wrap', 'README.md', 'CLAUDE.md', 'eventstorming/README.md', '.claude/skills'
+}
+
 tasks.register('spellCheckDe', Exec) {
 	dependsOn 'frontendInstall'
 	workingDir = frontendDir
@@ -371,5 +386,5 @@ tasks.register('frontendTest', Exec) {
 }
 
 tasks.named('check') {
-	dependsOn 'apiTypesCheck', 'apiLint', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
+	dependsOn 'apiTypesCheck', 'apiLint', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'proseLint', 'spellCheckDe', 'markdownLint', 'diagramCheck'
 }

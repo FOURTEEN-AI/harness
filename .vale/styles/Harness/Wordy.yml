@@ -1,0 +1,10 @@
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: error
+ignorecase: true
+swap:
+  utilize: use
+  in order to: to
+  leverage: use
+  a number of: some
+  due to the fact that: because

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs what the devcontainer features don't: the Node version pinned in
-# .node-version, pnpm, flyctl, gitleaks, typos, Trivy, lychee, Chromium, WebKit and habit-hooks.
+# .node-version, pnpm, flyctl, gitleaks, typos, Vale, Trivy, lychee, Chromium, WebKit and habit-hooks.
 set -eo pipefail
 
 # Node: switch the node feature's nvm to the pinned version. Global packages
@@ -28,6 +28,9 @@ git config rebase.autoStash true
 
 # typos: the English spell check of `./gradlew build` and the pre-commit hook (also run in CI).
 .devcontainer/install-typos.sh "$HOME/.local/bin"
+
+# Vale: the prose lint of `./gradlew build` and the pre-commit hook (also run in CI).
+.devcontainer/install-vale.sh "$HOME/.local/bin"
 
 # Trivy: scans the container image like CI does (.github/image-scan.sh).
 .devcontainer/install-trivy.sh "$HOME/.local/bin"
