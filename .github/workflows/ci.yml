@@ -91,6 +91,7 @@ jobs:
           EVOLUTION_BASE: origin/${{ github.base_ref }}
       - run: infra/test/run.sh
       - run: .github/links.test.sh
+      - run: .github/pre-push.test.sh
       - run: .github/links.sh offline
       # The SBOM that Spring Boot embeds (CycloneDX) must be in the jar: it is what `attest` signs.
       - name: SBOM in the jar

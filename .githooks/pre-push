@@ -2,6 +2,8 @@
 # Two checks before a push:
 #  1. Refuses a push of a branch that is behind its counterpart on origin, so a push never races
 #     a commit of another session or of Dependabot. Fix with `git pull` (rebases, see pull.rebase).
+#     A rebase or an amend of your own commits passes (the old commits on origin have equivalents
+#     here); dropping or changing a commit on purpose needs ALLOW_REWRITE=1.
 #  2. Runs the browser tests in WebKit (.devcontainer/webkit.sh, about a minute) when the push
 #     changes the frontend or the browser tests, so a WebKit defect shows here and not first in CI
 #     (the pre-commit hook runs no browser). SKIP_WEBKIT=1 skips it; CI runs all three engines anyway.
@@ -29,8 +31,19 @@ start=$EPOCHREALTIME
 if git fetch -q origin "$branch" 2> /dev/null; then
   timed "$start" fetch
   if [ "$(git rev-list --count "HEAD..origin/$branch")" -gt 0 ]; then
-    echo "pre-push: origin/$branch has commits you do not have. Run: git pull" >&2
-    exit 1
+    # After a rebase or an amend, origin has the old versions of your own commits. That is a rewrite,
+    # not a missing commit: every commit of origin that HEAD lacks has an equivalent in HEAD (same
+    # patch; git cherry marks it `-`). Pushing it needs --force-with-lease, which Git checks itself.
+    foreign=$(git cherry HEAD "origin/$branch" | grep -c '^+')
+    if [ "$foreign" -eq 0 ]; then
+      echo "pre-push: origin/$branch has the old versions of your commits (rebase or amend); a push needs --force-with-lease." >&2
+    elif [ -n "${ALLOW_REWRITE:-}" ]; then
+      echo "pre-push: $foreign commit(s) of origin/$branch are dropped or changed (ALLOW_REWRITE is set)." >&2
+    else
+      echo "pre-push: origin/$branch has $foreign commit(s) you do not have. Run: git pull" >&2
+      echo "pre-push: to drop or change them on purpose: ALLOW_REWRITE=1 git push --force-with-lease" >&2
+      exit 1
+    fi
   fi
 fi
 
