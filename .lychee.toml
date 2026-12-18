@@ -6,4 +6,8 @@ max_retries = 2
 timeout = 20
 no_progress = true
 
-exclude = []
+exclude = [
+  # The README tells how to start the app on your machine (dev server and Vite): nothing listens
+  # there for the checker, so the connection is refused. The live app is checked by its own URL.
+  '^http://localhost[:/]',
+]
