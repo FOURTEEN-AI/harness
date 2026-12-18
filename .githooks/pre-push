@@ -1,12 +1,50 @@
 #!/usr/bin/env bash
-# Refuses a push of a branch that is behind its counterpart on origin, so a push never races
-# a commit of another session or of Dependabot. Fix with `git pull` (rebases, see pull.rebase).
+# Two checks before a push:
+#  1. Refuses a push of a branch that is behind its counterpart on origin, so a push never races
+#     a commit of another session or of Dependabot. Fix with `git pull` (rebases, see pull.rebase).
+#  2. Runs the browser tests in WebKit (.devcontainer/webkit.sh, about a minute) when the push
+#     changes the frontend or the browser tests, so a WebKit defect shows here and not first in CI
+#     (the pre-commit hook runs no browser). SKIP_WEBKIT=1 skips it; CI runs all three engines anyway.
+# Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
+timed() {
+  awk -v a="$1" -v b="$EPOCHREALTIME" -v l="$2" 'BEGIN { printf "pre-push: %-24s %6.1fs\n", l, b - a }' >&2
+}
+
+# The pushed range of every ref (stdin: local ref, local sha, remote ref, remote sha); a new branch
+# is compared with origin/main. Read before anything else, the later commands do not need stdin.
+changed_files=""
+while read -r _ local_sha _ remote_sha; do
+  [[ "$local_sha" =~ ^0+$ ]] && continue
+  if [[ "$remote_sha" =~ ^0+$ ]]; then
+    base="$(git merge-base "$local_sha" origin/main 2> /dev/null)" || continue
+  else
+    base="$remote_sha"
+  fi
+  changed_files+="$(git diff --name-only "$base" "$local_sha" 2> /dev/null)"$'\n'
+done
+
 branch=$(git branch --show-current)
 [ -n "$branch" ] || exit 0
 start=$EPOCHREALTIME
-git fetch -q origin "$branch" 2> /dev/null || exit 0
-awk -v a="$start" -v b="$EPOCHREALTIME" 'BEGIN { printf "pre-push: %-24s %6.1fs\n", "fetch", b - a }' >&2
-if [ "$(git rev-list --count "HEAD..origin/$branch")" -gt 0 ]; then
-  echo "pre-push: origin/$branch has commits you do not have. Run: git pull" >&2
-  exit 1
+if git fetch -q origin "$branch" 2> /dev/null; then
+  timed "$start" fetch
+  if [ "$(git rev-list --count "HEAD..origin/$branch")" -gt 0 ]; then
+    echo "pre-push: origin/$branch has commits you do not have. Run: git pull" >&2
+    exit 1
+  fi
+fi
+
+if [ -z "${SKIP_WEBKIT:-}" ] && grep -qE '^frontend/(src/|e2e/|playwright\.config\.ts$|package\.json$|index\.html$|vite\.config\.)' <<< "$changed_files"; then
+  if ! command -v docker > /dev/null || ! docker info > /dev/null 2>&1; then
+    echo "pre-push: Docker does not run, WebKit is not checked (CI checks anyway)." >&2
+    exit 0
+  fi
+  start=$EPOCHREALTIME
+  cd "$(git rev-parse --show-toplevel)" || exit 1
+  if ! .devcontainer/webkit.sh webkit > /tmp/webkit-pre-push.log 2>&1; then
+    tail -60 /tmp/webkit-pre-push.log >&2
+    echo "pre-push: the browser tests fail in WebKit (full log: /tmp/webkit-pre-push.log). SKIP_WEBKIT=1 git push skips them." >&2
+    exit 1
+  fi
+  timed "$start" webkit
 fi

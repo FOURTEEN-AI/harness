@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs what the devcontainer features don't: the Node version pinned in
-# .node-version, pnpm, flyctl, gitleaks, typos, Trivy, lychee, Chromium and habit-hooks.
+# .node-version, pnpm, flyctl, gitleaks, typos, Trivy, lychee, Chromium, WebKit and habit-hooks.
 set -eo pipefail
 
 # Node: switch the node feature's nvm to the pinned version. Global packages
@@ -37,6 +37,11 @@ git config rebase.autoStash true
 
 # Chromium: renders the Mermaid diagrams of the check in .github/diagrams.sh.
 .devcontainer/install-chromium.sh
+
+# WebKit: does not start on this Ubuntu, so it runs in Playwright's image (pulled here, started once
+# to check it); .githooks/pre-push runs the browser tests in it before a push. A failure only warns:
+# the Docker daemon may not be up yet, and the hook says what is missing.
+.devcontainer/webkit.sh check || echo "post-create: WebKit check failed; run .devcontainer/webkit.sh check again later." >&2
 
 # habit-hooks: the smell check like CI does it (.github/smells.sh) and the pre-commit hook. Its
 # venv uses the system Python, and the base image ships only python3.14-minimal without the
