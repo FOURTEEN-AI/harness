@@ -86,7 +86,7 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	// OpenApiSpecTest writes the API description that frontend/src/api.d.ts is generated from. Test
 	// classpath only: production serves no API description.
-	testImplementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
+	testImplementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0'
 	// TypeSensorTest runs Error Prone and NullAway on snippets that must not compile.
 	testImplementation 'com.google.errorprone:error_prone_core:2.53.0'
 	testImplementation 'com.uber.nullaway:nullaway:0.14.4'
