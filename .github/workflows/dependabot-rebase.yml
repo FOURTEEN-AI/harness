@@ -3,8 +3,9 @@ name: Dependabot rebase
 # A Dependabot pull request that went red because `main` was red stays red when `main` is fixed:
 # it still carries the old state of `main`. After the CI of `main` has passed, this asks Dependabot
 # to rebase every open pull request of it that is behind `main`, has a failed required check, and
-# whose base commit on `main` had no green CI. A pull request that is red on a green base is red
-# because of its own update; a rebase would not help, so it is left to a human. A green one is left
+# whose base commit on `main` had no green CI, or on whose base `main` has had a commit that is not a
+# Dependabot update since (a fix for it). A pull request that is red on a green base without such a
+# commit is red because of its own update; a rebase would not help, so it is left to a human. A green one is left
 # alone (dependency-updates.yml merges it), and so is one that was asked already and that
 # Dependabot has not rebased yet.
 #
@@ -55,8 +56,14 @@ jobs:
             base=$(gh api "repos/$GH_REPO/compare/main...$branch" --jq .merge_base_commit.sha)
             runs=$(gh run list --workflow ci.yml --branch main --commit "$base" --json status,conclusion)
             if [ "$(jq 'any(.[]; .conclusion == "success")' <<< "$runs")" = true ]; then
-              echo "#$pr: red on a green base ${base:0:7}: its own update fails, a human has to look"
-              continue
+              # Only a commit that is not a Dependabot update can have fixed what the update breaks.
+              fixes=$(gh api "repos/$GH_REPO/compare/$base...main" \
+                --jq '[.commits[] | select(.commit.message | startswith("build(deps") | not)] | length')
+              if [ "$fixes" = 0 ]; then
+                echo "#$pr: red on a green base ${base:0:7}, and main has no fix since: its own update fails, a human has to look"
+                continue
+              fi
+              echo "#$pr: red on a green base ${base:0:7}, but main has $fixes commit(s) that are no update since"
             fi
             if [ "$(jq 'any(.[]; .status != "completed")' <<< "$runs")" = true ]; then
               echo "#$pr: the CI of its base ${base:0:7} is still running"
@@ -71,6 +78,6 @@ jobs:
               echo "#$pr: asked already, Dependabot has not rebased yet"
               continue
             fi
-            echo "#$pr: behind main by $behind, red on a base without green CI (${base:0:7}): asking Dependabot to rebase"
+            echo "#$pr: behind main by $behind, red, base ${base:0:7}: asking Dependabot to rebase"
             gh pr comment "$pr" --body "@dependabot rebase"
           done
