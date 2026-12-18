@@ -173,8 +173,9 @@ jobs:
   # project, uploads the dependency list and fails on a policy violation. Needs the secret
   # FOSSA_API_KEY (a full access API token of FOSSA), also as a Dependabot secret, which is the only
   # store that Dependabot's pull requests can read. An accepted finding is listed in
-  # .github/fossa-accepted.tsv with a reason, per version, and fossa-ignore.sh ignores it in FOSSA,
-  # so a new version of a package can raise it again.
+  # .github/fossa-accepted.tsv with a reason, and fossa-ignore.sh ignores it in FOSSA. A new version
+  # of a listed package with the same licence is ignored too; a new licence or a new package fails
+  # the scan until someone lists it.
   license-scan:
     runs-on: ubuntu-latest
     permissions:
@@ -197,6 +198,7 @@ jobs:
         with:
           api-key: ${{ secrets.FOSSA_API_KEY }}
           run-tests: true
+      - run: .github/fossa-ignore.test.sh
       - run: .github/fossa-ignore.sh
         env:
           FOSSA_API_TOKEN: ${{ secrets.FOSSA_API_KEY }}

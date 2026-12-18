@@ -1,7 +1,9 @@
 # Licence findings of FOSSA that are accepted, one per line, tab separated:
 #   package@version <TAB> licence <TAB> reason
-# fossa-ignore.sh ignores exactly these in FOSSA, with the reason as note. A new version of a package
-# is not listed here, so it raises its findings again and someone has to decide again.
+# fossa-ignore.sh ignores these in FOSSA, with the reason as note. The version is the one that was
+# accepted first: a new version of the package with the same licence is ignored too, so Dependabot's
+# updates need no entry. A licence that is not listed for the package, and any new package, stays
+# active and fails the scan: add a line for it, after you have checked the licence.
 # Each of these packages is dual or multi licensed, which lets the user pick one licence; the
 # reasons say which one. Check them against the licence policy before you merge.
 org.apache.tomcat.embed:tomcat-embed-core@11.0.30	GPL-2.0-with-classpath-exception	Tomcat is Apache-2.0; the GPL and CDDL entries come from bundled files of other origin, used with the Classpath Exception
