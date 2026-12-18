@@ -223,7 +223,7 @@
       </section>
 
       <section class="grp" data-section="Operations" data-short="Ops">
-        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Operations &amp; Runtime</span> <span class="sum"></span><span class="cnt">9 layers</span></h2>
+        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Operations &amp; Runtime</span> <span class="sum"></span><span class="cnt">10 layers</span></h2>
         <ul>
           <li data-class="G" data-id="distributed-tracing" data-closed="Yes"><input type="checkbox" disabled aria-label="Distributed tracing (Jaeger)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip G" aria-hidden="true">E</span><button class="name" type="button"><span class="nm">Distributed tracing (Jaeger)</span><span class="prop">cross-service latency</span></button><div class="body" hidden><p><b>What it checks:</b> Catches latency and failure points by tracing requests across service boundaries.</p></div></li>
           <li data-class="A" data-id="canary-progressive-delivery" data-closed="Yes"><input type="checkbox" disabled aria-label="Canary / progressive delivery"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">Canary / progressive delivery</span><span class="prop">release safety</span></button><div class="body" hidden><p><b>What it checks:</b> Catches bad releases by exposing them to a small slice of traffic before full rollout.</p></div></li>
@@ -234,6 +234,7 @@
           <li data-class="R" data-id="chaos-engineering" data-closed="Yes"><input type="checkbox" disabled aria-label="Chaos engineering"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip R" aria-hidden="true">I</span><button class="name" type="button"><span class="nm">Chaos engineering</span><span class="prop">resilience robustness</span></button><div class="body" hidden><p><b>What it checks:</b> Catches resilience weaknesses by deliberately injecting failures into the running system.</p></div></li>
           <li data-class="R" data-id="feature-flags" data-closed="Yes"><input type="checkbox" disabled aria-label="Feature flags"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip R" aria-hidden="true">I</span><button class="name" type="button"><span class="nm">Feature flags</span><span class="prop">runtime toggling safety</span></button><div class="body" hidden><p><b>What it checks:</b> Catches bad behavior early by toggling functionality off without a redeploy.</p></div></li>
           <li data-class="R" data-id="ab-testing" data-closed="Partial"><input type="checkbox" disabled aria-label="A/B testing"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip R" aria-hidden="true">I</span><button class="name" type="button"><span class="nm">A/B testing</span><span class="prop">measured user impact</span></button><div class="body" hidden><p><b>What it checks:</b> Catches changes that look fine in tests but hurt real user behavior, by comparing variants against a defined success metric on live traffic.</p></div></li>
+          <li data-class="A" data-id="commit-size-content-verification" data-closed="Partial"><input type="checkbox" disabled aria-label="Commit size &amp; content verification"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">Commit size &amp; content verification</span><span class="prop">reviewable agent commits</span></button><div class="body" hidden><p><b>What it checks:</b> Catches agent commits that are too large or that contain more, or other, changes than the task asked for, such as unrelated files, generated output or leftovers.</p></div></li>
         </ul>
       </section>
 
@@ -261,12 +262,6 @@
         </ul>
       </section>
 
-      <section class="grp" data-section="Agents" data-short="Agents">
-        <h2 tabindex="0" role="button" aria-expanded="true"><span class="ttl">Agents</span> <span class="sum"></span><span class="cnt">1 layer</span></h2>
-        <ul>
-          <li data-class="A" data-id="commit-size-content-verification" data-closed="Partial"><input type="checkbox" disabled aria-label="Commit size &amp; content verification"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip A" aria-hidden="true">H</span><button class="name" type="button"><span class="nm">Commit size &amp; content verification</span><span class="prop">reviewable agent commits</span></button><div class="body" hidden><p><b>What it checks:</b> Catches agent commits that are too large or that contain more, or other, changes than the task asked for, such as unrelated files, generated output or leftovers.</p></div></li>
-        </ul>
-      </section>
     </div>
   </div>
 </div>
