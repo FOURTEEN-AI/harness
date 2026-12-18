@@ -69,7 +69,7 @@ class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProcessor {
         if (parts.length == 2) {
             credentials.put("spring.datasource.password", decode(parts[1]));
         }
-        return credentials;
+        return Map.copyOf(credentials);
     }
 
     private static String decode(String value) {
