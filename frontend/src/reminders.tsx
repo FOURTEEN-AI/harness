@@ -10,7 +10,10 @@ type Reminder = ListReminders['responses'][200]['content']['*/*'][number];
 
 const isOverdue = (reminder: Reminder) => new Date(reminder.dueAt).getTime() <= Date.now();
 
-export function useReminders(onError: (message: string | null) => void) {
+// The first request of the page is answered with the Basic challenge and a fresh XSRF-TOKEN cookie.
+// Two of them in parallel give two cookies, and Firefox then sends one and lets the page read the
+// other, so a write is refused. The reminders therefore wait (`ready`) for the first answer.
+export function useReminders(onError: (message: string | null) => void, ready: boolean) {
   const [reminders, setReminders] = useState<Reminder[]>([]);
 
   async function load(): Promise<Reminder[]> {
@@ -22,9 +25,10 @@ export function useReminders(onError: (message: string | null) => void) {
   }
 
   useEffect(() => {
+    if (!ready) return;
     load().catch(() => onError('Erinnerungen konnten nicht geladen werden.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   async function plan(noteId: number, dueAt: string) {
     onError(null);

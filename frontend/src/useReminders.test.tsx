@@ -14,14 +14,14 @@ afterEach(() => {
 describe('useReminders', () => {
   it('loads the reminders', async () => {
     mockFetch({ body: [reminder] });
-    const { result } = renderHook(() => useReminders(vi.fn()));
+    const { result } = renderHook(() => useReminders(vi.fn(), true));
     await waitFor(() => expect(result.current.reminders).toEqual([reminder]));
   });
 
   it('reports a failed load', async () => {
     mockFetch({ status: 500 });
     const onError = vi.fn();
-    renderHook(() => useReminders(onError));
+    renderHook(() => useReminders(onError, true));
     await waitFor(() =>
       expect(onError).toHaveBeenCalledWith('Erinnerungen konnten nicht geladen werden.'),
     );
@@ -30,7 +30,7 @@ describe('useReminders', () => {
   it('plans a reminder with the CSRF header and waits until the list shows it', async () => {
     document.cookie = 'XSRF-TOKEN=tok';
     const fetchMock = mockFetch({ body: [] }, { status: 201, body: {} }, { body: [reminder] });
-    const { result } = renderHook(() => useReminders(vi.fn()));
+    const { result } = renderHook(() => useReminders(vi.fn(), true));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await act(() => result.current.plan(7, '2026-12-16T09:00'));
     const [url, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
@@ -46,7 +46,7 @@ describe('useReminders', () => {
   it('reports a failed plan and does not load again', async () => {
     const fetchMock = mockFetch({ body: [] }, { status: 400 });
     const onError = vi.fn();
-    const { result } = renderHook(() => useReminders(onError));
+    const { result } = renderHook(() => useReminders(onError, true));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await act(() => result.current.plan(7, '2026-12-16T09:00'));
     expect(onError).toHaveBeenCalledWith('Erinnerung konnte nicht geplant werden.');

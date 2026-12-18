@@ -18,7 +18,8 @@ export function App() {
   const [text, setText] = useState('');
   const [noteCount, setNoteCount] = useState<NoteCount['count'] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { reminders, plan } = useReminders(setError);
+  const [loaded, setLoaded] = useState(false);
+  const { reminders, plan } = useReminders(setError, loaded);
 
   async function loadCount(expected: number) {
     await untilCaughtUp(async () => {
@@ -36,9 +37,10 @@ export function App() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<Note[]>;
       })
-      .then((loaded) => {
-        setNotes(loaded);
-        return loadCount(loaded.length);
+      .then((notes) => {
+        setNotes(notes);
+        setLoaded(true);
+        return loadCount(notes.length);
       })
       .catch(() => setError('Notizen konnten nicht geladen werden.'));
   }, []);
