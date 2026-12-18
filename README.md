@@ -111,6 +111,10 @@ Dependabot (`.github/dependabot.yml`) opens pull requests for outdated and vulne
 of Gradle, pnpm, the base image and the GitHub Actions. `dependency-updates.yml` merges one when
 the required checks are green and starts the deploy; a red one gets a comment and waits for a
 human.
+`dependabot-rebase.yml` asks Dependabot to rebase a red pull request that is behind `main` and was based on a
+commit of `main` without green CI, once the CI of `main` has passed, so that a fix of `main` reaches the pull
+requests without a human. A pull request that is red on a green base fails because of its own update and waits for
+a human.
 
 ## Infrastructure
 

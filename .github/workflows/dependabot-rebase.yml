@@ -1,0 +1,76 @@
+name: Dependabot rebase
+
+# A Dependabot pull request that went red because `main` was red stays red when `main` is fixed:
+# it still carries the old state of `main`. After the CI of `main` has passed, this asks Dependabot
+# to rebase every open pull request of it that is behind `main`, has a failed required check, and
+# whose base commit on `main` had no green CI. A pull request that is red on a green base is red
+# because of its own update; a rebase would not help, so it is left to a human. A green one is left
+# alone (dependency-updates.yml merges it), and so is one that was asked already and that
+# Dependabot has not rebased yet.
+#
+# workflow_run runs the code of `main` and has a token that can comment; the job never checks out
+# or runs code of a pull request. It only comments `@dependabot rebase`, which Dependabot reads
+# like dependency-updates.yml does when a required check is missing on a branch.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: dependabot-rebase
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Ask Dependabot to rebase the red pull requests that are behind main
+        run: |
+          gh pr list --author 'app/dependabot' --state open --limit 100 \
+            --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"' |
+          while read -r pr branch; do
+            behind=$(gh api "repos/$GH_REPO/compare/main...$branch" --jq .behind_by)
+            if [ "$behind" = 0 ]; then
+              echo "#$pr: not behind main"
+              continue
+            fi
+            failed=$(gh pr checks "$pr" --required --json bucket \
+              --jq '[.[] | select(.bucket == "fail" or .bucket == "cancel")] | length' 2>/dev/null || echo 0)
+            if [ "$failed" = 0 ]; then
+              echo "#$pr: behind main by $behind, no failed required check"
+              continue
+            fi
+            # Red on a green base: the update itself breaks the build, a rebase changes nothing.
+            base=$(gh api "repos/$GH_REPO/compare/main...$branch" --jq .merge_base_commit.sha)
+            runs=$(gh run list --workflow ci.yml --branch main --commit "$base" --json status,conclusion)
+            if [ "$(jq 'any(.[]; .conclusion == "success")' <<< "$runs")" = true ]; then
+              echo "#$pr: red on a green base ${base:0:7}: its own update fails, a human has to look"
+              continue
+            fi
+            if [ "$(jq 'any(.[]; .status != "completed")' <<< "$runs")" = true ]; then
+              echo "#$pr: the CI of its base ${base:0:7} is still running"
+              continue
+            fi
+            # Asked already, and Dependabot has not pushed since: the last request is newer than the head commit.
+            pending=$(gh pr view "$pr" --json comments,commits --jq '
+              ([.comments[] | select(.body == "@dependabot rebase") | .createdAt] | max // "") as $asked
+              | (.commits[-1].committedDate) as $head
+              | ($asked != "" and $asked > $head)')
+            if [ "$pending" = true ]; then
+              echo "#$pr: asked already, Dependabot has not rebased yet"
+              continue
+            fi
+            echo "#$pr: behind main by $behind, red on a base without green CI (${base:0:7}): asking Dependabot to rebase"
+            gh pr comment "$pr" --body "@dependabot rebase"
+          done
