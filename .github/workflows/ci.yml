@@ -189,6 +189,14 @@ jobs:
       - uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
         with:
           api-key: ${{ secrets.FOSSA_API_KEY }}
+      # FOSSA computes the issues after the upload; this test waits for them. Its result does not
+      # count: the findings in .github/fossa-accepted.tsv are ignored next, and the test after
+      # that decides.
+      - uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
+        continue-on-error: true
+        with:
+          api-key: ${{ secrets.FOSSA_API_KEY }}
+          run-tests: true
       - run: .github/fossa-ignore.sh
         env:
           FOSSA_API_TOKEN: ${{ secrets.FOSSA_API_KEY }}

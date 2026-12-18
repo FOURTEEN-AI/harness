@@ -25,6 +25,7 @@ scope=(--data-urlencode "category=licensing"
 enc() { jq -rn --arg s "$1" '$s|@uri'; }
 auth=(-H "Authorization: Bearer $FOSSA_API_TOKEN" -H "accept: application/json")
 
+echo "project: $project, revision: $revision"
 issues="$(curl -fsS -g -G "$api" "${auth[@]}" "${scope[@]}" \
   --data-urlencode "status=active" --data-urlencode "count=500")"
 echo "active licence issues: $(jq '.issues | length' <<< "$issues")"
