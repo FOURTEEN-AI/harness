@@ -1,0 +1,6 @@
+extends: existence
+message: "Kein Ausrufezeichen im Interface: sachlich bleiben."
+level: error
+nonword: true
+tokens:
+  - '!'

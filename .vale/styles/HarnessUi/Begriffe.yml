@@ -1,0 +1,16 @@
+extends: substitution
+message: "Im Interface heißt es '%s', nicht '%s'."
+level: error
+ignorecase: true
+swap:
+  Reminder: Erinnerung
+  Notification: Erinnerung
+  Benachrichtigung: Erinnerung
+  Notes?: Notiz
+  Memo: Notiz
+  Eintrag: Notiz
+  Delete: Löschen
+  Save: Speichern
+  Submit: Speichern
+  Error: Fehler
+  Loading: Lädt

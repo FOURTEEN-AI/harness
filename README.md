@@ -67,6 +67,7 @@ cd frontend && pnpm dev
 | API types | `frontend/src/api.d.ts` is generated from the API and must match it. After an API change: `./gradlew test -x frontendBuild --tests '*OpenApiSpecTest'`, then `.github/api-types.sh write`, and commit the file |
 | Domain types | `DomainTypesTest`: no `String`, number or boxed number as a field or in a public signature of the domain (wrap it: `Notiztext`, `NotizId`), and a class with a collection has no other field |
 | Prose | Vale on the English Markdown files (`.vale.ini`, own rules in `.vale/styles/Harness`): weasel words, wordy phrases, non-inclusive terms. `./gradlew proseLint` |
+| UI prose | Vale on the German UI texts (`.vale-ui.ini`, rules in `.vale/styles/HarnessUi`): one word per thing (Notiz, Erinnerung), no English terms, no exclamation marks, `…` instead of three dots. `.github/ui-prose.sh` cuts the texts out of the components. `./gradlew uiProseLint` |
 | Spelling | typos for English (`_typos.toml`), cspell with a German dictionary for the UI and the acceptance tests (`frontend/cspell.json`). A correct unknown word goes into the word list, not into an inline ignore |
 | Markdown | markdownlint-cli2 (`.markdownlint.jsonc`) |
 | Domain model | `DomainModelTest`: every class of the domain has a jMolecules building block (`@AggregateRoot`, `@ValueObject`, `@Repository` …), and `docs/domain-model/<context>.md` is the generated diagram. The pre-commit hook regenerates the files when the domain changes; by hand: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'` |

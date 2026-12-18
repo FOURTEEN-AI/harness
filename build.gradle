@@ -354,6 +354,15 @@ tasks.register('proseLint', Exec) {
 	commandLine vale ?: 'vale', '--no-wrap', 'README.md', 'CLAUDE.md', 'eventstorming/README.md', '.claude/skills'
 }
 
+// Prose lint of the German UI texts (.github/ui-prose.sh): Vale on the texts cut out of the components.
+tasks.register('uiProseLint', Exec) {
+	workingDir = rootDir
+	commandLine '.github/ui-prose.sh'
+	inputs.files(fileTree(frontendDir) { include 'index.html', 'src/*.tsx' }, file('.vale-ui.ini'), file('.github/ui-prose.sh'))
+	inputs.files(fileTree(file('.vale/styles/HarnessUi')))
+	outputs.upToDateWhen { true }
+}
+
 tasks.register('spellCheckDe', Exec) {
 	dependsOn 'frontendInstall'
 	workingDir = frontendDir
@@ -386,5 +395,5 @@ tasks.register('frontendTest', Exec) {
 }
 
 tasks.named('check') {
-	dependsOn 'apiTypesCheck', 'apiLint', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'proseLint', 'spellCheckDe', 'markdownLint', 'diagramCheck'
+	dependsOn 'apiTypesCheck', 'apiLint', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'proseLint', 'uiProseLint', 'spellCheckDe', 'markdownLint', 'diagramCheck'
 }

@@ -1,0 +1,6 @@
+extends: existence
+message: "Drei Punkte '...' durch das Auslassungszeichen '…' ersetzen."
+level: error
+nonword: true
+tokens:
+  - '\.\.\.'

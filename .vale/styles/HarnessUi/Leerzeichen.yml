@@ -1,0 +1,6 @@
+extends: existence
+message: "Doppeltes Leerzeichen."
+level: error
+nonword: true
+tokens:
+  - '\S {2,}\S'
