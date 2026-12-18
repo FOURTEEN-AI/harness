@@ -10,8 +10,13 @@ name: Dependabot rebase
 # Dependabot has not rebased yet.
 #
 # workflow_run runs the code of `main` and has a token that can comment; the job never checks out
-# or runs code of a pull request. It only comments `@dependabot rebase`, which Dependabot reads
-# like dependency-updates.yml does when a required check is missing on a branch.
+# or runs code of a pull request. It only comments `@dependabot rebase`.
+#
+# Dependabot refuses the command from `github-actions[bot]`, the author of a comment made with the
+# GITHUB_TOKEN, and says nothing: the step would succeed and nothing would be rebased. So the comment
+# is made with the secret DEPENDABOT_REBASE_TOKEN, a fine-grained token of a user who may push to the
+# repository (this repository only, permission Pull requests: Read and write). The rest of the job
+# keeps the read-only GITHUB_TOKEN.
 
 on:
   workflow_run:
@@ -35,7 +40,14 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      REBASE_TOKEN: ${{ secrets.DEPENDABOT_REBASE_TOKEN }}
     steps:
+      - name: Stop when the token for the comment is missing
+        run: |
+          if [ -z "$REBASE_TOKEN" ]; then
+            echo "::error::The secret DEPENDABOT_REBASE_TOKEN is not set: Dependabot ignores a comment of the GITHUB_TOKEN."
+            exit 1
+          fi
       - name: Ask Dependabot to rebase the red pull requests that are behind main
         run: |
           gh pr list --author 'app/dependabot' --state open --limit 100 \
@@ -79,5 +91,5 @@ jobs:
               continue
             fi
             echo "#$pr: behind main by $behind, red, base ${base:0:7}: asking Dependabot to rebase"
-            gh pr comment "$pr" --body "@dependabot rebase"
+            GH_TOKEN="$REBASE_TOKEN" gh pr comment "$pr" --body "@dependabot rebase"
           done
