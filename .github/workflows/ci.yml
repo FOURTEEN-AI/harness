@@ -153,13 +153,26 @@ jobs:
           fi
 
   # Configuration against the OPA policies in policy/ (Conftest): workflows, Dockerfile, fly.toml.
-  # The policies have tests of their own. Needs no secrets.
+  # The policies have tests of their own. Needs no secrets. In a pull request the policies and the
+  # script come from `main`, so a branch cannot loosen them to get green; a change to them applies
+  # once it is merged. Until `main` has them (the first pull request), the branch's own are used.
   policy:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Take the policies from main
+        if: github.event_name == 'pull_request'
+        run: |
+          if git cat-file -e origin/main:.github/policy.sh 2> /dev/null; then
+            rm -rf policy
+            git checkout origin/main -- policy .github/policy.sh
+          else
+            echo "main has no policies yet, using the branch's own"
+          fi
       - name: Install Conftest
         run: .devcontainer/install-conftest.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: .github/policy.sh
