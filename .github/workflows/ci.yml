@@ -152,6 +152,31 @@ jobs:
             exit 1
           fi
 
+  # Configuration against the OPA policies in policy/ (Conftest): workflows, Dockerfile, fly.toml.
+  # The policies have tests of their own. Needs no secrets. In a pull request the policies and the
+  # script come from `main`, so a branch cannot loosen them to get green; a change to them applies
+  # once it is merged. Until `main` has them (the first pull request), the branch's own are used.
+  policy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Take the policies from main
+        if: github.event_name == 'pull_request'
+        run: |
+          if git cat-file -e origin/main:.github/policy.sh 2> /dev/null; then
+            rm -rf policy
+            git checkout origin/main -- policy .github/policy.sh
+          else
+            echo "main has no policies yet, using the branch's own"
+          fi
+      - name: Install Conftest
+        run: .devcontainer/install-conftest.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: .github/policy.sh
+
   # The image that deploy builds, scanned before it runs: OS packages of the base image with a fix
   # for a HIGH or CRITICAL vulnerability, and the Dockerfile. The base image is pinned by digest, so
   # the build of Fly gets the same one. Needs no secrets.
@@ -236,7 +261,7 @@ jobs:
           sbom-path: ${{ runner.temp }}/sbom.cdx.json
 
   deploy:
-    needs: [build, image-scan, attest]
+    needs: [build, image-scan, policy, attest]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: deploy

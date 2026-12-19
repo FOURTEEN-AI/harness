@@ -79,6 +79,16 @@ run_cspell() {
 [ "${#staged[@]}" -gt 0 ] && job typos run_typos
 [ "${#german[@]}" -gt 0 ] && job cspell run_cspell
 
+# Configuration against the OPA policies (policy/, as the `policy` job of CI).
+run_policy() {
+  if command -v conftest > /dev/null; then
+    .github/policy.sh
+  else
+    echo "pre-commit: conftest is not installed, skipping (run .devcontainer/install-conftest.sh); CI checks anyway." >&2
+  fi
+}
+changed '^(policy/|\.github/(workflows/|policy\.sh)|Dockerfile$|fly\.toml$)' && job policy run_policy
+
 # Markdown: lint and Mermaid diagrams.
 if changed '\.md$'; then
   mapfile -t md < <(grep '\.md$' <<< "$staged_changes")

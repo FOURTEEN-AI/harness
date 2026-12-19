@@ -18,7 +18,7 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
 ## Develop
 
 Open the repository in the devcontainer (`.devcontainer/`). It brings Java, Node, pnpm, Docker,
-GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, lychee, Chromium, habit-hooks), and
+GitHub CLI, flyctl and the tools of the checks (gitleaks, typos, Trivy, Conftest, lychee, Chromium, habit-hooks), and
 sets up the git hooks in `.githooks/`. It also installs the [Runme](https://marketplace.visualstudio.com/items?itemName=stateful.runme)
 extension: open this file with "Open With… → Runme" and run each block with its play button.
 
@@ -85,8 +85,9 @@ Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real
 | `smells` | yes | habit-hooks (`.github/smells.sh`) over the files a pull request changes: PMD for Java, ESLint and knip for the frontend. Enforced smells in production code fail it; findings in tests are suggestions in the summary. Tools, script and configuration come from `main`. Skipped for Dependabot |
 | `secret-scan` | yes | gitleaks over every commit and over the description and comments of the pull request |
 | `image-scan` | yes | builds the image from the jar and scans it with Trivy (`.github/image-scan.sh`): OS packages with a fixable HIGH or CRITICAL vulnerability, and the Dockerfile. Accepted findings go into `.trivyignore` with a reason and an expiry |
+| `policy` | yes | OPA policies (`policy/*.rego`, run by Conftest in `.github/policy.sh`) over the workflows (permissions stated, no `pull_request_target`, actions pinned to a commit), the Dockerfile (base image by digest, not root) and `fly.toml` (HTTPS only, health check). The policies have tests of their own (`policy/*_test.rego`). In a pull request, policies and script come from `main` |
 | `license-scan` | yes | FOSSA (`.fossa.yml`): analyzes the Gradle and pnpm dependencies and fails on a violation of the license policy. Needs the secret `FOSSA_API_KEY`, also as Dependabot secret. An accepted finding is listed in `.github/fossa-accepted.tsv` with a reason, and `.github/fossa-ignore.sh` ignores it in FOSSA before the test, also for a new version of the package with the same licence; a new licence or package fails until it is listed |
-| `deploy` | | on `main` only, after `build` and `image-scan`: `flyctl deploy` |
+| `deploy` | | on `main` only, after `build`, `image-scan` and `policy`: `flyctl deploy` |
 
 On pull requests CI also runs `./gradlew eventEvolutionCheck` (not part of `build`, it needs the git history):
 an event changes only additively, a break needs a migration of the outbox in the same pull request.
@@ -94,7 +95,7 @@ an event changes only additively, a break needs a migration of the outbox in the
 ### Locally, before a commit
 
 `.githooks/pre-commit` refuses a commit with a secret (gitleaks), a typo, a Markdown finding, a
-diagram that does not render, or Java or TypeScript that does not compile under the type checks.
+diagram that does not render, a configuration that breaks a policy (`policy/`), or Java or TypeScript that does not compile under the type checks.
 It also refuses a commit on `main` in the main checkout while another git worktree exists.
 `.githooks/pre-push` refuses a push while `origin` has commits of the branch that you do not have;
 the old versions of your own commits after a rebase or an amend do not count (push them with

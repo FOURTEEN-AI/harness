@@ -32,6 +32,9 @@ git config rebase.autoStash true
 # Trivy: scans the container image like CI does (.github/image-scan.sh).
 .devcontainer/install-trivy.sh "$HOME/.local/bin"
 
+# Conftest: the OPA policies for the configuration files like CI does (.github/policy.sh).
+.devcontainer/install-conftest.sh "$HOME/.local/bin"
+
 # lychee: the link check like CI does it (.github/links.sh).
 .devcontainer/install-lychee.sh "$HOME/.local/bin"
 
