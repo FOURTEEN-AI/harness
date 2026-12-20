@@ -6,6 +6,8 @@ import de.fourteen.notizen.application.NotizenAuflisten;
 import de.fourteen.notizen.domain.Notiz;
 import de.fourteen.notizen.domain.NotizId;
 import de.fourteen.notizen.domain.Notiztext;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/notes")
+@Tag(name = "notes", description = "Write and read notes.")
 class NoteController {
 
     record NewNote(@Nullable String text) {}
@@ -46,6 +49,7 @@ class NoteController {
     }
 
     @GetMapping
+    @Operation(description = "Lists all notes.")
     List<NoteResponse> list() {
         return listNotes.all().stream().map(NoteResponse::of).toList();
     }
@@ -54,12 +58,14 @@ class NoteController {
     // SecurityConfiguration).
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(description = "Creates a note from its text.")
     NoteResponse create(@RequestBody NewNote note) {
         return NoteResponse.of(createNote.Notiz_erstellen(Notiztext.of(note.text())));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(description = "Deletes a note.")
     void delete(@PathVariable long id) {
         deleteNote.Notiz_entfernen(new NotizId(id));
     }

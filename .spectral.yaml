@@ -1,13 +1,11 @@
 # Rules of the API description (build/openapi/openapi.json, written by OpenApiSpecTest): the
 # recommended set of Spectral for OpenAPI plus the naming rules below. A warning fails the build
-# (.github/api-lint.sh). The four rules that are off ask for prose that springdoc does not
-# generate from the controllers; every other finding is fixed in the code, not here.
+# (.github/api-lint.sh). Descriptions and tags come from the annotations in the controllers. Only
+# the contact is off: the API has no consumer outside the product. A finding is fixed in the code,
+# not here.
 extends: ["spectral:oas"]
 rules:
   info-contact: off
-  info-description: off
-  operation-description: off
-  operation-tag-defined: off
   paths-lowercase-kebab:
     description: Path segments are lowercase and kebab-case; {parameters} are exempt.
     severity: warn

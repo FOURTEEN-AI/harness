@@ -11,8 +11,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** @description Lists all notes. */
     get: operations['list'];
     put?: never;
+    /** @description Creates a note from its text. */
     post: operations['create'];
     delete?: never;
     options?: never;
@@ -29,6 +31,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
+    /** @description Plans a reminder for a note at a point in time. */
     post: operations['planReminder'];
     delete?: never;
     options?: never;
@@ -43,6 +46,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** @description Lists all planned reminders. */
     get: operations['listReminders'];
     put?: never;
     post?: never;
@@ -59,6 +63,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** @description Counts the notes from the read model, which follows a moment later. */
     get: operations['count'];
     put?: never;
     post?: never;
@@ -78,6 +83,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
+    /** @description Deletes a note. */
     delete: operations['delete'];
     options?: never;
     head?: never;
