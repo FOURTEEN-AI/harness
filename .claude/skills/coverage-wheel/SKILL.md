@@ -67,6 +67,9 @@ change `data-closed`. To untick, do the reverse and describe what is missing.
   update it when you add or remove an entry (count the `<li>` of that group, n/a ones included).
 - n/a: add `data-na` to the `<li>` and put the reason in a `<p class="why-na">`; look at
   `symbolic-execution` for the shape.
+  Every n/a entry also needs its premises in `.github/na-premises.sh` (a function named like the
+  `data-id`, and a case in `.github/na-premises.test.sh`); the script fails for an n/a entry without one.
+  Name the check in the `why-na` text.
 
 ## After the edit
 
