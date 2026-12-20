@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Two checks before a push:
+# Three checks before a push:
 #  1. Refuses a push of a branch that is behind its counterpart on origin, so a push never races
 #     a commit of another session or of Dependabot. Fix with `git pull` (rebases, see pull.rebase).
 #     A rebase or an amend of your own commits passes (the old commits on origin have equivalents
 #     here); dropping or changing a commit on purpose needs ALLOW_REWRITE=1.
-#  2. Runs the browser tests in WebKit (.devcontainer/webkit.sh, about a minute) when the push
+#  2. Runs the harness integrity check (.github/harness-integrity.sh, as in CI, from origin/main): a
+#     removed line of a gate or a switched-off check needs `Harness-Change: <reason>` in a commit message.
+#  3. Runs the browser tests in WebKit (.devcontainer/webkit.sh, about a minute) when the push
 #     changes the frontend or the browser tests, so a WebKit defect shows here and not first in CI
 #     (the pre-commit hook runs no browser). SKIP_WEBKIT=1 skips it; CI runs all three engines anyway.
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
@@ -45,6 +47,25 @@ if git fetch -q origin "$branch" 2> /dev/null; then
       exit 1
     fi
   fi
+fi
+
+# The check comes from origin/main, so the branch cannot loosen it; the branch's own is used until
+# main has one. Without a base (no origin/main) it says so and the push goes on: CI checks anyway.
+integrity_start=$EPOCHREALTIME
+git fetch -q origin main 2> /dev/null
+if git cat-file -e origin/main:.github/harness-integrity.sh 2> /dev/null; then
+  git show origin/main:.github/harness-integrity.sh | bash -s
+  integrity=$?
+elif [ -f .github/harness-integrity.sh ]; then
+  bash .github/harness-integrity.sh
+  integrity=$?
+else
+  integrity=0
+fi
+timed "$integrity_start" harness-integrity
+if [ "$integrity" -eq 1 ]; then
+  echo "pre-push: the harness loses strength (see above). If it is intended: Harness-Change: <reason> in a commit message." >&2
+  exit 1
 fi
 
 if [ -z "${SKIP_WEBKIT:-}" ] && grep -qE '^frontend/(src/|e2e/|playwright\.config\.ts$|package\.json$|index\.html$|vite\.config\.)' <<< "$changed_files"; then

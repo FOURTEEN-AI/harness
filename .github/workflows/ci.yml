@@ -154,6 +154,33 @@ jobs:
             exit 1
           fi
 
+  # The harness itself stays as strong as on `main`: a pull request that removes a line of a gate
+  # (CI steps, hooks, policies, lint and test configuration, thresholds, baselines) or switches a
+  # check off needs a `Harness-Change: <reason>` in a commit message. Added exceptions are only
+  # shown. The script and its list of files come from `main`, so a branch cannot shorten them; until
+  # `main` has them (the first pull request) the branch's own are used. Dependabot's pull requests
+  # bump versions in these files and are not checked. Needs no secrets and runs no code of the branch.
+  harness-integrity:
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Take the check from main
+        run: |
+          if git cat-file -e origin/main:.github/harness-integrity.sh 2> /dev/null; then
+            git show origin/main:.github/harness-integrity.sh > "$RUNNER_TEMP/harness-integrity.sh"
+          else
+            echo "main has no integrity check yet, using the branch's own"
+            cp .github/harness-integrity.sh "$RUNNER_TEMP/harness-integrity.sh"
+          fi
+          chmod +x "$RUNNER_TEMP/harness-integrity.sh"
+      - run: .github/harness-integrity.test.sh
+      - run: '"$RUNNER_TEMP/harness-integrity.sh"'
+
   # Configuration against the OPA policies in policy/ (Conftest): workflows, Dockerfile, fly.toml.
   # The policies have tests of their own. Needs no secrets. In a pull request the policies and the
   # script come from `main`, so a branch cannot loosen them to get green; a change to them applies

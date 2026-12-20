@@ -2,7 +2,7 @@
 # Test of the first check of .githooks/pre-push in a throwaway repository: a push passes after a
 # rebase (the old commits on origin have equivalents), is refused when origin has a commit that
 # you do not have, and passes then with ALLOW_REWRITE=1. The WebKit check is off (no frontend file
-# changes in the test).
+# changes in the test). The harness integrity check of the hook is tested at the end.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
@@ -40,5 +40,19 @@ hook; [ $? -ne 0 ] && grep -q "you do not have" "$T/out" && check "$name" ok || 
 
 name="ALLOW_REWRITE=1 lets it pass"
 ALLOW_REWRITE=1 hook && check "$name" ok || { cat "$T/out"; check "$name" fail; }
+
+# The harness integrity check comes from origin/main: a push that removes a line of a gate is
+# refused, and passes when a commit declares it.
+git checkout -q main
+mkdir -p .github; cp "$root/.github/harness-integrity.sh" .github/; printf 'a\nb\n' > build.gradle
+git add -A; git commit -q -m "gate"; git push -q origin main 2> /dev/null
+git checkout -q -b gate-change
+printf 'a\n' > build.gradle; git commit -q -am "weaken"
+hook_gate() { git rev-parse HEAD | sed "s|^|refs/heads/gate-change |; s|$| refs/heads/gate-change 0000000000000000000000000000000000000000|" | "$root/.githooks/pre-push" > "$T/out" 2>&1; }
+name="a removed line of a gate is refused"
+hook_gate; [ $? -ne 0 ] && grep -q "build.gradle: removed line" "$T/out" && check "$name" ok || { cat "$T/out"; check "$name" fail; }
+git commit -q --allow-empty -m "why" -m "Harness-Change: not needed any more"
+name="a declared change passes"
+hook_gate && check "$name" ok || { cat "$T/out"; check "$name" fail; }
 
 exit $failed
