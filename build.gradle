@@ -350,6 +350,13 @@ tasks.register('apiTypesCheck', Exec) {
 	commandLine '.github/api-types.sh', 'check'
 }
 
+// Spectral lints the same description with the rules of .spectral.yaml (.github/api-lint.sh).
+tasks.register('apiLint', Exec) {
+	dependsOn 'frontendInstall', 'test'
+	workingDir = rootDir
+	commandLine '.github/api-lint.sh'
+}
+
 tasks.register('frontendTest', Exec) {
 	dependsOn 'frontendInstall'
 	workingDir = frontendDir
@@ -361,5 +368,5 @@ tasks.register('frontendTest', Exec) {
 }
 
 tasks.named('check') {
-	dependsOn 'apiTypesCheck', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
+	dependsOn 'apiTypesCheck', 'apiLint', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
 }

@@ -1,0 +1,26 @@
+# Rules of the API description (build/openapi/openapi.json, written by OpenApiSpecTest): the
+# recommended set of Spectral for OpenAPI plus the naming rules below. A warning fails the build
+# (.github/api-lint.sh). The four rules that are off ask for prose that springdoc does not
+# generate from the controllers; every other finding is fixed in the code, not here.
+extends: ["spectral:oas"]
+rules:
+  info-contact: off
+  info-description: off
+  operation-description: off
+  operation-tag-defined: off
+  paths-lowercase-kebab:
+    description: Path segments are lowercase and kebab-case; {parameters} are exempt.
+    severity: warn
+    given: $.paths[*]~
+    then:
+      function: pattern
+      functionOptions:
+        match: '^(/([a-z0-9]+(-[a-z0-9]+)*|\{[A-Za-z][A-Za-z0-9]*\}))+$'
+  operation-id-camel-case:
+    description: operationId is camelCase.
+    severity: warn
+    given: $.paths[*][*].operationId
+    then:
+      function: pattern
+      functionOptions:
+        match: '^[a-z][A-Za-z0-9]*$'
