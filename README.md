@@ -91,7 +91,9 @@ Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real
 | `policy` | yes | OPA policies (`policy/*.rego`, run by Conftest in `.github/policy.sh`) over the workflows (permissions stated, no `pull_request_target`, actions pinned to a commit), the Dockerfile (base image by digest, not root) and `fly.toml` (HTTPS only, health check). The policies have tests of their own (`policy/*_test.rego`). A change of a policy is a change of the harness (`harness-integrity`) |
 | `harness-integrity` | yes | `.github/harness-integrity.sh` (script and list of files from `main`) compares the files of the gates (CI, hooks, policies, check configuration, Vale rules, glossaries, thresholds, baselines) with `main`. Every change needs `Harness-Change: <reason>` in a commit message; the review checks the reason. The exception lists (`.github/fossa-accepted.tsv`, `.trivyignore`) are guarded like the other files. The script has a test of its own. Skipped for Dependabot |
 | `license-scan` | yes | FOSSA (`.fossa.yml`): analyzes the Gradle and pnpm dependencies and fails on a violation of the license policy. Needs the secret `FOSSA_API_KEY`, also as Dependabot secret. An accepted finding is listed in `.github/fossa-accepted.tsv` with a reason, and `.github/fossa-ignore.sh` ignores it in FOSSA before the test, also for a new version of the package with the same licence; a new licence or package fails until it is listed |
+| `commit-messages` | | every commit of a pull request is a Conventional Commit (`.github/release.sh lint`). Skipped for Dependabot |
 | `deploy` | | on `main` only, after `build`, `image-scan` and `policy`: `flyctl deploy` |
+| `release` | | on `main` only, after `deploy`: tags the deployed commit with the next Semantic Version and creates the GitHub release (see Versions) |
 
 On pull requests CI also runs `./gradlew eventEvolutionCheck` (not part of `build`, it needs the git history):
 an event changes only additively, a break needs a migration of the outbox in the same pull request.
@@ -104,6 +106,15 @@ It also refuses a commit on `main` in the main checkout while another git worktr
 `.githooks/pre-push` refuses a push while `origin` has commits of the branch that you do not have;
 the old versions of your own commits after a rebase or an amend do not count (push them with
 `--force-with-lease`), and `ALLOW_REWRITE=1` lets a deliberate drop pass.
+
+### Versions
+
+The project follows [Semantic Versioning](https://semver.org). The version is the latest tag `vMAJOR.MINOR.PATCH`;
+nothing is edited by hand. `.github/release.sh next` reads the Conventional Commits since that tag: `feat` raises
+the minor version, `fix` and `perf` the patch version, `!` after the type (`feat!: ...`) or `BREAKING CHANGE:` in the
+body the major version. `docs`, `test`, `build`, `ci`, `chore`, `refactor` and `style` alone make no release.
+The first release is `v0.1.0`. After a successful deploy of `main`, the `release` job creates the tag and the GitHub
+release with generated notes. `version` in `build.gradle` stays a development placeholder.
 
 ### Nightly
 

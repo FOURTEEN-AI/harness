@@ -95,6 +95,7 @@ jobs:
       - run: infra/test/run.sh
       - run: .github/links.test.sh
       - run: .github/pre-push.test.sh
+      - run: .github/release.test.sh
       - run: .github/ui-prose.test.sh
       - run: .github/links.sh offline
       - run: .github/na-premises.test.sh
@@ -180,6 +181,19 @@ jobs:
           chmod +x "$RUNNER_TEMP/harness-integrity.sh"
       - run: .github/harness-integrity.test.sh
       - run: '"$RUNNER_TEMP/harness-integrity.sh"'
+
+  # Every commit of a pull request is a Conventional Commit (`feat: ...`, `fix(api): ...`, `feat!: ...`):
+  # the release job derives the next Semantic Version from them. Dependabot's commits are not checked.
+  commit-messages:
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - run: .github/release.sh lint "origin/${{ github.base_ref }}..HEAD"
 
   # Configuration against the OPA policies in policy/ (Conftest): workflows, Dockerfile, fly.toml.
   # The policies have tests of their own. Needs no secrets. A change of the policies is a change of
@@ -306,3 +320,29 @@ jobs:
       - run: flyctl deploy --remote-only --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  # Semantic Versioning: tags the commit that was deployed with the next version that the commits
+  # since the last tag call for (.github/release.sh) and creates the GitHub release with generated
+  # notes. No version is released for docs, test, build or ci commits only.
+  release:
+    needs: deploy
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Tag and release
+        run: |
+          version=$(.github/release.sh next "$GITHUB_SHA")
+          if [ -z "$version" ]; then
+            echo "No commit since the last tag calls for a release." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --generate-notes
+          echo "Released v$version." | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
