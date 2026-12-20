@@ -49,7 +49,7 @@ class Notiz_Test {
             return Arbitraries.strings()
                     .ofMinLength(1)
                     .ofMaxLength(280)
-                    .filter(text -> !text.isBlank());
+                    .filter(text -> !text.isBlank() && text.indexOf('\u0000') < 0);
         }
 
         @Provide
@@ -70,6 +70,14 @@ class Notiz_Test {
         @Property
         void every_text_over_280_characters_is_rejected(@ForAll("tooLongTexts") String text) {
             assertThatThrownBy(() -> new Notiztext(text)).isInstanceOf(DomainException.class);
+        }
+
+        @Test
+        void a_text_with_a_null_character_is_rejected_because_the_database_cannot_store_it() {
+            assertThatThrownBy(() -> new Notiztext("Milch\u0000kaufen"))
+                    .isInstanceOfSatisfying(
+                            DomainException.class,
+                            e -> assertThat(e.kind()).isEqualTo(DomainException.Kind.INVALID));
         }
 
         @Test

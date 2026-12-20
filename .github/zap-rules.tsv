@@ -1,0 +1,25 @@
+# Accepted findings of the DAST scan (.github/dast.sh). Every other finding of ZAP fails the job.
+# One line per rule, tab-separated: rule id, IGNORE, a comment. The reason goes into a comment line above.
+# Rule ids: https://www.zaproxy.org/docs/alerts/
+
+# ZAP sends the login of the test user in every request (dast.sh) and then reports that credentials
+# are sent in a request. That is what the scan does, not a finding about the application.
+10105	IGNORE	Authentication Credentials Captured
+
+# Spring Security sends Cache-Control: no-store on every response, also for the script and the style
+# sheet. This is deliberate: everything is behind the login and nothing may be kept by a shared cache.
+10049	IGNORE	Non-Storable Content
+
+# The API scan also requests the server root, which is the HTML page of the frontend, not an API
+# operation of the description. The page is HTML on purpose.
+100001	IGNORE	Unexpected Content-Type was returned
+
+# Informational: the baseline scan notes that the page is a single-page app. Nothing to fix.
+10109	IGNORE	Modern Web Application
+
+# ZAP stores <script>alert(1)</script> as a note and finds it again in the JSON of GET /api/notes,
+# with low confidence because the Content-Type is not HTML. The API returns the text as it was
+# written (Notiztext) and the frontend renders it as text (React escapes it; no innerHTML anywhere in
+# frontend/src), the response has X-Content-Type-Options: nosniff, and the content security policy
+# forbids inline script. Escaping belongs to the output, not to the stored text.
+40014	IGNORE	Cross Site Scripting Weakness (Persistent in JSON Response)
