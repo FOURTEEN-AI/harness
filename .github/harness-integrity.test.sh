@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Test of .github/harness-integrity.sh in a throwaway repository: adding a check and changing an
-# unprotected file pass; a deleted, renamed, shortened or changed line of a protected file, a
-# changed file mode and an added `continue-on-error` fail until a commit declares them with
-# `Harness-Change: <reason>`; the exception lists may grow and shrink; and the list of protected
-# files of this repository contains the gates.
+# Test of .github/harness-integrity.sh in a throwaway repository: every change of a protected file
+# (an added, deleted or renamed file, a changed file mode, an added, removed or changed line) fails
+# until a commit declares it with `Harness-Change: <reason>`; an unprotected file passes; the
+# exception lists may change; and the list of protected files of this repository contains the gates.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
@@ -48,15 +47,15 @@ expect "a change of an unprotected file passes" 0
 branch add-check
 printf '      - run: .github/links.sh offline\n' >> .github/workflows/ci.yml; echo 'new' >> policy/a.rego
 printf 'name\treason\n' > /dev/null; commit
-expect "adding a check (only added lines) passes" 0
+expect "an added line of a protected file fails" 1 ".github/workflows/ci.yml: +1 -0 lines"
 
 branch remove-step
 sed -i '/pitest/d' .github/workflows/ci.yml; commit
-expect "a removed CI step fails" 1 ".github/workflows/ci.yml: removed line:"
+expect "a removed CI step fails" 1 ".github/workflows/ci.yml: +0 -1 lines"
 
 branch lower-threshold
 sed -i 's/= 100/= 80/' build.gradle; commit
-expect "a lowered threshold fails" 1 "build.gradle: removed line:"
+expect "a lowered threshold fails" 1 "build.gradle: +1 -1 lines"
 
 branch raise-baseline
 echo 5 > pitest-all-baseline.txt; commit
@@ -76,11 +75,11 @@ expect "a hook that loses its executable bit fails" 1 "file mode"
 
 branch continue-on-error
 printf '      - run: ./gradlew lint\n        continue-on-error: true\n' >> .github/workflows/ci.yml; commit
-expect "an added continue-on-error fails" 1 "switches a check off"
+expect "an added continue-on-error fails" 1 ".github/workflows/ci.yml: +2 -0 lines"
 
 branch or-true
 echo 'echo ok || true' >> .githooks/pre-push; commit
-expect "an added '|| true' fails" 1 "switches a check off"
+expect "an added '|| true' fails" 1 ".githooks/pre-push: +1 -0 lines"
 
 branch declared
 sed -i 's/= 100/= 80/' build.gradle; commit "Lower the threshold" "Harness-Change: the mutants of the generated code cannot be killed"
@@ -94,6 +93,14 @@ branch declared-later
 sed -i 's/= 100/= 80/' build.gradle; commit
 echo x >> README.md; commit "Explain" "Harness-Change: reason in another commit of the branch"
 expect "a declaration in any commit of the branch counts" 0
+
+branch new-file
+echo '# new' > .github/new-check.sh; commit
+expect "a new protected file fails" 1 ".github/new-check.sh: file added"
+
+branch declared-addition
+printf '      - run: .github/links.sh offline\n' >> .github/workflows/ci.yml; commit "Add a step" "Harness-Change: a new check"
+expect "a declared addition passes" 0 "a new check"
 
 branch exception-added
 echo 'CVE-2' >> .trivyignore; printf 'pkg\twhy\n' >> .github/fossa-accepted.tsv; commit

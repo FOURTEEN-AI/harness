@@ -106,7 +106,7 @@ jobs:
 
   # Structural smells (habit-hooks) in the files that the pull request changed. It runs tools over
   # code of the pull request (ESLint and knip load configuration files of it), so it has a read-only
-  # token and no secret. The tools and the script come from `main`, not from the pull request.
+  # token and no secret.
   # Dependabot's pull requests are not scanned.
   smells:
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
@@ -134,13 +134,9 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Install habit-hooks
         run: |
-          mkdir -p "$RUNNER_TEMP/habit-hooks/pmd" "$RUNNER_TEMP/bin"
-          for f in install-habit-hooks.sh habit-hooks-requirements.txt pmd/build.gradle; do
-            git show "origin/main:.devcontainer/$f" > "$RUNNER_TEMP/habit-hooks/$f"
-          done
-          chmod +x "$RUNNER_TEMP/habit-hooks/install-habit-hooks.sh"
-          "$RUNNER_TEMP/habit-hooks/install-habit-hooks.sh" "$RUNNER_TEMP/bin"
-          git show origin/main:.github/smells.sh > "$RUNNER_TEMP/bin/smells"
+          mkdir -p "$RUNNER_TEMP/bin"
+          .devcontainer/install-habit-hooks.sh "$RUNNER_TEMP/bin"
+          cp .github/smells.sh "$RUNNER_TEMP/bin/smells"
           chmod +x "$RUNNER_TEMP/bin/smells"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Scan the changed files
@@ -182,9 +178,8 @@ jobs:
       - run: '"$RUNNER_TEMP/harness-integrity.sh"'
 
   # Configuration against the OPA policies in policy/ (Conftest): workflows, Dockerfile, fly.toml.
-  # The policies have tests of their own. Needs no secrets. In a pull request the policies and the
-  # script come from `main`, so a branch cannot loosen them to get green; a change to them applies
-  # once it is merged. Until `main` has them (the first pull request), the branch's own are used.
+  # The policies have tests of their own. Needs no secrets. A change of the policies is a change of
+  # the harness: harness-integrity makes it visible.
   policy:
     runs-on: ubuntu-latest
     permissions:
@@ -193,15 +188,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - name: Take the policies from main
-        if: github.event_name == 'pull_request'
-        run: |
-          if git cat-file -e origin/main:.github/policy.sh 2> /dev/null; then
-            rm -rf policy
-            git checkout origin/main -- policy .github/policy.sh
-          else
-            echo "main has no policies yet, using the branch's own"
-          fi
       - name: Install Conftest
         run: .devcontainer/install-conftest.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: .github/policy.sh

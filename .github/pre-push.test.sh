@@ -41,7 +41,7 @@ hook; [ $? -ne 0 ] && grep -q "you do not have" "$T/out" && check "$name" ok || 
 name="ALLOW_REWRITE=1 lets it pass"
 ALLOW_REWRITE=1 hook && check "$name" ok || { cat "$T/out"; check "$name" fail; }
 
-# The harness integrity check comes from origin/main: a push that removes a line of a gate is
+# The harness integrity check comes from origin/main: a push that changes a gate is
 # refused, and passes when a commit declares it.
 git checkout -q main
 mkdir -p .github; cp "$root/.github/harness-integrity.sh" .github/; printf 'a\nb\n' > build.gradle
@@ -49,8 +49,8 @@ git add -A; git commit -q -m "gate"; git push -q origin main 2> /dev/null
 git checkout -q -b gate-change
 printf 'a\n' > build.gradle; git commit -q -am "weaken"
 hook_gate() { git rev-parse HEAD | sed "s|^|refs/heads/gate-change |; s|$| refs/heads/gate-change 0000000000000000000000000000000000000000|" | "$root/.githooks/pre-push" > "$T/out" 2>&1; }
-name="a removed line of a gate is refused"
-hook_gate; [ $? -ne 0 ] && grep -q "build.gradle: removed line" "$T/out" && check "$name" ok || { cat "$T/out"; check "$name" fail; }
+name="a change of a gate is refused"
+hook_gate; [ $? -ne 0 ] && grep -q "build.gradle: +0 -1 lines" "$T/out" && check "$name" ok || { cat "$T/out"; check "$name" fail; }
 git commit -q --allow-empty -m "why" -m "Harness-Change: not needed any more"
 name="a declared change passes"
 hook_gate && check "$name" ok || { cat "$T/out"; check "$name" fail; }

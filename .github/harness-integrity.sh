@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# Harness integrity: the checks of the harness themselves stay as strong as they are on `main`.
-# A branch must not get green by loosening a gate (a lowered threshold, a removed CI step, a
-# `continue-on-error`, a raised baseline, a switched-off lint rule, a shorter policy). The files
-# that make up the gates are listed in $protected. Against `origin/main` (override with
-# HARNESS_BASE) the script finds, in these files only:
-#   - a deleted file, a renamed file, a changed file mode,
-#   - a removed or changed line (the old half of a changed line counts as removed),
-#   - an added line that switches a check off (see $loosening; comment lines do not count).
-# Adding a check (only added lines) passes. Exceptions keep their place: the lists in $exceptions
-# (accepted findings with a reason, ignored CVEs) may grow and shrink freely; every added entry is
-# shown in the summary as a notice, never as a failure. Anything else needs a declaration: a line
-# `Harness-Change: <reason>` in the message of a commit of the branch. A declaration is not an
-# approval: it makes the change visible (job summary, commit history) for the review.
+# Harness integrity: a change of the harness itself is never silent. The files that make up the
+# gates (CI, hooks, policies, check configuration, thresholds, baselines, the check configuration of
+# habit-hooks and Conftest) are listed in $protected. Against `origin/main` (override with
+# HARNESS_BASE) every change of such a file is a finding: an added, deleted or renamed file, a
+# changed file mode, an added, removed or changed line. Whether a change loosens a gate is not
+# decided here (an added `exclude` or `if:` can do that as well as a removed step); the reviewer
+# decides. A finding passes when a commit of the branch declares it: a line
+# `Harness-Change: <reason>` in its message. The declaration and the list of findings are shown in
+# the job summary and are checked in the review. Exception lists keep their place: the lists in
+# $exceptions (accepted findings with a reason, ignored CVEs) may change freely; an added entry is
+# shown as a notice, never as a failure.
 #
-# The script and the list come from `main` in CI (ci.yml, job `harness-integrity`) and in the
-# pre-push hook, so a branch cannot shorten the list or weaken the rules; a change to them applies
-# once it is merged. Dependabot's pull requests are not checked (they bump versions in these files).
+# The script and its list of files come from `main` in CI (ci.yml, job `harness-integrity`) and in
+# the pre-push hook, so a branch cannot shorten the list or weaken the rules; a change to them
+# applies once it is merged. Dependabot's pull requests are not checked (they bump versions in
+# these files).
 #
 # Usage: harness-integrity.sh          check the current branch against the base
 #        harness-integrity.sh --list   print the protected files of the working tree
@@ -26,7 +25,6 @@ protected='^(\.github/(workflows/[^/]+|[^/]+\.(sh|tsv|yml))|\.githooks/[^/]+|\.c
 # Files that are nothing but a list of exceptions to a check: an added line is a notice, a removed
 # line (a stricter check) or a deleted file is not a finding.
 exceptions='^(\.github/fossa-accepted\.tsv|\.trivyignore)$'
-loosening='continue-on-error|\|\| *true|--no-verify|ignoreFailures|failOnError *[:=] *false|enabled *[:=] *false|if: *false|SKIP_[A-Z_]+|--continue|-x +[a-zA-Z:]+|--exclude-task|["'\'']off["'\'']|--no-fail|--exit-zero'
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root" || exit 2
@@ -45,7 +43,7 @@ fi
 findings=()
 notices=()
 # --raw: ":<old mode> <new mode> <old sha> <new sha> <status>\t<path>"; --no-renames: a rename is a
-# deletion plus an addition, so it cannot hide a removal.
+# deletion plus an addition.
 while IFS=$'\t' read -r meta path; do
   [ -n "$path" ] || continue
   [[ $path =~ $protected ]] || continue
@@ -57,15 +55,13 @@ while IFS=$'\t' read -r meta path; do
     continue
   fi
   if [ "$status" = D ]; then findings+=("$path: file deleted"); continue; fi
-  if [ "$status" = M ] && [ "$old_mode" != "$new_mode" ]; then findings+=("$path: file mode $old_mode -> $new_mode"); fi
-  # Content lines only: everything after the first hunk header (the file header starts with ---/+++).
-  diff_body=$(git diff --no-renames -U0 "$base...HEAD" -- "$path" | sed -n '/^@@/,$p')
-  while IFS= read -r line; do
-    [ -n "$line" ] && findings+=("$path: removed line: ${line:1}")
-  done < <(grep '^-' <<< "$diff_body")
-  while IFS= read -r line; do
-    [ -n "$line" ] && findings+=("$path: switches a check off: ${line:1}")
-  done < <(grep '^+' <<< "$diff_body" | grep -vE '^\+[[:space:]]*(#|//)' | grep -E "$loosening")
+  if [ "$status" = A ]; then
+    findings+=("$path: file added ($(git diff --numstat --no-renames "$base...HEAD" -- "$path" | cut -f1) lines)")
+    continue
+  fi
+  if [ "$old_mode" != "$new_mode" ]; then findings+=("$path: file mode $old_mode -> $new_mode"); fi
+  read -r added removed _ < <(git diff --numstat --no-renames "$base...HEAD" -- "$path")
+  if [ "${added:-0}" != 0 ] || [ "${removed:-0}" != 0 ]; then findings+=("$path: +$added -$removed lines"); fi
 done < <(git diff --raw --no-renames "$base...HEAD")
 
 if [ "${#notices[@]}" -gt 0 ]; then
@@ -78,7 +74,7 @@ if [ "${#notices[@]}" -gt 0 ]; then
 fi
 
 if [ "${#findings[@]}" -eq 0 ]; then
-  echo "harness-integrity: no protected file of the harness loses a line or switches a check off."
+  echo "harness-integrity: no protected file of the harness changes."
   exit 0
 fi
 
@@ -86,7 +82,7 @@ declared=$(git log "$base..HEAD" --format=%B | grep -E '^Harness-Change: *[^ ]' 
 {
   echo "### Harness integrity"
   echo
-  echo "The branch changes the harness itself against $base:"
+  echo "The branch changes the harness itself against $base (see the diff of each file):"
   echo
   printf -- '- %s\n' "${findings[@]}"
   echo
