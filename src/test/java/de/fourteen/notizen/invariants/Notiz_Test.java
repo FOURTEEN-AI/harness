@@ -81,6 +81,14 @@ class Notiz_Test {
         }
 
         @Test
+        void a_text_that_starts_with_a_null_character_is_rejected_too() {
+            assertThatThrownBy(() -> new Notiztext("\u0000Milch"))
+                    .isInstanceOfSatisfying(
+                            DomainException.class,
+                            e -> assertThat(e.kind()).isEqualTo(DomainException.Kind.INVALID));
+        }
+
+        @Test
         void a_blank_text_cannot_be_built() {
             assertThatThrownBy(() -> new Notiztext("")).isInstanceOf(DomainException.class);
             assertThatThrownBy(() -> new Notiztext("  \n\t")).isInstanceOf(DomainException.class);
