@@ -87,6 +87,9 @@ dependencies {
 	// OpenApiSpecTest writes the API description that frontend/src/api.d.ts is generated from. Test
 	// classpath only: production serves no API description.
 	testImplementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0'
+	// @Operation, @Tag and @OpenAPIDefinition describe the API (api-contract-lint). Compile time only:
+	// production serves no API description, and a missing annotation class is ignored at run time.
+	compileOnly 'io.swagger.core.v3:swagger-annotations:3.0.0'
 	// TypeSensorTest runs Error Prone and NullAway on snippets that must not compile.
 	testImplementation 'com.google.errorprone:error_prone_core:2.54.0'
 	testImplementation 'com.uber.nullaway:nullaway:0.14.4'
@@ -350,6 +353,13 @@ tasks.register('apiTypesCheck', Exec) {
 	commandLine '.github/api-types.sh', 'check'
 }
 
+// Spectral lints the same description with the rules of .spectral.yaml (.github/api-lint.sh).
+tasks.register('apiLint', Exec) {
+	dependsOn 'frontendInstall', 'test'
+	workingDir = rootDir
+	commandLine '.github/api-lint.sh'
+}
+
 tasks.register('frontendTest', Exec) {
 	dependsOn 'frontendInstall'
 	workingDir = frontendDir
@@ -361,5 +371,5 @@ tasks.register('frontendTest', Exec) {
 }
 
 tasks.named('check') {
-	dependsOn 'apiTypesCheck', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
+	dependsOn 'apiTypesCheck', 'apiLint', 'prettierCheck', 'frontendLint', 'frontendTest', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
 }

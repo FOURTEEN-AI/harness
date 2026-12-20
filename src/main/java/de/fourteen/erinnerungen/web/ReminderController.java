@@ -7,6 +7,8 @@ import de.fourteen.erinnerungen.domain.Erinnerung;
 import de.fourteen.erinnerungen.domain.Erinnerungsziel;
 import de.fourteen.erinnerungen.domain.NotizId;
 import de.fourteen.erinnerungen.domain.Zeitpunkt;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
+@Tag(name = "reminders", description = "Plan and read reminders of notes.")
 class ReminderController {
 
     record NewReminder(@Nullable Instant dueAt) {}
@@ -46,6 +49,7 @@ class ReminderController {
     }
 
     @GetMapping("/reminders")
+    @Operation(description = "Lists all planned reminders.")
     List<ReminderResponse> listReminders() {
         return listReminders.all().stream().map(ReminderResponse::of).toList();
     }
@@ -54,6 +58,7 @@ class ReminderController {
     // SecurityConfiguration).
     @PostMapping(value = "/notes/{id}/reminders", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(description = "Plans a reminder for a note at a point in time.")
     void planReminder(@PathVariable long id, @RequestBody NewReminder reminder) {
         Instant dueAt = reminder.dueAt();
         if (dueAt == null) {
