@@ -6,7 +6,7 @@
 # HARNESS_BASE) the script finds, in these files only:
 #   - a deleted file, a renamed file, a changed file mode,
 #   - a removed or changed line (the old half of a changed line counts as removed),
-#   - an added line that switches a check off (see $loosening).
+#   - an added line that switches a check off (see $loosening; comment lines do not count).
 # Adding a check (only added lines) passes. Exceptions keep their place: the lists in $exceptions
 # (accepted findings with a reason, ignored CVEs) may grow and shrink freely; every added entry is
 # shown in the summary as a notice, never as a failure. Anything else needs a declaration: a line
@@ -65,7 +65,7 @@ while IFS=$'\t' read -r meta path; do
   done < <(grep '^-' <<< "$diff_body")
   while IFS= read -r line; do
     [ -n "$line" ] && findings+=("$path: switches a check off: ${line:1}")
-  done < <(grep '^+' <<< "$diff_body" | grep -E "$loosening")
+  done < <(grep '^+' <<< "$diff_body" | grep -vE '^\+[[:space:]]*(#|//)' | grep -E "$loosening")
 done < <(git diff --raw --no-renames "$base...HEAD")
 
 if [ "${#notices[@]}" -gt 0 ]; then
