@@ -1,7 +1,7 @@
 # Java, scanned from the repository root by .github/smells.sh. The frontend
 # has its own project with its own node_modules: frontend/.habit-hooks/config.toml. Defaults for
 # every smell; tune a smell with [smells.<name>] only when a real pull request shows the noise.
-# CI reads this file from `main`, not from the pull request.
+# A change of this file is a change of the harness (harness-integrity.sh).
 plugins = ["java", "generic"]
 
 # The first three are the defaults of the java plugin.

@@ -29,3 +29,13 @@ the code says the same. Before you change the model, the domain or the applicati
 `eventstorming/README.md`: the naming rule, the conventions, and the loop with the gate
 (`./gradlew test --tests '*EventStormingGate*'`). Fix what a finding says; never weaken the gate or
 the model to make it pass.
+
+## Harness integrity
+
+`.github/harness-integrity.sh` compares the files of the gates (CI workflows, hooks, policies, build
+and lint configuration, thresholds, baselines; the list is in the script, `--list` prints it) with
+`origin/main`. Every change of such a file, an added line too, needs `Harness-Change: <reason>` in the
+message of a commit of the branch; the review checks the reasons. Never write a declaration to get
+green: change a gate only when the task needs it, and name the real reason. Exceptions
+(`.github/fossa-accepted.tsv`, `.trivyignore`, ignore entries in the configuration) stay possible and
+need a declaration like every other change.

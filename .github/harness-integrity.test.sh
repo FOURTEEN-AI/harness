@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Test of .github/harness-integrity.sh in a throwaway repository: every change of a protected file
+# (an added, deleted or renamed file, a changed file mode, an added, removed or changed line) fails
+# until a commit declares it with `Harness-Change: <reason>`; an unprotected file passes; the
+# exception lists are protected too; and the list of protected files of this repository contains the gates.
+set -uo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+failed=0
+check() { if [ "$2" = ok ]; then echo "ok   $1"; else echo "FAIL $1"; failed=1; fi; }
+
+script="$root/.github/harness-integrity.sh"
+run() { HARNESS_BASE=main "$script" > "$T/out" 2>&1; }
+# expect NAME CODE [TEXT]: runs the script on the current branch, compares the exit code and the output
+expect() {
+  local name=$1 want=$2 text=${3:-}
+  run; local code=$?
+  if [ "$code" -eq "$want" ] && { [ -z "$text" ] || grep -qF -- "$text" "$T/out"; }; then check "$name" ok
+  else check "$name" no; cat "$T/out"; fi
+}
+# branch NAME: a fresh branch from main
+branch() { git checkout -q main && git checkout -q -b "$1"; }
+commit() { git add -A && git commit -q -m "${1:-change}" ${2:+-m "$2"}; }
+
+git init -q -b main "$T/r"
+cd "$T/r" || exit 1
+mkdir -p .github/workflows .githooks policy src/test
+printf 'jobs:\n  build:\n    steps:\n      - run: ./gradlew build\n      - run: ./gradlew pitest\n' > .github/workflows/ci.yml
+printf 'pitest {\n\tmutationThreshold = 100\n}\n' > build.gradle
+echo 0 > pitest-all-baseline.txt
+printf '#!/usr/bin/env bash\necho hook\n' > .githooks/pre-push; chmod +x .githooks/pre-push
+printf 'package x\n' > policy/a.rego
+printf 'CVE-1\n' > .trivyignore
+printf 'name\treason\n' > .github/fossa-accepted.tsv
+echo readme > README.md
+commit base
+
+branch same
+expect "no change passes" 0
+
+branch unprotected
+echo more >> README.md; echo t > src/test/T.java; commit
+expect "a change of an unprotected file passes" 0
+
+branch add-check
+printf '      - run: .github/links.sh offline\n' >> .github/workflows/ci.yml; echo 'new' >> policy/a.rego
+printf 'name\treason\n' > /dev/null; commit
+expect "an added line of a protected file fails" 1 ".github/workflows/ci.yml: +1 -0 lines"
+
+branch remove-step
+sed -i '/pitest/d' .github/workflows/ci.yml; commit
+expect "a removed CI step fails" 1 ".github/workflows/ci.yml: +0 -1 lines"
+
+branch lower-threshold
+sed -i 's/= 100/= 80/' build.gradle; commit
+expect "a lowered threshold fails" 1 "build.gradle: +1 -1 lines"
+
+branch raise-baseline
+echo 5 > pitest-all-baseline.txt; commit
+expect "a raised baseline fails" 1 "pitest-all-baseline.txt"
+
+branch delete-file
+git rm -q policy/a.rego; commit
+expect "a deleted protected file fails" 1 "policy/a.rego: file deleted"
+
+branch rename-file
+git mv policy/a.rego policy/b.rego; commit
+expect "a renamed protected file fails" 1 "policy/a.rego: file deleted"
+
+branch mode
+chmod -x .githooks/pre-push; commit
+expect "a hook that loses its executable bit fails" 1 "file mode"
+
+branch continue-on-error
+printf '      - run: ./gradlew lint\n        continue-on-error: true\n' >> .github/workflows/ci.yml; commit
+expect "an added continue-on-error fails" 1 ".github/workflows/ci.yml: +2 -0 lines"
+
+branch or-true
+echo 'echo ok || true' >> .githooks/pre-push; commit
+expect "an added '|| true' fails" 1 ".githooks/pre-push: +1 -0 lines"
+
+branch declared
+sed -i 's/= 100/= 80/' build.gradle; commit "Lower the threshold" "Harness-Change: the mutants of the generated code cannot be killed"
+expect "a declared change passes and shows the reason" 0 "the mutants of the generated code cannot be killed"
+
+branch empty-declaration
+sed -i 's/= 100/= 80/' build.gradle; commit "Lower the threshold" "Harness-Change:"
+expect "an empty declaration fails" 1 "undeclared"
+
+branch declared-later
+sed -i 's/= 100/= 80/' build.gradle; commit
+echo x >> README.md; commit "Explain" "Harness-Change: reason in another commit of the branch"
+expect "a declaration in any commit of the branch counts" 0
+
+branch new-file
+echo '# new' > .github/new-check.sh; commit
+expect "a new protected file fails" 1 ".github/new-check.sh: file added"
+
+branch declared-addition
+printf '      - run: .github/links.sh offline\n' >> .github/workflows/ci.yml; commit "Add a step" "Harness-Change: a new check"
+expect "a declared addition passes" 0 "a new check"
+
+branch exception-added
+echo 'CVE-2' >> .trivyignore; commit
+expect "an added exception fails" 1 ".trivyignore: +1 -0 lines"
+
+branch exception-declared
+echo 'CVE-2' >> .trivyignore; commit "Ignore CVE-2" "Harness-Change: CVE-2 is not reachable, the fix comes with the next base image"
+expect "a declared exception passes" 0 "CVE-2 is not reachable"
+
+branch exception-removed
+: > .trivyignore; commit
+expect "a removed exception fails" 1 ".trivyignore: +0 -1 lines"
+
+git checkout -q main
+HARNESS_BASE=nope "$script" > "$T/out" 2>&1; code=$?
+if [ "$code" -eq 2 ] && grep -q "no base" "$T/out"; then check "a missing base is exit 2" ok; else check "a missing base is exit 2" no; fi
+
+# The list of this repository: the gates are protected.
+cd "$root" || exit 1
+"$script" --list > "$T/list"
+for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.gradle pitest-all-baseline.txt \
+  policy/workflow.rego frontend/eslint.config.js frontend/playwright.config.ts .gitleaks.toml \
+  .github/harness-integrity.sh .github/harness-integrity.test.sh .claude/settings.json; do
+  if grep -qxF "$f" "$T/list"; then check "protected: $f" ok; else check "protected: $f" no; fi
+done
+exit "$failed"

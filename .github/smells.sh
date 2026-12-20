@@ -3,8 +3,8 @@
 # against `origin/main` (override with SMELLS_BASE), once for the Java code at the repository
 # root and once for the frontend as a project of its own. The same script runs in CI (`smells` job
 # of ci.yml) and in the devcontainer; install-habit-hooks.sh installs the
-# tools. The configuration is read from `origin/main`, not from the branch, so a branch cannot
-# loosen its own check.
+# tools. The configuration is the one of the branch; a change of it (and of this script) is a
+# change of the harness, which harness-integrity.sh makes visible.
 #
 # Usage: smells.sh [output-dir]   (default: a new temporary directory)
 # Writes <output-dir>/enforced.md (findings in production code that fail the check) and
@@ -24,10 +24,7 @@ status=0
 cd "$root"
 for project in . frontend; do
   config="$project/.habit-hooks/config.toml"
-  git show "$base:$config" > "$out/main-config.toml" 2>/dev/null || continue
-  [ -f "$config" ] && cp "$config" "$out/branch-config.toml" || rm -f "$out/branch-config.toml"
-  mkdir -p "$project/.habit-hooks"
-  cp "$out/main-config.toml" "$config"
+  [ -f "$config" ] || continue
   (
     cd "$project"
     if ! habit-sensors --branch "$base" > "$out/findings.json" 2> "$out/sensors.err" \
@@ -54,7 +51,6 @@ for project in . frontend; do
     exit "$mapped"
   )
   code=$?
-  if [ -f "$out/branch-config.toml" ]; then cp "$out/branch-config.toml" "$config"; else rm -f "$config"; fi
   [ "$code" -gt "$status" ] && status=$code
 done
 exit "$status"
