@@ -7,7 +7,7 @@
 # (docs/eventstorming/) when a model or the domain changes, an enforced smell of
 # habit-hooks (.github/smells.sh, as in CI), a broken premise of an n/a entry of the Coverage Wheel
 # (.github/na-premises.sh), unformatted code (Spotless, Prettier), an ESLint or
-# knip finding, a failing fast test (domain, acceptance, infrastructure, architecture), and a commit on main in
+# knip finding, a failing fast test (domain, acceptance, infrastructure, architecture, configuration), and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
 # Timing: every step prints how long it took (stderr) and the hook the total, so it is always
@@ -127,10 +127,13 @@ update_board=0
 changed '^(src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)' && update_model=1
 changed '^(eventstorming/|src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)' && update_board=1
 gradle_args=()
-if changed '^(src/.*\.java|build\.gradle)$'; then
+# The configuration tests (LoginConfigurationCheckTest, ApplicationYamlTest, ComposeFileTest) read
+# application.yml, compose.yaml and the Compose schema, so a change of those starts this step too.
+if changed '^(src/.*\.java|build\.gradle|compose\.yaml|src/main/resources/application\.yml|src/test/resources/schemas/.*)$'; then
   gradle_args=(spotlessCheck test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*'
     --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*'
-    --tests 'de.fourteen.eventstorming.*')
+    --tests 'de.fourteen.eventstorming.*' --tests 'de.fourteen.LoginConfigurationCheckTest'
+    --tests 'de.fourteen.ApplicationYamlTest' --tests 'de.fourteen.ComposeFileTest')
   # DocsSnippetsTest (5 s) checks the Markdown files against the Gradle task names, the scripts of
   # frontend/package.json and the schema of the EventStorming files. It runs when one of its
   # inputs is staged: a Markdown file, package.json, a Gradle file (the task names), the schema, or
