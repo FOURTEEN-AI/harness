@@ -39,3 +39,8 @@ message of a commit of the branch; the review checks the reasons. Never write a 
 green: change a gate only when the task needs it, and name the real reason. Exceptions
 (`.github/fossa-accepted.tsv`, `.trivyignore`, ignore entries in the configuration) stay possible and
 need a declaration like every other change.
+
+A new check puts the files that configure it (rules, glossaries, thresholds, the test that reads them)
+into `protected` in `.github/harness-integrity.sh`, in the same commit, and a file of it into the list in
+`.github/harness-integrity.test.sh`. Nothing enforces this: without the entry, a change that loosens
+the check is silent.
