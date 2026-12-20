@@ -7,9 +7,8 @@
 # decided here (an added `exclude` or `if:` can do that as well as a removed step); the reviewer
 # decides. A finding passes when a commit of the branch declares it: a line
 # `Harness-Change: <reason>` in its message. The declaration and the list of findings are shown in
-# the job summary and are checked in the review. Exception lists keep their place: the lists in
-# $exceptions (accepted findings with a reason, ignored CVEs) may change freely; an added entry is
-# shown as a notice, never as a failure.
+# the job summary and are checked in the review. The exception lists (accepted findings, ignored
+# CVEs) are protected files like the others: an exception stays possible, with a declaration.
 #
 # The script and its list of files come from `main` in CI (ci.yml, job `harness-integrity`) and in
 # the pre-push hook, so a branch cannot shorten the list or weaken the rules; a change to them
@@ -22,10 +21,6 @@
 set -uo pipefail
 
 protected='^(\.github/(workflows/[^/]+|[^/]+\.(sh|tsv|yml))|\.githooks/[^/]+|\.claude/(settings\.json|hooks/[^/]+)|\.devcontainer/.+|policy/[^/]+|build\.gradle|settings\.gradle|pitest-all-baseline\.txt|_typos\.toml|\.gitleaks\.toml|\.lychee\.toml|\.markdownlint(-cli2)?\.jsonc|\.spectral\.yaml|\.trivyignore|\.fossa\.yml|\.habit-hooks/config\.toml|frontend/(\.habit-hooks/config\.toml|eslint\.config\.js|playwright\.config\.ts|vite\.config\.ts|tsconfig\.json|knip\.json|cspell\.json|\.prettierrc\.json))$'
-# Files that are nothing but a list of exceptions to a check: an added line is a notice, a removed
-# line (a stricter check) or a deleted file is not a finding.
-exceptions='^(\.github/fossa-accepted\.tsv|\.trivyignore)$'
-
 root="$(git rev-parse --show-toplevel)"
 cd "$root" || exit 2
 
@@ -41,19 +36,12 @@ if ! git rev-parse --verify -q "$base^{commit}" > /dev/null; then
 fi
 
 findings=()
-notices=()
 # --raw: ":<old mode> <new mode> <old sha> <new sha> <status>\t<path>"; --no-renames: a rename is a
 # deletion plus an addition.
 while IFS=$'\t' read -r meta path; do
   [ -n "$path" ] || continue
   [[ $path =~ $protected ]] || continue
   read -r old_mode new_mode _ _ status <<< "${meta#:}"
-  if [[ $path =~ $exceptions ]]; then
-    while IFS= read -r line; do
-      [ -n "$line" ] && notices+=("$path: exception added: ${line:1}")
-    done < <(git diff --no-renames -U0 "$base...HEAD" -- "$path" | sed -n '/^@@/,$p' | grep '^+')
-    continue
-  fi
   if [ "$status" = D ]; then findings+=("$path: file deleted"); continue; fi
   if [ "$status" = A ]; then
     findings+=("$path: file added ($(git diff --numstat --no-renames "$base...HEAD" -- "$path" | cut -f1) lines)")
@@ -63,15 +51,6 @@ while IFS=$'\t' read -r meta path; do
   read -r added removed _ < <(git diff --numstat --no-renames "$base...HEAD" -- "$path")
   if [ "${added:-0}" != 0 ] || [ "${removed:-0}" != 0 ]; then findings+=("$path: +$added -$removed lines"); fi
 done < <(git diff --raw --no-renames "$base...HEAD")
-
-if [ "${#notices[@]}" -gt 0 ]; then
-  {
-    echo "### Harness integrity: exceptions added (a notice, not a failure)"
-    echo
-    printf -- '- %s\n' "${notices[@]}"
-    echo
-  } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" >&2
-fi
 
 if [ "${#findings[@]}" -eq 0 ]; then
   echo "harness-integrity: no protected file of the harness changes."

@@ -2,7 +2,7 @@
 # Test of .github/harness-integrity.sh in a throwaway repository: every change of a protected file
 # (an added, deleted or renamed file, a changed file mode, an added, removed or changed line) fails
 # until a commit declares it with `Harness-Change: <reason>`; an unprotected file passes; the
-# exception lists may change; and the list of protected files of this repository contains the gates.
+# exception lists are protected too; and the list of protected files of this repository contains the gates.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
@@ -103,12 +103,16 @@ printf '      - run: .github/links.sh offline\n' >> .github/workflows/ci.yml; co
 expect "a declared addition passes" 0 "a new check"
 
 branch exception-added
-echo 'CVE-2' >> .trivyignore; printf 'pkg\twhy\n' >> .github/fossa-accepted.tsv; commit
-expect "an added exception passes and is a notice" 0 "exception added: CVE-2"
+echo 'CVE-2' >> .trivyignore; commit
+expect "an added exception fails" 1 ".trivyignore: +1 -0 lines"
+
+branch exception-declared
+echo 'CVE-2' >> .trivyignore; commit "Ignore CVE-2" "Harness-Change: CVE-2 is not reachable, the fix comes with the next base image"
+expect "a declared exception passes" 0 "CVE-2 is not reachable"
 
 branch exception-removed
 : > .trivyignore; commit
-expect "a removed exception (a stricter check) passes" 0
+expect "a removed exception fails" 1 ".trivyignore: +0 -1 lines"
 
 git checkout -q main
 HARNESS_BASE=nope "$script" > "$T/out" 2>&1; code=$?
