@@ -7,7 +7,7 @@ deciders:
     kind: aggregate
     invariants:
       - id: text ist nie leer
-        rule: Eine Notiz hat einen Text, der nicht leer ist und höchstens 280 Zeichen hat.
+        rule: Eine Notiz hat einen Text, der nicht leer ist, kein Nullzeichen enthält und höchstens 280 Zeichen hat.
         test: Notiz_Test
   - name: Notizentfernung
     kind: service

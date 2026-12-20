@@ -108,6 +108,12 @@ jobs:
           name: notes-jar
           path: build/libs/notes.jar
           retention-days: 1
+      # The API description that the tests write; the DAST scan attacks every operation in it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openapi
+          path: build/openapi/openapi.json
+          retention-days: 1
 
   # Structural smells (habit-hooks) in the files that the pull request changed. It runs tools over
   # code of the pull request (ESLint and knip load configuration files of it), so it has a read-only
@@ -229,6 +235,56 @@ jobs:
       - run: .github/image-scan.sh
       - run: .github/image-scan.test.sh
 
+  # DAST: OWASP ZAP attacks the running application from the outside (.github/dast.sh): the production
+  # image with a Postgres, an active scan of every operation of the API description and a passive
+  # scan of the page. Every finding fails, unless .github/zap-rules.tsv ignores its rule with a
+  # reason. The reports are kept as an artifact. Needs no secret; the only login is the dev login
+  # of compose.yaml.
+  dast:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: notes-jar
+          path: build/libs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: openapi
+          path: build/openapi
+      - run: .github/dast.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: zap-reports
+          path: |
+            build/zap/*.html
+            build/zap/*.json
+            build/zap/app.log
+          retention-days: 7
+      # The test of the scan itself (.github/dast.test.sh) runs the scan a second time, so it runs only
+      # when something changed that it depends on: the scan and its rules, the way the application
+      # starts for it (compose.yaml, Dockerfile) and the security configuration, whose headers and
+      # login two of the rules in the test rely on. It runs after the reports are uploaded, as it
+      # overwrites build/zap. On a push without a usable previous commit and on a manual run it runs.
+      - name: Test of the scan, if what it depends on changed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths=(.github/dast.sh .github/dast.test.sh .github/zap-rules.tsv compose.yaml Dockerfile
+            src/main/java/de/fourteen/SecurityConfiguration.java)
+          if [ -n "${BASE//0/}" ] && git cat-file -e "$BASE^{commit}" 2> /dev/null; then
+            changed=$(git diff --name-only "$BASE" HEAD -- "${paths[@]}")
+            [ -n "$changed" ] || { echo "Nothing the test depends on changed."; exit 0; }
+            echo "Changed: $changed"
+          fi
+          .github/dast.test.sh
+
   # Licenses of the dependencies (Gradle and pnpm) against the policy in FOSSA: analyzes the
   # project, uploads the dependency list and fails on a policy violation. Needs the secret
   # FOSSA_API_KEY (a full access API token of FOSSA), also as a Dependabot secret, which is the only
@@ -294,7 +350,7 @@ jobs:
           sbom-path: ${{ runner.temp }}/sbom.cdx.json
 
   deploy:
-    needs: [build, image-scan, policy, attest]
+    needs: [build, image-scan, dast, policy, attest]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: deploy
