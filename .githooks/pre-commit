@@ -5,7 +5,8 @@
 # compile under the type checks, TypeScript that does not compile, and regenerates the domain model
 # diagram (docs/domain-model/*.md) when the domain changes and the EventStorming boards
 # (docs/eventstorming/) when a model or the domain changes, an enforced smell of
-# habit-hooks (.github/smells.sh, as in CI), unformatted code (Spotless, Prettier), an ESLint or
+# habit-hooks (.github/smells.sh, as in CI), a broken premise of an n/a entry of the Coverage Wheel
+# (.github/na-premises.sh), unformatted code (Spotless, Prettier), an ESLint or
 # knip finding, a failing fast test (domain, acceptance, infrastructure, architecture), and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
@@ -88,6 +89,9 @@ run_policy() {
   fi
 }
 changed '^(policy/|\.github/(workflows/|policy\.sh)|Dockerfile$|fly\.toml$)' && job policy run_policy
+
+# The premises of the n/a entries of the Coverage Wheel (.github/na-premises.sh, as the `build` job of CI).
+changed '^(docs/Harness Coverage Wheel\.html|\.github/na-premises(\.test)?\.sh|settings\.gradle|build\.gradle|Dockerfile$|frontend/(package\.json|src/)|.*\.(c|cc|cpp|h|hpp|rs)$)' && job na-premises .github/na-premises.sh
 
 # Markdown: lint and Mermaid diagrams.
 if changed '\.md$'; then

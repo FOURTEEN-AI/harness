@@ -93,6 +93,8 @@ jobs:
       - run: .github/links.test.sh
       - run: .github/pre-push.test.sh
       - run: .github/links.sh offline
+      - run: .github/na-premises.test.sh
+      - run: .github/na-premises.sh
       # The SBOM that Spring Boot embeds (CycloneDX) must be in the jar: it is what `attest` signs.
       - name: SBOM in the jar
         run: unzip -p build/libs/notes.jar META-INF/sbom/application.cdx.json | jq -e '.components | length > 0'
