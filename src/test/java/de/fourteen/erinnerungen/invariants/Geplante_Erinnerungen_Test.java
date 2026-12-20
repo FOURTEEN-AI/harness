@@ -19,7 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-@SpringBootTest
+@SpringBootTest(
+        properties = {"spring.security.user.name=test", "spring.security.user.password=secret"})
 @org.springframework.context.annotation.Import(de.fourteen.TestcontainersConfiguration.class)
 class Geplante_Erinnerungen_Test {
 
