@@ -122,7 +122,7 @@ if [ "$code" -eq 2 ] && grep -q "no base" "$T/out"; then check "a missing base i
 cd "$root" || exit 1
 "$script" --list > "$T/list"
 for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.gradle pitest-all-baseline.txt \
-  policy/workflow.rego frontend/eslint.config.js frontend/playwright.config.ts .gitleaks.toml \
+  policy/workflow.rego perf/notes.js .github/perf.sh .github/workflows/perf-nightly.yml frontend/eslint.config.js frontend/playwright.config.ts .gitleaks.toml \
   .github/harness-integrity.sh .github/harness-integrity.test.sh .claude/settings.json \
   .vale.ini .vale-ui.ini .vale/styles/Harness/Wordy.yml .vale/styles/HarnessUi/Begriffe.yml \
   src/test/resources/glossar/technisch-en.txt src/test/resources/glossar/fachlich-notizen.txt \

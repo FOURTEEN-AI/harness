@@ -1,0 +1,36 @@
+name: Performance nightly
+
+# The load and the volume test of the notes API (perf/notes.js, k6) against the production image.
+# Runner speed varies too much for every pull request, so the thresholds are checked at night and on
+# demand. A miss fails the run. Never touches a deploy.
+
+on:
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  perf:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Build the jar
+        run: ./gradlew bootJar -x test
+      - name: Smoke test
+        run: .github/perf.sh smoke
+      - name: Load test
+        run: .github/perf.sh load
+      - name: Volume test
+        run: .github/perf.sh volume
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: perf
+          path: build/perf/

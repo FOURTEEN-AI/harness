@@ -1,0 +1,103 @@
+// k6 load test of the notes API. Run through .github/perf.sh (production image, Postgres with
+// 512 MB like on Fly); PROFILE selects the scenario:
+//   smoke   1 user, 30 s: every operation works and is fast on an empty database
+//   load    ramps to 20 users, 2 min: write and read mix; the 3 connections of the pool are the limit
+//   volume  seeds VOLUME notes (default 5000), then reads the list: the cost of GET /api/notes grows with the data
+// The thresholds fail the run (exit code 99). They are the budget of the API; a change needs a
+// reason (Harness-Change), like every gate.
+import http from "k6/http";
+import { check } from "k6";
+import encoding from "k6/encoding";
+
+const base = __ENV.BASE_URL || "http://app:8080";
+const profile = __ENV.PROFILE || "smoke";
+const volume = Number(__ENV.VOLUME || 5000);
+const auth = `Basic ${encoding.b64encode("dev:dev")}`;
+// A write needs the CSRF cookie and the same value in the header (SecurityConfiguration).
+const csrf = "perf";
+const headers = { Authorization: auth, Cookie: `XSRF-TOKEN=${csrf}`, "X-XSRF-TOKEN": csrf };
+const json = { headers: { ...headers, "Content-Type": "application/json" } };
+
+const profiles = {
+  smoke: {
+    scenarios: { smoke: { executor: "constant-vus", vus: 1, duration: "30s", exec: "mix" } },
+    thresholds: {
+      http_req_failed: ["rate<0.01"],
+      http_req_duration: ["p(95)<300"],
+    },
+  },
+  load: {
+    scenarios: {
+      load: {
+        executor: "ramping-vus",
+        startVUs: 0,
+        stages: [
+          { duration: "30s", target: 20 },
+          { duration: "1m", target: 20 },
+          { duration: "30s", target: 0 },
+        ],
+        exec: "mix",
+      },
+    },
+    // Measured with 20 users: p95 1.28 s (create), 1.28 s (list), 1.15 s (count); the budget is
+    // about 1.5 times that.
+    thresholds: {
+      http_req_failed: ["rate<0.01"],
+      "http_req_duration{op:create}": ["p(95)<2000"],
+      "http_req_duration{op:list}": ["p(95)<2000"],
+      "http_req_duration{op:count}": ["p(95)<1800"],
+    },
+  },
+  volume: {
+    // Seeding through the API runs at about 30 notes/s on the 512 MB database.
+    setupTimeout: "10m",
+    scenarios: {
+      read: { executor: "constant-vus", vus: 5, duration: "1m", exec: "read" },
+    },
+    thresholds: {
+      http_req_failed: ["rate<0.01"],
+      "http_req_duration{op:list}": ["p(95)<1500"],
+    },
+  },
+};
+
+export const options = profiles[profile];
+if (!options) throw new Error(`unknown PROFILE ${profile}: ${Object.keys(profiles).join(", ")}`);
+
+export function setup() {
+  if (profile !== "volume") return;
+  // The seed goes through the API, so the outbox is exercised as well.
+  const batch = 100;
+  for (let done = 0; done < volume; done += batch) {
+    const requests = Array.from({ length: Math.min(batch, volume - done) }, (_, i) => [
+      "POST",
+      `${base}/api/notes`,
+      JSON.stringify({ text: `seed ${done + i}` }),
+      json,
+    ]);
+    for (const r of http.batch(requests)) check(r, { "seeded": (x) => x.status === 201 });
+  }
+}
+
+export function mix() {
+  const created = http.post(`${base}/api/notes`, JSON.stringify({ text: `note ${__VU}-${__ITER}` }), {
+    ...json,
+    tags: { op: "create" },
+  });
+  check(created, { "created": (r) => r.status === 201 });
+
+  check(http.get(`${base}/api/notes`, { headers, tags: { op: "list" } }), { "listed": (r) => r.status === 200 });
+  check(http.get(`${base}/api/notes/count`, { headers, tags: { op: "count" } }), { "counted": (r) => r.status === 200 });
+
+  // Keep the table small, so the list does not grow with the duration of the run.
+  if (created.status === 201) {
+    const id = created.json("id");
+    check(http.del(`${base}/api/notes/${id}`, null, { headers, tags: { op: "delete" } }), {
+      "deleted": (r) => r.status === 204,
+    });
+  }
+}
+
+export function read() {
+  check(http.get(`${base}/api/notes`, { headers, tags: { op: "list" } }), { "listed": (r) => r.status === 200 });
+}
