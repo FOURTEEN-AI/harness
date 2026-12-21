@@ -49,6 +49,15 @@ popup show every mark: the robot emoji for an LLM or the gear emoji for determin
 "14" for own development or the toolbox emoji for a tool, and the eye. The chip and the marks of the list are drawn from the same
 attributes; do not write them into the HTML.
 
+## The name of an entry
+
+The name says what the entry checks or produces, not which tool does it: "Architecture rules",
+not "ArchUnit". The tools that are actually used and carry the entry follow in parentheses:
+"Architecture rules (ArchUnit)". No parentheses for our own development, for an entry the
+project lacks, and never tools that are only examples. When the tool changes, the parentheses
+change; the `aria-label` of the `<input>` repeats the name. Texts that point to another entry use
+its name.
+
 ## The text of an entry
 
 The `.body` has up to three paragraphs, in this order, in English:
