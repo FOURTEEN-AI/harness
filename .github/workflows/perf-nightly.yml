@@ -80,11 +80,13 @@ jobs:
             echo "| Load test | $LOAD |"
             echo "| Volume test | $VOLUME |"
             echo
-            echo "A failed build is no measurement. A \`failure\` of a scenario is a missed threshold (k6 exit status 99) or an outbox backlog; the p95 of each scenario:"
+            echo "A failed build is no measurement. A \`failure\` of a scenario is a missed threshold (k6 exit status 99) or an outbox backlog. Thresholds and p95 of each scenario:"
             echo
             for f in build/perf/*/summary.json; do
               [ -f "$f" ] || continue
               echo "**$(basename "$(dirname "$f")")**"
+              # In the summary export a threshold is true when it was missed.
+              jq -r '.metrics | to_entries[] | select(.value.thresholds != null) | .key as $metric | .value.thresholds | to_entries[] | "- \(if .value then "MISSED" else "ok" end): `\($metric)` `\(.key)`"' "$f"
               jq -r '.metrics | to_entries[] | select(.key | startswith("http_req_duration")) | select(.value["p(95)"] != null) | "- `\(.key)`: p95 \(.value["p(95)"] | floor) ms"' "$f"
               echo
             done
