@@ -1,1 +1,1 @@
-jgivenReport.setTags({"tagTypeMap":{},"tags":{}} );
+jgivenReport.setTags({"tagTypeMap":{"cucumber.Darstellung":{"fullType":"cucumber.Darstellung","type":"Darstellung","name":"Darstellung","description":"","href":""}},"tags":{"cucumber.Darstellung":{"tagType":"cucumber.Darstellung","value":""}}} );
