@@ -59,7 +59,7 @@ cd frontend && pnpm dev
 
 | Check | What fails the build |
 |-------|----------------------|
-| Tests | JUnit, the API against PostgreSQL (Testcontainers), JGiven acceptance tests (German, `src/test/java/.../acceptance`) |
+| Tests | JUnit, the API against PostgreSQL (Testcontainers), JGiven acceptance tests (German Stufe and Szenario classes, `src/test/java/.../acceptance`) |
 | Formatting | Spotless (google-java-format, AOSP style) and Prettier; `./gradlew format` fixes both |
 | Lint | Error Prone (errors in `src/main`, warnings in `src/test`), ESLint and knip for the frontend |
 | Nulls and enums | NullAway: every package of `src/main` is `@NullMarked`, a value that may be null is `@Nullable`. A `switch` over an enum without a case for every value. `TypeSensorTest` proves that both still fail on snippets |
