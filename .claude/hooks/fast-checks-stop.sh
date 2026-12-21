@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# Stop hook of Claude Code: before the agent ends its turn, run the fast checks of CI on what changed
+# (against origin/main, plus new files), so the agent fixes findings while it still has the context.
+# These are the checks of the pre-commit hook (.githooks/pre-commit), with the same triggers:
+#   Java        spotlessApply (fixes the format), compileJava (Error Prone, NullAway) and the fast tests
+#               (domain, infrastructure, acceptance, architecture, EventStorming, configuration)
+#   TypeScript  prettier --write (fixes the format), tsc --noEmit, ESLint and knip, the unit tests
+#   both        the smell check of CI (.github/smells.sh), with the guides
+#   text        typos, cspell (German files), Vale, markdownlint, Mermaid diagrams, the UI prose
+#   config      OPA policies, actionlint, shellcheck, the premises of the n/a entries of the wheel
+# The checks are independent of each other, so they run at the same time (the Gradle steps in one
+# call, because parallel calls would only wait for each other's lock); the formatters that write
+# files run first. A finding goes to stderr with exit 2, so the agent keeps working. stop_hook_active
+# (set when the agent continues because of this hook) ends the loop. A missing tool is skipped, CI
+# checks anyway. Slow checks (mutation tests, image scan, links, CodeQL, DAST, performance) stay in CI,
+# and gitleaks stays in pre-commit, because it reads the staged files.
+cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+if jq -e '.stop_hook_active == true' > /dev/null 2>&1; then exit 0; fi
+base="${SMELLS_BASE:-origin/main}"
+changed="$({ git diff --name-only "$base" --; git ls-files --others --exclude-standard; } 2> /dev/null | sort -u)"
+# Deleted files have nothing to check.
+existing=()
+while IFS= read -r f; do [ -n "$f" ] && [ -e "$f" ] && existing+=("$f"); done <<< "$changed"
+has() { grep -qE "$1" <<< "$changed"; }
+in_frontend() { (cd frontend && "$@"); }
+
+java=false ts=false
+has '^(src/.*\.java|build\.gradle)$' && java=true
+has '^frontend/(src/.*|[^/]*\.(js|json|ts|html))$' && ts=true
+[ "${#existing[@]}" -gt 0 ] || exit 0
+
+jobdir="$(mktemp -d)"
+trap 'rm -rf "$jobdir"' EXIT
+names=()
+pids=()
+early=()
+# job <name> <command...>: runs in the background with its own log; the log is reported when it fails.
+job() {
+  local name="$1"
+  shift
+  names+=("$name")
+  "$@" > "$jobdir/${#names[@]}.log" 2>&1 &
+  pids+=($!)
+}
+missing() { echo "$1 is not installed, skipping; CI checks anyway."; }
+
+# 1. The formatters that write files, before anything reads them.
+if $ts && [ -x frontend/node_modules/.bin/prettier ]; then
+  job "prettier --write (frontend format)" in_frontend pnpm run format
+  # A pid can be waited for once: its exit code is kept here for the report.
+  wait "${pids[-1]}"
+  early[${#pids[@]}-1]=$?
+  pids[${#pids[@]}-1]=""
+fi
+
+# 2. Gradle: ONE call (format, compile with Error Prone and NullAway, the fast tests). The generated
+# documents (domain model, EventStorming boards) are written to the working tree, as pre-commit does.
+if $java || has '^(compose\.yaml|src/main/resources/application\.yml|src/test/resources/schemas/.*|eventstorming/.*)$'; then
+  run_gradle() {
+    local args=(spotlessApply compileJava)
+    if has '^(src/.*\.java|build\.gradle|compose\.yaml|src/main/resources/application\.yml|src/test/resources/schemas/.*|eventstorming/.*)$'; then
+      args+=(test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*'
+        --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*'
+        --tests 'de.fourteen.eventstorming.*' --tests 'de.fourteen.LoginConfigurationCheckTest'
+        --tests 'de.fourteen.ApplicationYamlTest' --tests 'de.fourteen.ComposeFileTest')
+      has '(\.md|^frontend/package\.json|^(build|settings)\.gradle|^eventstorming/schema\.json|^src/test/java/de/fourteen/eventstorming/.*)$' || args+=(-PskipDocsSnippets)
+      args+=(--rerun)
+    fi
+    UPDATE_DOMAIN_MODEL=1 UPDATE_EVENTSTORMING_BOARD=1 ./gradlew "${args[@]}" -q
+  }
+  job "Gradle (spotlessApply, compileJava with Error Prone and NullAway, fast tests)" run_gradle
+fi
+
+# 3. Frontend.
+if $ts && [ -x frontend/node_modules/.bin/tsc ]; then
+  job "tsc --noEmit" in_frontend node_modules/.bin/tsc --noEmit
+  job "ESLint and knip" in_frontend pnpm run lint
+  job "frontend tests" in_frontend pnpm run test
+fi
+
+# 4. Smells (habit-hooks), as the `smells` job of CI.
+if { $java || $ts; } && command -v habit-sensors > /dev/null && command -v jq > /dev/null; then
+  run_smells() {
+    local out
+    out="$(mktemp -d)"
+    if ! .github/smells.sh "$out" > /dev/null 2> "$out/err"; then
+      cat "$out/enforced.md" "$out/err"
+      rm -rf "$out"
+      return 1
+    fi
+    rm -rf "$out"
+  }
+  job "habit-hooks (the smells job of CI)" run_smells
+fi
+
+# 5. Text and configuration.
+run_typos() {
+  if command -v typos > /dev/null; then typos --format brief --force-exclude "${existing[@]}"; else missing typos; fi
+}
+job typos run_typos
+german=()
+for f in "${existing[@]}"; do
+  case "$f" in
+    frontend/src/*.ts | frontend/src/*.tsx) german+=("${f#frontend/}") ;;
+    src/test/java/de/fourteen/*/acceptance/*) german+=("../$f") ;;
+  esac
+done
+if [ "${#german[@]}" -gt 0 ] && [ -d frontend/node_modules/cspell ]; then
+  job cspell in_frontend pnpm exec cspell --no-progress --no-summary "${german[@]}"
+fi
+if has '^(README\.md|CLAUDE\.md|eventstorming/README\.md|\.claude/skills/.*\.md|\.vale\.ini|\.vale/)'; then
+  run_vale() {
+    if command -v vale > /dev/null; then vale --no-wrap README.md CLAUDE.md eventstorming/README.md .claude/skills; else missing vale; fi
+  }
+  job vale run_vale
+fi
+if has '^(frontend/index\.html|frontend/src/[^/]*\.tsx|\.vale-ui\.ini|\.vale/styles/HarnessUi/|\.github/ui-prose\.sh)'; then
+  run_ui_prose() {
+    if command -v vale > /dev/null; then .github/ui-prose.sh; else missing vale; fi
+  }
+  job "UI prose (Vale)" run_ui_prose
+fi
+mapfile -t md < <(grep '\.md$' <<< "$(printf '%s\n' "${existing[@]}")")
+if [ "${#md[@]}" -gt 0 ]; then
+  [ -x frontend/node_modules/.bin/markdownlint-cli2 ] && job markdownlint frontend/node_modules/.bin/markdownlint-cli2
+  job diagrams .github/diagrams.sh "${md[@]}"
+fi
+if has '^(policy/|\.github/(workflows/|policy\.sh)|Dockerfile$|fly\.toml$)'; then
+  run_policy() {
+    if command -v conftest > /dev/null; then .github/policy.sh; else missing conftest; fi
+  }
+  job "OPA policies" run_policy
+fi
+if has '^\.github/(workflows/|actionlint\.sh)'; then
+  run_actionlint() {
+    if command -v actionlint > /dev/null; then .github/actionlint.sh; else missing actionlint; fi
+  }
+  job actionlint run_actionlint
+fi
+if has '(\.sh$|^\.githooks/|^\.shellcheckrc$)'; then
+  run_shellcheck() {
+    if command -v shellcheck > /dev/null; then .github/shellcheck.sh; else missing shellcheck; fi
+  }
+  job shellcheck run_shellcheck
+fi
+has '^(docs/Harness Wheel\.html|\.github/na-premises(\.test)?\.sh|settings\.gradle|build\.gradle|Dockerfile$|frontend/(package\.json|src/)|.*\.(c|cc|cpp|h|hpp|rs)$)' \
+  && job "n/a premises of the wheel" .github/na-premises.sh
+
+# Wait for all jobs; the report keeps the order in which they were started.
+report="$jobdir/report"
+: > "$report"
+for i in "${!pids[@]}"; do
+  if [ -n "${pids[$i]}" ]; then wait "${pids[$i]}"; code=$?; else code="${early[$i]}"; fi
+  if [ "$code" -ne 0 ]; then
+    printf '### %s\n%s\n\n' "${names[$i]}" "$(cat "$jobdir/$((i + 1)).log")" >> "$report"
+  fi
+done
+if [ -s "$report" ]; then
+  { echo "Checks of CI failed on the changed code. Fix them before you finish:"; echo; cat "$report"; } >&2
+  exit 2
+fi
