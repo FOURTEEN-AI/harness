@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# A fake Gradle wrapper: logs the call and the environment it got (to $CALLS.env), fails on GRADLEW_FAILS.
+echo "gradlew $*" >> "$CALLS"
+env > "$CALLS.env"
+[ -z "${GRADLEW_FAILS:-}" ]

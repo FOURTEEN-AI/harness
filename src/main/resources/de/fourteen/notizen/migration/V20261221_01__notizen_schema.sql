@@ -1,3 +1,6 @@
+-- Erste Migration des Context Notizen: das Schema, wie es vor Flyway bei jedem Start angelegt wurde.
+-- "if not exists", weil die Produktion die Tabellen schon hat (Flyway setzt dort die Baseline).
+-- Spätere Migrationen ändern das Schema ohne "if not exists".
 create table if not exists note (
     id         bigint generated always as identity primary key,
     text       text        not null,

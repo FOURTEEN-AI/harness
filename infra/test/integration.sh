@@ -71,8 +71,13 @@ for _ in $(seq 30); do
   [ "$(flyctl volumes snapshots list "$volume" --app "$APP-db" --json | jq '[.[] | select(.status == "created")] | length')" -gt 0 ] && break
   sleep 10
 done
-infra/restore-check.sh
+# The copy here has a table of its own, not the schema of the app: it is dumped, not migrated.
+dump=$(mktemp)
+DUMP=$dump infra/restore-check.sh
 app_exists "$APP-restore" && fail "the scratch database is still there"
+grep -q 'TABLE DATA public note ' <<< "$(docker run --rm -i postgres:17-alpine pg_restore --list < "$dump")" \
+  || fail "the dump of the copy has no data of the table note"
+rm -f "$dump"
 
 if [ -n "${IONOS_API_KEY:-}" ]; then
   echo "== 5. the DNS record and the certificate"

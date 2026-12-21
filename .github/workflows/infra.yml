@@ -19,9 +19,22 @@ on:
         default: false
 
 jobs:
+  # Every Monday night, and on request: restores the latest snapshot into a scratch database,
+  # counts the notes, and runs the migrations of main on a copy of it (migrate-copy.yml). A failure
+  # goes into the issue of the job infra.
+  restore:
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '43 2 * * 1' || inputs.restore)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/migrate-copy.yml
+    secrets:
+      FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+
   infra:
+    needs: restore
     # workflow_dispatch can start any branch, and this job holds the org token and the admin token.
-    if: github.ref == 'refs/heads/main'
+    # It runs whatever became of the restore, which is skipped on most runs.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The group of the deploy: no reconcile during a deploy, no deploy during a reconcile.
@@ -52,12 +65,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.INFRA_GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-      - name: Restore the latest snapshot
-        # Every Monday night, and on request.
-        if: github.event.schedule == '43 2 * * 1' || inputs.restore
-        run: infra/restore-check.sh
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
       - name: Open, update or close the issue
         if: always()
         run: |
@@ -66,6 +73,9 @@ jobs:
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [ "${{ job.status }}" != success ]; then
             echo "- the run failed: $run" >> "$REPORT"
+          fi
+          if [ "${{ needs.restore.result }}" = failure ]; then
+            echo "- the restore of the latest snapshot, or the migrations on the copy, failed: $run" >> "$REPORT"
           fi
           if [ -s "$REPORT" ]; then
             { echo "Run $run:"; echo; cat "$REPORT"; } > "$RUNNER_TEMP/body.md"

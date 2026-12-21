@@ -87,6 +87,22 @@ t_reconcile_stops_when_flyctl_fails_instead_of_creating() {
   not_called 'apps create|postgres create'
 }
 
+t_reconcile_removes_an_old_scratch_and_leaves_a_running_one() {
+  on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"},{"Name":"notes-test-restore-1-1"},{"Name":"notes-test-restore-2-1"},{"Name":"notes-test-restore-3-1"},{"Name":"notes-test-restorex"}]'
+  on flyctl 'machines list --app notes-test-restore-1-1 *' '[{"id":"s1","created_at":"2026-01-01T00:00:00.123Z"}]'
+  on flyctl 'machines list --app notes-test-restore-2-1 *' "[{\"id\":\"s2\",\"created_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
+  on flyctl 'machines list --app notes-test-restore-3-1 *' '[]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
+  on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
+  on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  called 'apps destroy notes-test-restore-1-1 --yes' && not_called 'apps destroy notes-test-restore-[23]-1' \
+    && not_called 'apps destroy notes-test-restorex' && grep -q 'left-over scratch database notes-test-restore-1-1' "$REPORT" \
+    && grep -q 'notes-test-restore-3-1 has no machine' "$REPORT" && [ "$(wc -l < "$REPORT")" -eq 2 ] \
+    || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
+
 t_reconcile_adds_the_certificate() {
   healthy; on flyctl 'certs list*' '[]'; export DOMAIN=notes.example.com
   curl_ok=$T/bin; mkdir "$curl_ok"; printf '#!/bin/sh\n' > "$curl_ok/dns.sh"
@@ -148,12 +164,76 @@ restore_env() {
 t_restore_uses_the_latest_finished_snapshot_and_removes_the_scratch() {
   restore_env; on flyctl '*select count*' 3
   "$root/infra/restore-check.sh" > /dev/null || return 1
-  called 'postgres create --name notes-test-restore .*--snapshot-id new' && called 'apps destroy notes-test-restore --yes'
+  called 'postgres create --name notes-test-restore .*--snapshot-id new' && called 'apps destroy notes-test-restore --yes' \
+    && not_called 'proxy|docker'
 }
 t_restore_fails_on_an_empty_table_and_still_removes_the_scratch() {
   restore_env; on flyctl '*select count*' 0
   "$root/infra/restore-check.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
   called 'apps destroy notes-test-restore --yes'
+}
+t_restore_stops_the_agent_of_flyctl_and_leaves_no_home_of_it() {
+  restore_env; on flyctl '*select count*' 3
+  "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'flyctl agent stop' || return 1
+  [ "$(sort -u "$CALLS.home" | wc -l)" -eq 1 ] || { echo "  flyctl ran with more than one home: $(sort -u "$CALLS.home")"; return 1; }
+  home=$(head -1 "$CALLS.home")
+  [ "$home" != "$HOME" ] || { echo "  flyctl ran in the home of the user"; return 1; }
+  [ ! -e "$home" ] || { echo "  the home of flyctl is still there: $home"; return 1; }
+}
+t_restore_dumps_the_copy_before_the_scratch_is_removed() {
+  restore_env; on flyctl '*select count*' 3; on flyctl 'ssh console*OPERATOR_PASSWORD*' secret; on docker '*pg_dump*' DUMPDATA
+  DUMP=$T/copy.dump PROXY_TRIES=0 "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'proxy 15432:5432 --app notes-test-restore' && called 'docker run --rm --network host -e PGPASSWORD postgres:17-alpine pg_dump .*--dbname notes_test' \
+    && called 'apps destroy notes-test-restore --yes' && grep -qx DUMPDATA "$T/copy.dump" || return 1
+  [ "$(grep -nE 'pg_dump' "$CALLS" | cut -d: -f1)" -lt "$(grep -nE 'apps destroy' "$CALLS" | tail -1 | cut -d: -f1)" ] || { echo "  dumped after the scratch was removed"; return 1; }
+  not_called 'secret'
+}
+t_restore_of_the_deploy_does_not_need_notes_but_still_dumps() {
+  restore_env; on flyctl '*select count*' 0; on flyctl 'ssh console*OPERATOR_PASSWORD*' secret
+  DUMP=$T/copy.dump SKIP_NOTE_COUNT=1 PROXY_TRIES=0 "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'pg_dump'
+}
+migrate() { printf 'DUMPDATA\n' > "$T/copy.dump"; READY_TRIES=1 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/migrate-check.sh" "$T/copy.dump" notes_test; }
+t_migrate_loads_the_dump_into_a_local_postgres_and_runs_the_test_without_a_token() {
+  FLY_API_TOKEN=token GH_TOKEN=gh migrate > /dev/null || return 1
+  called 'docker run -d --rm --name migrate-check-[0-9]+ -p 127.0.0.1:15433:5432' && called 'docker exec migrate-check-[0-9]+ createdb --username postgres notes_test' \
+    && called 'exec -i migrate-check-[0-9]+ pg_restore .*--no-owner --no-privileges --exit-on-error --dbname notes_test' || return 1
+  called 'gradlew cleanTest test --no-daemon --no-build-cache -x processResources' && called 'gradlew .*--tests \*MigrationOnProductionCopyTest' || return 1
+  grep -qx 'MIGRATION_COPY_URL=jdbc:postgresql://127.0.0.1:15433/notes_test' "$CALLS.env" || { echo "  wrong url: $(grep URL "$CALLS.env")"; return 1; }
+  grep -qE '^MIGRATION_COPY_PASSWORD=[0-9a-f]{32}$' "$CALLS.env" || { echo "  no password"; return 1; }
+  ! grep -qE '^(FLY_API_TOKEN|FLY_ORG|GH_TOKEN)=' "$CALLS.env" || { echo "  a token reached Gradle"; return 1; }
+  grep -qx 'MIGRATION_COPY_LOCATIONS=filesystem:src/main/resources/de/fourteen/\*/migration' "$CALLS.env" || { echo "  no locations"; return 1; }
+  called 'docker rm -f migrate-check-'
+}
+t_migrate_fails_and_removes_the_postgres_when_the_migrations_fail() {
+  GRADLEW_FAILS=1 migrate > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  called 'docker rm -f migrate-check-'
+}
+t_migrate_stops_before_gradle_when_the_restore_fails() {
+  on docker 'exec -i *pg_restore*' FAIL
+  migrate > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  not_called gradlew && called 'docker rm -f migrate-check-'
+}
+t_migrate_needs_a_dump() {
+  READY_TRIES=1 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/migrate-check.sh" "$T/none.dump" notes_test > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  not_called 'docker|gradlew'
+}
+t_restore_fails_when_the_count_is_no_number() {
+  restore_env; on flyctl '*select count*' 'ERROR:  relation "note" does not exist'
+  "$root/infra/restore-check.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  called 'apps destroy notes-test-restore --yes'
+}
+t_restore_stops_the_agent_even_when_the_scratch_cannot_be_removed() {
+  restore_env; on flyctl 'apps destroy*' FAIL; on flyctl '*select count*' 3
+  out=$("$root/infra/restore-check.sh" 2>&1) && { echo "  exited 0"; return 1; }
+  grep -q 'could not remove the scratch database notes-test-restore' <<< "$out" || { echo "  no message: $out"; return 1; }
+  called 'flyctl agent stop' && [ ! -e "$(head -1 "$CALLS.home")" ] || { echo "  the home of flyctl is still there"; return 1; }
+}
+t_restore_uses_the_scratch_name_it_is_given() {
+  restore_env; on flyctl '*select count*' 3
+  SCRATCH=notes-test-restore-42-1 "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'postgres create --name notes-test-restore-42-1 ' && not_called 'apps destroy notes-test-restore --yes'
 }
 t_restore_fails_without_a_snapshot() {
   restore_env; : > "$RESPONSES"; on flyctl 'volumes list*' '[{"id":"vol1"}]'; on flyctl 'apps list*' '[{"Name":"notes-test-db"}]'; on flyctl 'volumes snapshots list*' '[]'

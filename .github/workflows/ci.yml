@@ -160,6 +160,38 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: ./gradlew pitest -PpitestAll
 
+  # The version on main must work on the new schema (.github/schema-compat.sh): it is what runs in
+  # production and what a rollback goes back to. The integration tests of main run on the migrations
+  # of the branch, and a new migration must be newer than every one of main. Nothing to do when the
+  # branch changes no migration. On a push to main the base is the commit before the push: a branch
+  # merged without being up to date is checked there, before the deploy.
+  schema-compat:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - run: .github/schema-compat.test.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # processResources builds the frontend (frontendInstall).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: .github/schema-compat.sh
+        env:
+          SCHEMA_COMPAT_BASE: ${{ github.event_name == 'push' && !startsWith(github.event.before, '0000000') && github.event.before || 'origin/main' }}
+
   # Browser tests of the frontend in Chromium, Firefox and WebKit. The user flows are end-to-end:
   # Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker) and Vite. The
   # axe-core tests answer the API inside the test.
@@ -191,7 +223,7 @@ jobs:
 
   # The check that branch protection requires, and the one the jobs after the build wait for.
   build:
-    needs: [gradle, pitest, pitest-all, e2e]
+    needs: [gradle, pitest, pitest-all, schema-compat, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -443,9 +475,52 @@ jobs:
           subject-path: build/libs/notes.jar
           sbom-path: ${{ runner.temp }}/sbom.cdx.json
 
-  deploy:
-    needs: [build, image-scan, dast, policy, attest]
+  # Which migrations production does not have yet: the diff from the commit of the last successful
+  # run of this workflow on main (its deploy succeeded), not from the push before. A deploy that was
+  # cancelled by a newer push, or that failed, did not bring its migrations to production, so the
+  # next deploy must check them. Without such a run, every migration counts as new.
+  pending-migrations:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: diff
+        run: |
+          deployed=$(gh run list --workflow ci.yml --branch main --status success --limit 50 \
+            --json headSha,event --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")] | first | .headSha // empty')
+          changed=true
+          if [ -n "$deployed" ] && git fetch -q --depth=1 origin "$deployed" \
+            && git diff --quiet "$deployed" HEAD -- 'src/main/resources/de/fourteen/*/migration/*'; then
+            changed=false
+          fi
+          echo "Deployed: ${deployed:-unknown}. Migrations since then: $changed." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # A migration runs on production for the first time when the new version starts. When the
+  # migrations differ from the deployed ones, they run on a copy of the latest snapshot first
+  # (migrate-copy.yml); a failure stops the deploy, and production is never touched.
+  migrate-copy:
+    needs: [build, pending-migrations]
+    if: needs.pending-migrations.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/migrate-copy.yml
+    with:
+      count-notes: false
+    secrets:
+      FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+
+  deploy:
+    needs: [build, image-scan, dast, policy, attest, pending-migrations, migrate-copy]
+    # migrate-copy is skipped when no migration changed; a skipped job is no failure.
+    if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     concurrency: deploy
     permissions:

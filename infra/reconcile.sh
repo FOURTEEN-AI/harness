@@ -75,3 +75,22 @@ for id in $ids; do
   flyctl machines destroy "$id" --app "$APP" --force
   changed "destroyed the extra machine $id of $APP"
 done
+
+# 6. No scratch database left over. restore-check.sh removes its scratch (a copy of production) at
+# the end, but not when the job is killed (timeout, cancel, a dead runner), and every run has a
+# scratch of its own name, so no later run finds it. Runs of migrate-copy.yml may overlap, so only
+# a scratch whose machine is older than SCRATCH_MAX_AGE (seconds; the job stops after 30 minutes)
+# is removed. One without a machine is left alone (it may be under creation) and reported.
+max_age=${SCRATCH_MAX_AGE:-7200}
+scratches=$(flyctl apps list --org "$FLY_ORG" --json \
+  | jq -r --arg p "$APP-restore" '.[] | (.Name // .name) | select(. == $p or startswith($p + "-"))')
+for scratch in $scratches; do
+  started=$(flyctl machines list --app "$scratch" --json \
+    | jq -r '[.[].created_at | sub("\\.[0-9]+"; "") | fromdateiso8601] | min // empty')
+  if [ -z "$started" ]; then
+    changed "the scratch database $scratch has no machine; remove it by hand if it stays"
+  elif [ $(($(date +%s) - started)) -gt "$max_age" ]; then
+    flyctl apps destroy "$scratch" --yes
+    changed "destroyed the left-over scratch database $scratch"
+  fi
+done
