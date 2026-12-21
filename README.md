@@ -12,8 +12,10 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
 - [EventStorming](eventstorming/README.md): the specification of a bounded context as a YAML file that the
    build checks against the code. The [board](docs/eventstorming/Notizen.md) is generated from it.
 - [Harness Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
-   runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
+   runs, and how. Published from the `gh-pages` branch; the source is
    [docs/Harness Wheel.html](docs/Harness%20Wheel.html).
+- [Szenarien](https://fourteen-ai.github.io/harness/szenarien/): the JGiven report of the
+   acceptance tests, published to `gh-pages` by the `Pages` workflow.
 
 ## Develop
 
