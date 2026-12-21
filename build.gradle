@@ -155,6 +155,12 @@ tasks.named('test') {
 	// BoardTest compares the boards with the ones generated from the EventStorming files.
 	inputs.dir('docs/eventstorming')
 	inputs.dir('eventstorming')
+	// PostgresVersionTest and ComposeFileTest read these files at run time: without them as inputs
+	// Gradle takes the result from the build cache, and a pull request that only changes one of them
+	// (Dependabot's bump of infra/postgres/Dockerfile) would pass without the test running.
+	inputs.dir('infra')
+	inputs.dir('.github')
+	inputs.files('compose.yaml', 'Dockerfile')
 	// DocsSnippetsTest checks the commands and YAML blocks of the Markdown files.
 	inputs.files(fileTree(dir: '.', includes: ['*.md', 'plan/**/*.md', '.claude/**/*.md']))
 	inputs.file('frontend/package.json')
