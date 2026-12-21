@@ -182,3 +182,8 @@ A rotated secret takes effect with the next run of `infra.yml` and the next depl
 within seconds, so removing the commit does not help. Revoke and replace it at once (Fly token:
 `fly tokens revoke`, GitHub token: its settings page, login or database password: set a new one),
 update the secret where it is used, and only then clean up the history.
+
+## License
+
+The source is public, but not free for commercial use: [PolyForm Noncommercial License 1.0.0](LICENSE). You may
+use, change and share it for any noncommercial purpose; commercial use needs a separate license from FOURTEEN IT UG (haftungsbeschränkt).
