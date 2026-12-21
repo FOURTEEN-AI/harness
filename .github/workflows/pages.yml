@@ -1,13 +1,16 @@
 name: Pages
 
-# Publishes docs/Harness Wheel.html as index.html on the gh-pages branch, which GitHub
-# Pages serves at https://fourteen-ai.github.io/harness/. The branch holds only index.html and
-# .nojekyll.
+# Publishes docs/Harness Wheel.html as index.html and the HTML report of the JGiven acceptance
+# tests as szenarien/ on the gh-pages branch, which GitHub Pages serves at
+# https://fourteen-ai.github.io/harness/ and https://fourteen-ai.github.io/harness/szenarien/.
+# The branch holds only index.html, szenarien/ and .nojekyll.
 on:
   push:
     branches: [main]
     paths:
       - docs/Harness Wheel.html
+      - src/test/java/**/acceptance/**
+      - build.gradle
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -22,14 +25,24 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Only the acceptance tests: they need no database.
+      - name: JGiven report
+        run: ./gradlew test --tests 'de.fourteen.*.acceptance.*' jgivenTestReport
       - name: Update gh-pages
         run: |
           git fetch origin gh-pages
           git worktree add "$RUNNER_TEMP/pages" origin/gh-pages
           cd "$RUNNER_TEMP/pages"
           cp "$GITHUB_WORKSPACE/docs/Harness Wheel.html" index.html
+          rm -rf szenarien
+          cp -R "$GITHUB_WORKSPACE/build/reports/jgiven/test/html" szenarien
           touch .nojekyll
-          git add index.html .nojekyll
+          git add --all index.html szenarien .nojekyll
           if git diff --cached --quiet; then
             echo "gh-pages is up to date"
             exit 0
