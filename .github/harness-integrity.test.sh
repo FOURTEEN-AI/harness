@@ -169,6 +169,7 @@ for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.
   src/test/resources/glossar/technisch-en.txt src/test/resources/glossar/fachlich-notizen.txt \
   src/test/java/de/fourteen/architecture/UbiquitousLanguageTest.java \
   src/test/java/de/fourteen/architecture/Glossary.java src/test/java/de/fourteen/architecture/NameViolations.java \
+  infra/postgres/Dockerfile infra/postgres/production src/test/java/de/fourteen/PostgresImage.java src/test/java/de/fourteen/PostgresVersionTest.java \
   src/test/java/de/fourteen/SchemaDiffTest.java src/test/java/de/fourteen/MigrationDryRunTest.java \
   src/test/java/de/fourteen/MigrationOnProductionCopyTest.java src/test/java/de/fourteen/SchemaSnapshot.java src/test/java/de/fourteen/TestDatabase.java \
   .github/schema-compat.sh .github/schema-compat.test.sh \

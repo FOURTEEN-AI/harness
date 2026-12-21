@@ -9,6 +9,7 @@
 # Usage: migrate-check.sh <dump> <database>. Needs: Docker.
 # For the tests: GRADLEW (the Gradle wrapper), COPY_PORT, READY_TRIES (0 = do not wait for Postgres).
 set -euo pipefail
+source "$(dirname "$0")/lib.sh"
 dump=${1:?dump}
 db=${2:?database}
 port=${COPY_PORT:-15433}
@@ -18,7 +19,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 container=migrate-check-$$
 password=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
 docker run -d --rm --name "$container" -p "127.0.0.1:$port:5432" -e POSTGRES_PASSWORD="$password" \
-  postgres:18-alpine > /dev/null
+  "$(postgres_image)" > /dev/null
 trap 'docker rm -f "$container" > /dev/null 2>&1 || true' EXIT
 # Over TCP: during its first start the image runs a server on the socket only.
 for ((i = 0; i < ${READY_TRIES:-60}; i++)); do

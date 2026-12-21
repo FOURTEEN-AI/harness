@@ -96,7 +96,7 @@ class SchemaDiffTest {
     @Test
     void a_database_from_before_flyway_is_baselined_and_ends_with_the_same_schema()
             throws Exception {
-        try (PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine")) {
+        try (PostgreSQLContainer postgres = new PostgreSQLContainer(PostgresImage.name())) {
             postgres.start();
             TestDatabase database = TestDatabase.of(postgres);
             createProductionBeforeFlyway(database);
@@ -304,7 +304,7 @@ class SchemaDiffTest {
 
     /** The schema that the migrations produce on an empty database. */
     private static List<String> migratedSchema() throws SQLException {
-        try (PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine")) {
+        try (PostgreSQLContainer postgres = new PostgreSQLContainer(PostgresImage.name())) {
             postgres.start();
             TestDatabase database = TestDatabase.of(postgres);
             database.flyway(MIGRATION_LOCATION, false).load().migrate();

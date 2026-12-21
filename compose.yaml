@@ -2,7 +2,7 @@
 # Build the jar first: ./gradlew bootJar
 services:
   db:
-    image: postgres:18
+    build: infra/postgres
     environment:
       POSTGRES_PASSWORD: pw
     healthcheck:

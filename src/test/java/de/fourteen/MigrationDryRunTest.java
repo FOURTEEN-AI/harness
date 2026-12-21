@@ -34,7 +34,7 @@ class MigrationDryRunTest {
 
     @Test
     void every_migration_runs_on_the_data_of_the_one_before_and_keeps_it() throws Exception {
-        try (PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine")) {
+        try (PostgreSQLContainer postgres = new PostgreSQLContainer(PostgresImage.name())) {
             postgres.start();
             DryRun run = new DryRun(TestDatabase.of(postgres));
             for (MigrationInfo migration : run.pending()) {

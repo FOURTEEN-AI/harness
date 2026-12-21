@@ -61,6 +61,7 @@ cd frontend && pnpm dev
 
 | Check | What fails the build |
 |-------|----------------------|
+| PostgreSQL version | `PostgresVersionTest`: the image of the tests, `compose.yaml` and `infra/` is the one `FROM` line of `infra/postgres/Dockerfile`, and its major version is the one production runs (`infra/postgres/production`). Dependabot proposes a new version in that Dockerfile; the pull request stays red until production is upgraded and `production` says so. No other file names a Postgres image |
 | Tests | JUnit, the API against PostgreSQL (Testcontainers), JGiven acceptance tests (German Stufe and Szenario classes, `src/test/java/.../acceptance`) |
 | Formatting | Spotless (google-java-format, AOSP style) and Prettier; `./gradlew format` fixes both |
 | Lint | Error Prone (errors in `src/main`, warnings in `src/test`), ESLint and knip for the frontend |

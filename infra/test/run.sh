@@ -184,7 +184,7 @@ t_restore_stops_the_agent_of_flyctl_and_leaves_no_home_of_it() {
 t_restore_dumps_the_copy_before_the_scratch_is_removed() {
   restore_env; on flyctl '*select count*' 3; on flyctl 'ssh console*OPERATOR_PASSWORD*' secret; on docker '*pg_dump*' DUMPDATA
   DUMP=$T/copy.dump PROXY_TRIES=0 "$root/infra/restore-check.sh" > /dev/null || return 1
-  called 'proxy 15432:5432 --app notes-test-restore' && called 'docker run --rm --network host -e PGPASSWORD postgres:18-alpine pg_dump .*--dbname notes_test' \
+  called 'proxy 15432:5432 --app notes-test-restore' && called "docker run --rm --network host -e PGPASSWORD $(source "$root/infra/lib.sh"; postgres_image) pg_dump .*--dbname notes_test" \
     && called 'apps destroy notes-test-restore --yes' && grep -qx DUMPDATA "$T/copy.dump" || return 1
   [ "$(grep -nE 'pg_dump' "$CALLS" | cut -d: -f1)" -lt "$(grep -nE 'apps destroy' "$CALLS" | tail -1 | cut -d: -f1)" ] || { echo "  dumped after the scratch was removed"; return 1; }
   not_called 'secret'

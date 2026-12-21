@@ -41,7 +41,7 @@ snapshot=$(flyctl volumes snapshots list "$volume" --app "$DB_APP" --json | jq -
 [ -n "$snapshot" ] || { echo "no snapshot of $volume" >&2; exit 1; }
 
 flyctl postgres create --name "$SCRATCH" --org "$FLY_ORG" --region "$REGION" --initial-cluster-size 1 \
-  --vm-size shared-cpu-1x --volume-size 1 --snapshot-id "$snapshot" > /dev/null
+  --image-ref "flyio/postgres-flex:$(postgres_production_major)" --vm-size shared-cpu-1x --volume-size 1 --snapshot-id "$snapshot" > /dev/null
 db=${APP//-/_}
 count=$(flyctl ssh console --app "$SCRATCH" --command \
   "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/$db -Atc \"select count(*) from note\"'" \
@@ -68,7 +68,7 @@ if [ "${PROXY_TRIES:-30}" -gt 0 ] && ! (: < "/dev/tcp/127.0.0.1/$port") 2> /dev/
   echo "the proxy to $SCRATCH does not answer on port $port" >&2
   exit 1
 fi
-# pg_dump of the image the tests use (18), not of the runner: it must not be older than the server.
-docker run --rm --network host -e PGPASSWORD postgres:18-alpine \
+# pg_dump of the image the tests use (infra/postgres/Dockerfile), not of the runner: it must not be older than the server.
+docker run --rm --network host -e PGPASSWORD "$(postgres_image)" \
   pg_dump --host 127.0.0.1 --port "$port" --username postgres --format custom --dbname "$db" > "$DUMP"
 echo "dumped the copy to $DUMP"

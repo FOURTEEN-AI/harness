@@ -24,7 +24,8 @@ fi
 # The output holds credentials, so it is dropped; the app gets its own user in step 3.
 if ! app_exists "$DB_APP"; then
   flyctl postgres create --name "$DB_APP" --org "$FLY_ORG" --region "$REGION" \
-    --initial-cluster-size 1 --vm-size shared-cpu-1x --volume-size 1 > /dev/null
+    --initial-cluster-size 1 --image-ref "flyio/postgres-flex:$(postgres_production_major)" \
+    --vm-size shared-cpu-1x --volume-size 1 > /dev/null
   changed "created Postgres $DB_APP"
 fi
 machine=$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .id')

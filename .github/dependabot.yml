@@ -33,6 +33,15 @@ updates:
     commit-message:
       prefix: build
       include: scope
+  # The PostgreSQL image of the harness. The pull request for a new major version stays red
+  # (PostgresVersionTest) until production runs it and infra/postgres/production says so.
+  - package-ecosystem: docker
+    directory: /infra/postgres
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: build
+      include: scope
   - package-ecosystem: github-actions
     directory: /
     schedule:

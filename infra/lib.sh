@@ -25,3 +25,8 @@ app_exists() {
   json=$(flyctl apps list --org "$FLY_ORG" --json) || { echo "flyctl apps list failed" >&2; exit 1; }
   jq -e --arg a "$1" 'any(.[]; (.Name // .name) == $a)' <<< "$json" > /dev/null
 }
+
+# The PostgreSQL image of the harness (infra/postgres/Dockerfile) and the major version that
+# production runs (infra/postgres/production, changed after the upgrade of production).
+postgres_image() { sed -n 's/^FROM //p' "$(dirname "${BASH_SOURCE[0]}")/postgres/Dockerfile"; }
+postgres_production_major() { tr -d '[:space:]' < "$(dirname "${BASH_SOURCE[0]}")/postgres/production"; }
