@@ -87,6 +87,22 @@ t_reconcile_stops_when_flyctl_fails_instead_of_creating() {
   not_called 'apps create|postgres create'
 }
 
+t_reconcile_removes_an_old_scratch_and_leaves_a_running_one() {
+  on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"},{"Name":"notes-test-restore-1-1"},{"Name":"notes-test-restore-2-1"},{"Name":"notes-test-restore-3-1"},{"Name":"notes-test-restorex"}]'
+  on flyctl 'machines list --app notes-test-restore-1-1 *' '[{"id":"s1","created_at":"2026-01-01T00:00:00.123Z"}]'
+  on flyctl 'machines list --app notes-test-restore-2-1 *' "[{\"id\":\"s2\",\"created_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
+  on flyctl 'machines list --app notes-test-restore-3-1 *' '[]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
+  on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
+  on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  called 'apps destroy notes-test-restore-1-1 --yes' && not_called 'apps destroy notes-test-restore-[23]-1' \
+    && not_called 'apps destroy notes-test-restorex' && grep -q 'left-over scratch database notes-test-restore-1-1' "$REPORT" \
+    && grep -q 'notes-test-restore-3-1 has no machine' "$REPORT" && [ "$(wc -l < "$REPORT")" -eq 2 ] \
+    || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
+
 t_reconcile_adds_the_certificate() {
   healthy; on flyctl 'certs list*' '[]'; export DOMAIN=notes.example.com
   curl_ok=$T/bin; mkdir "$curl_ok"; printf '#!/bin/sh\n' > "$curl_ok/dns.sh"
