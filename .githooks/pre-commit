@@ -6,7 +6,7 @@
 # diagram (docs/domain-model/*.md) when the domain changes and the EventStorming boards
 # (docs/eventstorming/) when a model or the domain changes, an enforced smell of
 # habit-hooks (.github/smells.sh, as in CI), a broken premise of an n/a entry of the Coverage Wheel
-# (.github/na-premises.sh), a workflow that actionlint rejects (.github/actionlint.sh), unformatted code (Spotless, Prettier), an ESLint or
+# (.github/na-premises.sh), a workflow that actionlint rejects (.github/actionlint.sh), a shell script that shellcheck rejects (.github/shellcheck.sh), unformatted code (Spotless, Prettier), an ESLint or
 # knip finding, a failing fast test (domain, acceptance, infrastructure, architecture, configuration), and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
@@ -99,6 +99,16 @@ run_actionlint() {
   fi
 }
 changed '^\.github/(workflows/|actionlint\.sh)' && job actionlint run_actionlint
+
+# The shell scripts against shellcheck (.github/shellcheck.sh, as the `policy` job of CI).
+run_shellcheck() {
+  if command -v shellcheck > /dev/null; then
+    .github/shellcheck.sh
+  else
+    echo "pre-commit: shellcheck is not installed, skipping (run .devcontainer/install-shellcheck.sh); CI checks anyway." >&2
+  fi
+}
+changed '(\.sh$|^\.githooks/|^\.shellcheckrc$)' && job shellcheck run_shellcheck
 
 # The premises of the n/a entries of the Coverage Wheel (.github/na-premises.sh, as the `build` job of CI).
 changed '^(docs/Harness Coverage Wheel\.html|\.github/na-premises(\.test)?\.sh|settings\.gradle|build\.gradle|Dockerfile$|frontend/(package\.json|src/)|.*\.(c|cc|cpp|h|hpp|rs)$)' && job na-premises .github/na-premises.sh

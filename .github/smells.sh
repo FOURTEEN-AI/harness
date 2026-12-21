@@ -21,12 +21,12 @@ mkdir -p "$out"
 tests='(^|/)src/test/|\.(test|spec)\.[jt]sx?$'
 status=0
 
-cd "$root"
+cd "$root" || exit 1
 for project in . frontend; do
   config="$project/.habit-hooks/config.toml"
   [ -f "$config" ] || continue
   (
-    cd "$project"
+    cd "$project" || exit 1
     if ! habit-sensors --branch "$base" > "$out/findings.json" 2> "$out/sensors.err" \
         && ! jq -e . "$out/findings.json" > /dev/null 2>&1; then
       cat "$out/sensors.err" >&2

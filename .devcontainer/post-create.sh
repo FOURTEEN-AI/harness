@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs what the devcontainer features don't: the Node version pinned in
-# .node-version, pnpm, flyctl, gitleaks, typos, Vale, Trivy, Conftest, actionlint, lychee, Chromium, WebKit and habit-hooks.
+# .node-version, pnpm, flyctl, gitleaks, typos, Vale, Trivy, Conftest, actionlint, shellcheck, lychee, Chromium, WebKit and habit-hooks.
 set -eo pipefail
 
 # Node: switch the node feature's nvm to the pinned version. Global packages
@@ -40,6 +40,9 @@ git config rebase.autoStash true
 
 # actionlint: the linter for the workflows like CI does it (.github/actionlint.sh).
 .devcontainer/install-actionlint.sh "$HOME/.local/bin"
+
+# Shell scripts: the linter like CI does it (.github/shellcheck.sh).
+.devcontainer/install-shellcheck.sh "$HOME/.local/bin"
 
 # lychee: the link check like CI does it (.github/links.sh).
 .devcontainer/install-lychee.sh "$HOME/.local/bin"

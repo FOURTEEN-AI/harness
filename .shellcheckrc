@@ -1,0 +1,2 @@
+# Rules of shellcheck (.github/shellcheck.sh). A disable here is a change of the harness.
+shell=bash

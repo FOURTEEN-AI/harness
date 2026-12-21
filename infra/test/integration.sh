@@ -11,7 +11,8 @@ source infra/lib.sh
 : "${FLY_ORG:?}"
 export APP=${APP:-harness-infratest-${GITHUB_RUN_ID:-$RANDOM$RANDOM}}
 export LOGIN_NAME=test LOGIN_PASSWORD=test-not-real
-export DOMAIN= REPORT=$(mktemp)
+REPORT=$(mktemp)
+export DOMAIN="" REPORT
 zone=fourteen-it.de
 dns=https://api.hosting.ionos.com/dns/v1
 ionos() { curl -fsS -H "X-API-Key: $IONOS_API_KEY" -H "Content-Type: application/json" "$@"; }
@@ -30,7 +31,7 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; echo "report:" >&2; cat "$REPORT" >&2; exit 1; }
 expect_report() { grep -q -- "$1" "$REPORT" || fail "the report has no line matching: $1"; }
-reconcile() { : > "$REPORT"; echo "::group::reconcile $*"; infra/reconcile.sh; echo "::endgroup::"; }
+reconcile() { : > "$REPORT"; echo "::group::reconcile"; infra/reconcile.sh; echo "::endgroup::"; }
 db_machine() { flyctl machines list --app "$APP-db" --json | jq -r 'first | .id'; }
 db_memory() { flyctl machines list --app "$APP-db" --json | jq -r 'first | .config.guest.memory_mb'; }
 psql_in() { flyctl ssh console --app "$APP-db" --command "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/${APP//-/_} -c \"$1\"'"; }

@@ -127,7 +127,8 @@ for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.
   .vale.ini .vale-ui.ini .vale/styles/Harness/Wordy.yml .vale/styles/HarnessUi/Begriffe.yml \
   src/test/resources/glossar/technisch-en.txt src/test/resources/glossar/fachlich-notizen.txt \
   src/test/java/de/fourteen/architecture/UbiquitousLanguageTest.java \
-  src/test/java/de/fourteen/architecture/Glossary.java src/test/java/de/fourteen/architecture/NameViolations.java; do
+  src/test/java/de/fourteen/architecture/Glossary.java src/test/java/de/fourteen/architecture/NameViolations.java \
+  .shellcheckrc .github/shellcheck.sh .github/shellcheck.test.sh .devcontainer/install-shellcheck.sh; do
   if grep -qxF "$f" "$T/list"; then check "protected: $f" ok; else check "protected: $f" no; fi
 done
 exit "$failed"
