@@ -44,8 +44,8 @@ in the autonomous harness; whether it exists here is only `checked`. `data-origi
 attribute that follows the build of this project.
 
 In the wheel: shape and colour = scope (circle blue = harness, square magenta = parameterized,
-triangle orange = project), filled = covered, then outwards the robot emoji for an LLM, the toolbox
-emoji for a tool and the eye (review); deterministic and own development have no mark. The chip and the marks of the list are drawn from the same
+triangle orange = project), filled = covered, then outwards the robot emoji for an LLM, a small "14" for
+own development and the eye emoji (review); deterministic and a tool have no mark. The chip and the marks of the list are drawn from the same
 attributes; do not write them into the HTML.
 
 ## The text of an entry

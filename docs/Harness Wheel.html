@@ -38,6 +38,7 @@
   .dot{stroke-width:1.5;cursor:pointer;stroke-linejoin:round}
   .dot.exposed{fill:var(--surface)}
   .glyph{pointer-events:none}
+  .own14{font:800 8px var(--font);fill:#495057;letter-spacing:-.04em}
   .emoji{font-size:10px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
   .half-axis{stroke:#adb5bd;stroke-width:1;stroke-dasharray:3 3}
   .halfcap{font:700 11px var(--font);fill:var(--muted);letter-spacing:.08em}
@@ -334,26 +335,21 @@ function shape(scope,x,y,filled){
      return el('polygon',{points:p,class:'dot',stroke:c,fill});}
   return el('circle',{cx:x,cy:y,r:4.6,class:'dot',stroke:c,fill});
 }
-// Marks around a dot, from the inside out: the robot for an LLM, the toolbox for a tool, and the eye.
-// Deterministic and own development have no mark.
-const EMOJI={llm:'\u{1F916}',tool:'\u{1F9F0}'};
+// Marks around a dot, from the inside out: the robot for an LLM, a small 14 for our own development,
+// and the eye. Deterministic and a tool have no mark.
+const EMOJI={llm:'\u{1F916}',review:'\u{1F441}\u{FE0F}'};
 function glyph(kind,x,y){
   const g=el('g',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`,class:'glyph'});
-  if(EMOJI[kind]){
-    const t=el('text',{x:0,y:0.5,'text-anchor':'middle','dominant-baseline':'central',class:'emoji'});
-    t.textContent=EMOJI[kind]; g.appendChild(t);
-  }else if(kind==='review'){
-    g.appendChild(el('path',{d:'M-4.9,0 Q0,-4.4 4.9,0 Q0,4.4 -4.9,0Z',fill:'#fff',stroke:INK,'stroke-width':1.1}));
-    g.appendChild(el('circle',{r:1.6,fill:INK}));
-  }
+  const t=el('text',{x:0,y:0.5,'text-anchor':'middle','dominant-baseline':'central',class:EMOJI[kind]?'emoji':'own14'});
+  t.textContent=EMOJI[kind]||'14'; g.appendChild(t);
   return g;
 }
-const marksOf=it=>[it.exec==='llm'&&'llm',it.origin==='tool'&&'tool',it.review&&'review'].filter(Boolean);
+const marksOf=it=>[it.exec==='llm'&&'llm',it.origin==='own'&&'own',it.review&&'review'].filter(Boolean);
 function mini(child,label){
   const s=el('svg',{viewBox:'-6.5 -6.5 13 13',width:14,height:14,role:'img','aria-label':label});
   s.appendChild(child); return titled(s,label);
 }
-const glyphLabel={llm:EXECS.llm,tool:ORIGINS.tool,review:REVIEW};
+const glyphLabel={llm:EXECS.llm,own:ORIGINS.own,review:REVIEW};
 
 // List: the chip is the scope, the marks follow the name.
 groups.forEach(g=>g.items.forEach(it=>{
@@ -472,7 +468,7 @@ function build(){
   Object.entries(SCOPES).forEach(([k,[w,d]])=>add(shape(k,0,0.4,true),`${w}: ${d}`));
   add(shape('harness',0,0.4,true),'filled = covered'); add(shape('harness',0,0.4,false),'hollow = gap');
   add(glyph('llm',0,0),'LLM (no mark: deterministic)');
-  add(glyph('tool',0,0),'tool (no mark: own development)');
+  add(glyph('own',0,0),'own development (no mark: tool)');
   add(glyph('review',0,0),REVIEW);
 }
 
