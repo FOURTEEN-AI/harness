@@ -1,11 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "bdd/**/*.ts", "features/**/*.ts"],
   "ignoreDependencies": [
     "markdownlint-cli2",
     "@mermaid-js/mermaid-cli",
     "openapi-typescript",
     "@stoplight/spectral-cli"
   ],
-  "entry": ["e2e/**/*.e2e.ts"]
+  "entry": ["e2e/**/*.e2e.ts", "features/steps/*.ts"]
 }

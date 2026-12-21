@@ -7,13 +7,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "format": "prettier --write src *.ts *.js *.json index.html",
-    "format:check": "prettier --check src *.ts *.js *.json index.html",
+    "format": "prettier --write src bdd features *.ts *.js *.json index.html",
+    "format:check": "prettier --check src bdd features *.ts *.js *.json index.html",
     "lint": "eslint . && knip",
     "test": "vitest run",
-    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/*/acceptance/**\"",
+    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/*/acceptance/**\" \"features/**/*.{feature,ts}\" \"bdd/**/*.ts\"",
     "lint:md": "cd .. && frontend/node_modules/.bin/markdownlint-cli2",
-    "e2e": "playwright test"
+    "e2e": "bddgen && playwright test",
+    "bdd-report": "node bdd/cucumber-to-jgiven.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -41,6 +42,7 @@
     "knip": "^6.56.2",
     "markdownlint-cli2": "^0.25.0",
     "openapi-typescript": "^7.13.0",
+    "playwright-bdd": "10.0.0",
     "prettier": "3.10.3",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "^8.76.0",

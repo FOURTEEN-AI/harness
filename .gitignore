@@ -18,3 +18,5 @@ frontend/test-results/
 frontend/playwright-report/
 .jqwik-database
 jgiven-reports/
+frontend/.features-gen/
+frontend/cucumber-report/

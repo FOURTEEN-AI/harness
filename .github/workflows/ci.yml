@@ -107,11 +107,12 @@ jobs:
           name: notes-jar
           path: build/libs/notes.jar
           retention-days: 1
-      # The HTML report of the JGiven scenarios; the Pages workflow publishes it from main.
+      # The results of the JGiven scenarios of the backend; the Pages workflow renders them together
+      # with the browser scenarios (artifact bdd-jgiven of the e2e job) and publishes the report.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: jgiven-report
-          path: build/reports/jgiven/test/html
+          name: jgiven-results
+          path: build/jgiven-results/test
           retention-days: 1
       # The API description that the tests write; the DAST scan attacks every operation in it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -226,6 +227,17 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium-headless-shell firefox webkit
           pnpm run e2e
+      # The Cucumber JSON of the browser scenarios (frontend/features) as JGiven JSON, also when a test failed.
+      - name: Browser scenarios as JGiven results
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm run bdd-report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: bdd-jgiven
+          path: build/bdd/jgiven
+          retention-days: 1
 
   # The check that branch protection requires, and the one the jobs after the build wait for.
   build:

@@ -1,7 +1,6 @@
 package de.fourteen.notizen.acceptance;
 
 import com.tngtech.jgiven.annotation.Description;
-import com.tngtech.jgiven.annotation.Pending;
 import com.tngtech.jgiven.junit5.lang.de.SzenarioTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,15 +52,6 @@ class NotizenTest extends SzenarioTest<NotizenStufe, NotizenStufe, NotizenStufe>
     }
 
     @Test
-    @Pending
-    @Manuell("Nur das Frontend zeigt das Eingabefeld")
-    @Description("Das Eingabefeld ist nach dem Speichern leer")
-    void das_Eingabefeld_ist_nach_dem_Speichern_leer() {
-        wenn().ich_die_Notiz_$_speichere("Milch kaufen");
-        dann().ist_das_Eingabefeld_leer();
-    }
-
-    @Test
     @Description("Eine Notiz mit genau 280 Zeichen wird gespeichert")
     void eine_Notiz_mit_genau_280_Zeichen_wird_gespeichert() {
         wenn().ich_eine_Notiz_mit_280_Zeichen_speichere();
@@ -81,25 +71,5 @@ class NotizenTest extends SzenarioTest<NotizenStufe, NotizenStufe, NotizenStufe>
     void eine_Notiz_die_durch_Zeilenumbrueche_zu_lang_wird_wird_abgelehnt() {
         wenn().ich_eine_Notiz_mit_275_Zeichen_und_6_Zeilenumbruechen_speichere();
         dann().wird_die_Eingabe_als_zu_lang_abgelehnt().und().die_Liste_ist_leer();
-    }
-
-    @Test
-    @Pending
-    @Manuell("Nur das Frontend zeigt den Zeichenzähler")
-    @Description("Der Zeichenzähler zählt beim Tippen mit")
-    void der_Zeichenzaehler_zaehlt_beim_Tippen_mit() {
-        wenn().ich_12_Zeichen_in_das_Eingabefeld_tippe();
-        dann().steht_unter_dem_Textfeld_$("12/280");
-    }
-
-    @Test
-    @Pending
-    @Manuell("Nur das Frontend zeigt die Fehlermeldung beim Tippen")
-    @Description("Über 280 Zeichen zeigt das Formular eine verständliche Meldung")
-    void ueber_280_Zeichen_zeigt_das_Formular_eine_verstaendliche_Meldung() {
-        wenn().ich_281_Zeichen_in_das_Eingabefeld_tippe();
-        dann().steht_unter_dem_Textfeld_$("281/280")
-                .und()
-                .die_Meldung_sagt_dass_die_Notiz_zu_lang_ist();
     }
 }

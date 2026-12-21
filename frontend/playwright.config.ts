@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { cucumberReporter, defineBddConfig } from 'playwright-bdd';
 
 // Browser tests (pnpm run e2e), two kinds in e2e/:
 //  - notes.e2e.ts is end-to-end: the real frontend (Vite, which proxies /api) in the browser, the
@@ -23,8 +24,19 @@ const browsers =
       ? all.filter(([name]) => name === cross)
       : all.slice(0, 1);
 
+// The scenarios of features/ (Gherkin, German) run as Playwright tests: playwright-bdd generates the
+// test files from the feature files and the steps (pnpm run e2e does it first). They use the real
+// application like notes.e2e.ts, so they run after it, one project at a time.
+const bddTestDir = defineBddConfig({
+  features: 'features/*.feature',
+  steps: 'features/steps/*.ts',
+  outputDir: '.features-gen',
+});
+
 export default defineConfig({
   testDir: 'e2e',
+  // The Cucumber JSON of the scenarios; bdd/cucumber-to-jgiven.ts turns it into the JGiven report.
+  reporter: [['list'], cucumberReporter('json', { outputFile: 'cucumber-report/report.json' })],
   // The axe tests answer the API inside the test and are independent: they run in parallel. The end-to-end
   // tests share one database and one list of notes: they run one after the other, and so do their
   // projects (each depends on the one before, so only one end-to-end run is active at a time).
@@ -48,7 +60,13 @@ export default defineConfig({
     {
       name: `e2e-${name}`,
       testMatch: 'notes.e2e.ts',
-      dependencies: index === 0 ? [] : [`e2e-${browsers[index - 1]?.[0]}`],
+      dependencies: index === 0 ? [] : [`bdd-${browsers[index - 1]?.[0]}`],
+      use: devices[device],
+    },
+    {
+      name: `bdd-${name}`,
+      testDir: bddTestDir,
+      dependencies: [`e2e-${name}`],
       use: devices[device],
     },
   ]),

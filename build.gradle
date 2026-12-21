@@ -119,6 +119,21 @@ tasks.named('compileTestJava') {
 	options.errorprone.check('UnicodeInCode', net.ltgt.gradle.errorprone.CheckSeverity.OFF)
 }
 
+// The JGiven report also shows the browser scenarios (frontend/features, Cucumber): the Playwright run
+// writes their Cucumber JSON, frontend/bdd/cucumber-to-jgiven.ts turns it into JGiven JSON in
+// build/bdd/jgiven (`pnpm run e2e`, then `pnpm run bdd-report`). The report task reads one folder, so
+// the two are merged into build/jgiven-merged first; CI renders it in the Pages workflow.
+tasks.register('jgivenMerge', Sync) {
+	mustRunAfter 'test'
+	from(layout.buildDirectory.dir('jgiven-results/test'))
+	from(layout.buildDirectory.dir('bdd/jgiven'))
+	into layout.buildDirectory.dir('jgiven-merged')
+}
+tasks.named('jgivenTestReport') {
+	dependsOn 'jgivenMerge'
+	results = layout.buildDirectory.dir('jgiven-merged')
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 	// The HTML report of the JGiven scenarios (build/reports/jgiven/test/html); CI uploads it and

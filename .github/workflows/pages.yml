@@ -3,8 +3,10 @@ name: Pages
 # Publishes docs/Harness Wheel.html as index.html and the HTML report of the JGiven scenarios as
 # szenarien/ on the gh-pages branch, which GitHub Pages serves at
 # https://fourteen-ai.github.io/harness/ and https://fourteen-ai.github.io/harness/szenarien/.
-# The branch holds only index.html, szenarien/ and .nojekyll. The report is the one the tests of the
-# CI run on main wrote (artifact jgiven-report): the tests do not run again here.
+# The branch holds only index.html, szenarien/ and .nojekyll. The report is made of the results that
+# the tests of the CI run on main wrote: the JGiven scenarios of the backend (artifact jgiven-results)
+# and the Cucumber scenarios of the browser, converted to JGiven JSON (artifact bdd-jgiven). The
+# tests do not run again here.
 on:
   workflow_run:
     workflows: [CI]
@@ -29,14 +31,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - name: Download the JGiven report
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: github.event_name == 'workflow_run'
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: github.event_name == 'workflow_run'
+      - name: Download the results of the scenarios
         if: github.event_name == 'workflow_run'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: jgiven-report
-          path: ${{ runner.temp }}/jgiven-report
+          pattern: '*jgiven*'
+          path: ${{ runner.temp }}/results
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      - name: Render the report
+        if: github.event_name == 'workflow_run'
+        run: |
+          mkdir -p build/jgiven-results build/bdd
+          mv "$RUNNER_TEMP/results/jgiven-results" build/jgiven-results/test
+          mv "$RUNNER_TEMP/results/bdd-jgiven" build/bdd/jgiven
+          ./gradlew jgivenTestReport
+          mv build/reports/jgiven/test/html "$RUNNER_TEMP/jgiven-report"
       - name: Update gh-pages
         env:
           COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}

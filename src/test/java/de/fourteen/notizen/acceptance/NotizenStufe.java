@@ -3,7 +3,6 @@ package de.fourteen.notizen.acceptance;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.jgiven.annotation.As;
-import com.tngtech.jgiven.annotation.Pending;
 import com.tngtech.jgiven.annotation.ProvidedScenarioState;
 import com.tngtech.jgiven.annotation.ScenarioState;
 import com.tngtech.jgiven.lang.de.Stufe;
@@ -110,11 +109,6 @@ public class NotizenStufe extends Stufe<NotizenStufe> {
         return self();
     }
 
-    @Pending
-    public NotizenStufe ist_das_Eingabefeld_leer() {
-        return self();
-    }
-
     public NotizenStufe ich_eine_Notiz_mit_280_Zeichen_speichere() {
         return ich_eine_Notiz_mit_$_Zeichen_speichere(280);
     }
@@ -146,27 +140,6 @@ public class NotizenStufe extends Stufe<NotizenStufe> {
         assertThat(fehler).isNotNull();
         assertThat(fehler.kind()).isEqualTo(DomainException.Kind.INVALID);
         assertThat(fehler.getMessage()).contains("zu lang");
-        return self();
-    }
-
-    @Pending
-    public NotizenStufe ich_12_Zeichen_in_das_Eingabefeld_tippe() {
-        return self();
-    }
-
-    @Pending
-    public NotizenStufe ich_281_Zeichen_in_das_Eingabefeld_tippe() {
-        return self();
-    }
-
-    @Pending
-    public NotizenStufe steht_unter_dem_Textfeld_$(String text) {
-        return self();
-    }
-
-    @Pending
-    @As("die Meldung sagt, dass die Notiz zu lang ist")
-    public NotizenStufe die_Meldung_sagt_dass_die_Notiz_zu_lang_ist() {
         return self();
     }
 }
