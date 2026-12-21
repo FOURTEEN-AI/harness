@@ -302,6 +302,9 @@ jobs:
       - name: Install Conftest
         run: .devcontainer/install-conftest.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: .github/policy.sh
+      - name: Install actionlint
+        run: .devcontainer/install-actionlint.sh "$RUNNER_TEMP/bin"
+      - run: .github/actionlint.sh
 
   # The image that deploy builds, scanned before it runs: OS packages of the base image with a fix
   # for a HIGH or CRITICAL vulnerability, and the Dockerfile. The base image is pinned by digest, so
