@@ -96,7 +96,7 @@
   .badge.harness{background:#e7f5ff;color:var(--harness);border-color:#a5d8ff}
   .badge.param{background:#fff0f6;color:var(--param);border-color:#fcc2d7}
   .badge.project{background:#fff4e6;color:#a65f00;border-color:#ffd8a8}
-  #mBody p.meta{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  #mBody p.meta{font-size:12.5px;color:var(--muted);margin-bottom:12px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
   #mBody p{margin:0 0 9px;font-size:14px;color:var(--muted)} #mBody p b{color:var(--ink)}
   #mBody code{font-size:12.5px}
   #mBody p.why-na{background:#f1f3f5;border-left:3px solid var(--muted);padding:6px 10px;border-radius:0 6px 6px 0;color:var(--ink)}
@@ -337,7 +337,7 @@ function shape(scope,x,y,filled){
 }
 // Marks around a dot, from the inside out: the robot for an LLM, a small 14 for our own development,
 // and the eye. Deterministic and a tool have no mark.
-const EMOJI={llm:'\u{1F916}',review:'\u{1F441}\u{FE0F}'};
+const EMOJI={llm:'\u{1F916}',det:'\u{2699}\u{FE0F}',tool:'\u{1F9F0}',review:'\u{1F441}\u{FE0F}'};
 function glyph(kind,x,y){
   const g=el('g',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`,class:'glyph'});
   const t=el('text',{x:0,y:0.5,'text-anchor':'middle','dominant-baseline':'central',class:EMOJI[kind]?'emoji':'own14'});
@@ -345,18 +345,20 @@ function glyph(kind,x,y){
   return g;
 }
 const marksOf=it=>[it.exec==='llm'&&'llm',it.origin==='own'&&'own',it.review&&'review'].filter(Boolean);
+// The details (list and popup) also show the gear for deterministic and the toolbox for a tool.
+const detailMarksOf=it=>[it.exec,it.origin].concat(it.review?['review']:[]);
 function mini(child,label){
   const s=el('svg',{viewBox:'-6.5 -6.5 13 13',width:14,height:14,role:'img','aria-label':label});
   s.appendChild(child); return titled(s,label);
 }
-const glyphLabel={llm:EXECS.llm,own:ORIGINS.own,review:REVIEW};
+const glyphLabel={llm:EXECS.llm,det:EXECS.det,own:ORIGINS.own,tool:ORIGINS.tool,review:REVIEW};
 
 // List: the chip is the scope, the marks follow the name.
 groups.forEach(g=>g.items.forEach(it=>{
   const chip=it.li.querySelector('.chip');
   chip.appendChild(mini(shape(it.scope,0,0.4,true),'scope: '+SCOPES[it.scope][0]));
   const marks=document.createElement('span'); marks.className='marks';
-  marksOf(it).forEach(k=>marks.appendChild(mini(glyph(k,0,0),glyphLabel[k])));
+  detailMarksOf(it).forEach(k=>marks.appendChild(mini(glyph(k,0,0),glyphLabel[k])));
   it.li.querySelector('.name').after(marks);
 }));
 
@@ -467,8 +469,8 @@ function build(){
   const add=(node,text)=>{const s=document.createElement('span'); s.appendChild(mini(node,text)); s.append(text); lg.appendChild(s);};
   Object.entries(SCOPES).forEach(([k,[w,d]])=>add(shape(k,0,0.4,true),`${w}: ${d}`));
   add(shape('harness',0,0.4,true),'filled = covered'); add(shape('harness',0,0.4,false),'hollow = gap');
-  add(glyph('llm',0,0),'LLM (no mark: deterministic)');
-  add(glyph('own',0,0),'own development (no mark: tool)');
+  add(glyph('llm',0,0),'LLM'); add(glyph('det',0,0),'deterministic (list only)');
+  add(glyph('own',0,0),'own development'); add(glyph('tool',0,0),'tool (list only)');
   add(glyph('review',0,0),REVIEW);
 }
 
@@ -493,7 +495,9 @@ function openModal(it){
   badge.className='badge '+it.scope; badge.textContent=SCOPES[it.scope][0];
   const body=document.getElementById('mBody');
   body.innerHTML=it.li.querySelector('.body').innerHTML;
-  const meta=document.createElement('p'); meta.className='meta'; meta.textContent=describe(it); body.prepend(meta);
+  const meta=document.createElement('p'); meta.className='meta';
+  detailMarksOf(it).forEach(k=>meta.appendChild(mini(glyph(k,0,0),glyphLabel[k])));
+  meta.append(describe(it)); body.prepend(meta);
   modal.hidden=false; modal.querySelector('.modal-x').focus();
 }
 const closeModal=()=>{modal.hidden=true;};
