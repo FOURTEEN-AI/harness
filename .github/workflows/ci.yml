@@ -107,6 +107,12 @@ jobs:
           name: notes-jar
           path: build/libs/notes.jar
           retention-days: 1
+      # The HTML report of the JGiven scenarios; the Pages workflow publishes it from main.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: jgiven-report
+          path: build/reports/jgiven/test/html
+          retention-days: 1
       # The API description that the tests write; the DAST scan attacks every operation in it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

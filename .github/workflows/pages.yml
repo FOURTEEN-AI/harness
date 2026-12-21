@@ -1,17 +1,16 @@
 name: Pages
 
-# Publishes docs/Harness Wheel.html as index.html and the HTML report of the JGiven acceptance
-# tests as szenarien/ on the gh-pages branch, which GitHub Pages serves at
+# Publishes docs/Harness Wheel.html as index.html and the HTML report of the JGiven scenarios as
+# szenarien/ on the gh-pages branch, which GitHub Pages serves at
 # https://fourteen-ai.github.io/harness/ and https://fourteen-ai.github.io/harness/szenarien/.
-# The branch holds only index.html, szenarien/ and .nojekyll.
+# The branch holds only index.html, szenarien/ and .nojekyll. The report is the one the tests of the
+# CI run on main wrote (artifact jgiven-report): the tests do not run again here.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - docs/Harness Wheel.html
-      - src/test/java/**/acceptance/**
-      - build.gradle
-      - .github/workflows/pages.yml
+  # Publishes the wheel only; szenarien/ stays as it is.
   workflow_dispatch:
 
 concurrency:
@@ -20,33 +19,42 @@ concurrency:
 
 jobs:
   publish:
+    # Only a CI run of main that passed: its tests wrote the report.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      # Only the acceptance tests: they need no database.
-      - name: JGiven report
-        run: ./gradlew test --tests 'de.fourteen.*.acceptance.*' jgivenTestReport
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Download the JGiven report
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: jgiven-report
+          path: ${{ runner.temp }}/jgiven-report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
       - name: Update gh-pages
+        env:
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           git fetch origin gh-pages
           git worktree add "$RUNNER_TEMP/pages" origin/gh-pages
           cd "$RUNNER_TEMP/pages"
           cp "$GITHUB_WORKSPACE/docs/Harness Wheel.html" index.html
-          rm -rf szenarien
-          cp -R "$GITHUB_WORKSPACE/build/reports/jgiven/test/html" szenarien
+          if [ -d "$RUNNER_TEMP/jgiven-report" ]; then
+            rm -rf szenarien
+            cp -R "$RUNNER_TEMP/jgiven-report" szenarien
+          fi
           touch .nojekyll
-          git add --all index.html szenarien .nojekyll
+          git add --all .
           if git diff --cached --quiet; then
             echo "gh-pages is up to date"
             exit 0
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "deploy: $GITHUB_SHA"
+            commit -m "deploy: $COMMIT"
           git push origin HEAD:gh-pages

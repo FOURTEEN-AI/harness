@@ -121,6 +121,9 @@ tasks.named('compileTestJava') {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// The HTML report of the JGiven scenarios (build/reports/jgiven/test/html); CI uploads it and
+	// the Pages workflow publishes it.
+	finalizedBy 'jgivenTestReport'
 	// The pre-commit hook leaves the check of the Markdown files out when none of its inputs is
 	// staged (-PskipDocsSnippets, see .githooks/pre-commit); CI runs it.
 	if (project.hasProperty('skipDocsSnippets')) {
