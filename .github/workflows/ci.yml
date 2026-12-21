@@ -108,7 +108,7 @@ jobs:
           path: build/libs/notes.jar
           retention-days: 1
       # The results of the JGiven scenarios of the backend; the Pages workflow renders them together
-      # with the browser scenarios (artifact bdd-jgiven of the e2e job) and publishes the report.
+      # with the browser scenarios (artifact cucumber-jgiven of the e2e job) and publishes the report.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: jgiven-results
@@ -231,12 +231,12 @@ jobs:
       - name: Browser scenarios as JGiven results
         if: ${{ !cancelled() }}
         working-directory: frontend
-        run: pnpm run bdd-report
+        run: pnpm run cucumber-to-jgiven
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: bdd-jgiven
-          path: build/bdd/jgiven
+          name: cucumber-jgiven
+          path: build/cucumber/jgiven
           retention-days: 1
 
   # The check that branch protection requires, and the one the jobs after the build wait for.

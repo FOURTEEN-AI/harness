@@ -1,7 +1,7 @@
 // Turns the Cucumber JSON of the browser scenarios (features/, run by Playwright) into the JSON of
 // JGiven, so that the report of the acceptance tests shows them next to the scenarios of the
-// backend. Usage: node bdd/cucumber-to-jgiven.ts [<cucumber json> [<output folder>]]
-// The defaults are cucumber-report/report.json and ../build/bdd/jgiven; `./gradlew
+// backend. Usage: node cucumber/cucumber-to-jgiven.ts [<cucumber json> [<output folder>]]
+// The defaults are cucumber-report/report.json and ../build/cucumber/jgiven; `./gradlew
 // jgivenTestReport` reads that folder as well (build.gradle).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -65,8 +65,9 @@ export interface JGivenReport {
   tagMap: Record<string, never>;
 }
 
-// The id of a feature starts with the Playwright project (`bdd-chromium-›-...`).
-const browserOf = (feature: CucumberFeature) => /^bdd-([a-z]+)/.exec(feature.id)?.[1] ?? 'browser';
+// The id of a feature starts with the Playwright project (`cucumber-chromium-›-...`).
+const browserOf = (feature: CucumberFeature) =>
+  /^cucumber-([a-z]+)/.exec(feature.id)?.[1] ?? 'browser';
 
 const STATUS: Record<string, StepStatus> = {
   passed: 'PASSED',
@@ -170,7 +171,7 @@ export function convert(features: CucumberFeature[]): JGivenReport[] {
 }
 
 if (import.meta.main) {
-  const [input = 'cucumber-report/report.json', output = '../build/bdd/jgiven'] =
+  const [input = 'cucumber-report/report.json', output = '../build/cucumber/jgiven'] =
     process.argv.slice(2);
   const reports = convert(JSON.parse(readFileSync(input, 'utf8')) as CucumberFeature[]);
   mkdirSync(output, { recursive: true });

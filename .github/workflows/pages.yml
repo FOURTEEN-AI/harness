@@ -5,7 +5,7 @@ name: Pages
 # https://fourteen-ai.github.io/harness/ and https://fourteen-ai.github.io/harness/szenarien/.
 # The branch holds only index.html, szenarien/ and .nojekyll. The report is made of the results that
 # the tests of the CI run on main wrote: the JGiven scenarios of the backend (artifact jgiven-results)
-# and the Cucumber scenarios of the browser, converted to JGiven JSON (artifact bdd-jgiven). The
+# and the Cucumber scenarios of the browser, converted to JGiven JSON (artifact cucumber-jgiven). The
 # tests do not run again here.
 on:
   workflow_run:
@@ -49,9 +49,9 @@ jobs:
       - name: Render the report
         if: github.event_name == 'workflow_run'
         run: |
-          mkdir -p build/jgiven-results build/bdd
+          mkdir -p build/jgiven-results build/cucumber
           mv "$RUNNER_TEMP/results/jgiven-results" build/jgiven-results/test
-          mv "$RUNNER_TEMP/results/bdd-jgiven" build/bdd/jgiven
+          mv "$RUNNER_TEMP/results/cucumber-jgiven" build/cucumber/jgiven
           ./gradlew jgivenTestReport
           mv build/reports/jgiven/test/html "$RUNNER_TEMP/jgiven-report"
       - name: Update gh-pages

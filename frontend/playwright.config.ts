@@ -35,7 +35,7 @@ const bddTestDir = defineBddConfig({
 
 export default defineConfig({
   testDir: 'e2e',
-  // The Cucumber JSON of the scenarios; bdd/cucumber-to-jgiven.ts turns it into the JGiven report.
+  // The Cucumber JSON of the scenarios; cucumber/cucumber-to-jgiven.ts turns it into the JGiven report.
   reporter: [['list'], cucumberReporter('json', { outputFile: 'cucumber-report/report.json' })],
   // The axe tests answer the API inside the test and are independent: they run in parallel. The end-to-end
   // tests share one database and one list of notes: they run one after the other, and so do their
@@ -60,11 +60,11 @@ export default defineConfig({
     {
       name: `e2e-${name}`,
       testMatch: 'notes.e2e.ts',
-      dependencies: index === 0 ? [] : [`bdd-${browsers[index - 1]?.[0]}`],
+      dependencies: index === 0 ? [] : [`cucumber-${browsers[index - 1]?.[0]}`],
       use: devices[device],
     },
     {
-      name: `bdd-${name}`,
+      name: `cucumber-${name}`,
       testDir: bddTestDir,
       dependencies: [`e2e-${name}`],
       use: devices[device],

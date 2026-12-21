@@ -5,8 +5,10 @@
 # have Chrome already.
 set -euo pipefail
 
-# Pinned, so a new Playwright release does not change the browser unnoticed.
-playwright=1.56.1
+# The version of the frontend (frontend/package.json, which Dependabot updates): the browser build
+# must be the one that `pnpm run e2e` expects, and a build of another version does not run there.
+playwright=$(sed -n 's/.*"@playwright\/test": "\([0-9.]*\)".*/\1/p' "$(dirname "$0")/../frontend/package.json")
+[ -n "$playwright" ] || { echo "chromium: no @playwright/test in frontend/package.json" >&2; exit 1; }
 
 # Playwright does not know this Ubuntu release yet, so `--with-deps` fails and the build for 24.04
 # is downloaded instead. Its validation of the host fails after the download, which is why the

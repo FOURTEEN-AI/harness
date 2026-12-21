@@ -15,7 +15,7 @@ const step = (keyword: string, name: string, status = 'passed'): TestStep => ({
 });
 
 const feature = (browser: string, steps: TestStep[] = [step('Wenn ', 'ich 12 Zeichen tippe')]) => ({
-  id: `bdd-${browser}-›-notizen-im-browser`,
+  id: `cucumber-${browser}-›-notizen-im-browser`,
   uri: 'features/notizen.feature',
   name: 'Notizen im Browser',
   elements: [{ name: 'Der Zeichenzähler zählt mit', type: 'scenario', steps }],

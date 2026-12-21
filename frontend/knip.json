@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "bdd/**/*.ts", "features/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "cucumber/**/*.ts", "features/**/*.ts"],
   "ignoreDependencies": [
     "markdownlint-cli2",
     "@mermaid-js/mermaid-cli",
