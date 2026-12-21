@@ -2,12 +2,27 @@
 <html lang="en"><head><meta charset="utf-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Harness Wheel</title>
 <style>
   :root{
     --ink:#1f2933; --muted:#67707a; --line:#e2e8f0; --surface:#ffffff; --bg:#f6f8fb;
     --harness:#1971c2; --param:#c2255c; --project:#e08a00; --cov:#1c7ed6; --covsoft:#d5dde6;
+    --sectorbg:#eef2f7; --divider:#dbe3ec; --axis:#adb5bd; --head:#f0f4f9; --hl:#fff7e6; --faint:#9aa4af;
+    --tipbg:#1f2933; --tipink:#fff; --info:#adb5bd; --ring:#e8edf3;
+    --card:#fff; --whenbg:#f4f1fb; --implbg:#edf6ff; --nabg:#f1f3f5;
+    --bh-bg:#e7f5ff; --bh-bd:#a5d8ff; --bp-bg:#fff0f6; --bp-bd:#fcc2d7; --bj-bg:#fff4e6; --bj-ink:#a65f00; --bj-bd:#ffd8a8;
     --font: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ink:#e6eaef; --muted:#9aa5b1; --line:#2f3a46; --surface:#1b222b; --bg:#12171d;
+      --harness:#4dabf7; --param:#f783ac; --project:#ffa94d; --cov:#4dabf7; --covsoft:#3a4757;
+      --sectorbg:#242d38; --divider:#2f3a46; --axis:#5c6773; --head:#222a34; --hl:#3a3220; --faint:#7c8794;
+      --tipbg:#e6eaef; --tipink:#1b222b; --info:#6c7886; --ring:#2f3a46;
+      --card:#1f2731; --whenbg:#2a2540; --implbg:#18293c; --nabg:#262e38;
+      --bh-bg:#12293d; --bh-bd:#1c5a8e; --bp-bg:#3b1a29; --bp-bd:#8a3556; --bj-bg:#38260f; --bj-ink:#ffc078; --bj-bd:#8a5a1e;
+    }
   }
   *{box-sizing:border-box}
   html,body{height:100%}
@@ -30,9 +45,9 @@
     #inv{overflow-y:visible}
   }
   /* wheel */
-  .sector-bg{fill:#eef2f7}
+  .sector-bg{fill:var(--sectorbg)}
   .sector-fill{fill:var(--covsoft)}
-  .divider{stroke:#dbe3ec;stroke-width:1}
+  .divider{stroke:var(--divider);stroke-width:1}
   .seclabel{font:700 16px var(--font);fill:var(--ink)}
   .secpct{font:500 13px var(--font);fill:var(--muted)}
   .dot{stroke-width:1.8;cursor:pointer;stroke-linejoin:round}
@@ -40,7 +55,7 @@
   .glyph{pointer-events:none}
   .mark .emoji{font-size:14px}
   .emoji{font-size:10px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
-  .half-axis{stroke:#adb5bd;stroke-width:1;stroke-dasharray:3 3}
+  .half-axis{stroke:var(--axis);stroke-width:1;stroke-dasharray:3 3}
   .halfcap{font:700 14px var(--font);fill:var(--muted);letter-spacing:.08em}
   .center-num{font:700 46px var(--font);fill:var(--ink);text-anchor:middle}
   .center-lbl{font:500 12px var(--font);fill:var(--muted);text-anchor:middle;letter-spacing:.04em}
@@ -48,12 +63,12 @@
   .legend span{display:inline-flex;align-items:center;gap:6px}
   .legend .lg-break{flex-basis:100%;height:0}
   .legend svg{flex:none;width:14px;height:14px;overflow:visible}
-  #tip{position:fixed;pointer-events:none;background:#1f2933;color:#fff;font-size:12px;padding:6px 9px;
+  #tip{position:fixed;pointer-events:none;background:var(--tipbg);color:var(--tipink);font-size:12px;padding:6px 9px;
     border-radius:7px;opacity:0;transition:opacity .1s;max-width:240px;z-index:9}
   /* list */
   section.grp{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:12px;overflow:hidden}
   section.grp:last-child{margin-bottom:0}
-  section.grp > h2{font-size:14px;margin:0;padding:10px 14px;background:#f0f4f9;border-bottom:1px solid var(--line);
+  section.grp > h2{font-size:14px;margin:0;padding:10px 14px;background:var(--head);border-bottom:1px solid var(--line);
     display:flex;justify-content:space-between;align-items:center}
   section.grp > h2 .cnt{font-weight:500;color:var(--muted);font-size:12px}
   section.grp > h2{cursor:pointer;user-select:none;gap:10px}
@@ -67,42 +82,42 @@
   .sc svg{overflow:visible} .sc.N{color:var(--muted)}
   ul{list-style:none;margin:0;padding:6px 0}
   li{display:flex;align-items:center;gap:10px;padding:5px 14px;font-size:13.5px}
-  li.hl{background:#fff7e6}
+  li.hl{background:var(--hl)}
   li input{width:16px;height:16px;flex:none;accent-color:var(--cov);cursor:default}
   .na-toggle{padding:0 5px;font:10px/16px var(--font);border:1px dashed var(--line);border-radius:4px;
     background:transparent;color:var(--muted);flex:none}
-  .na-toggle[aria-pressed="true"]{background:var(--muted);border-style:solid;color:#fff}
+  .na-toggle[aria-pressed="true"]{background:var(--muted);border-style:solid;color:var(--surface)}
   li.na .name{opacity:.45;text-decoration:line-through}
   .chip{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
   .chip svg{overflow:visible}
   .marks{display:inline-flex;gap:4px;flex:none;align-items:center}
   .name{flex:1 1 auto;min-width:0;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
   li.off .name{color:var(--muted)}
-  .nm::after{content:"\24D8";color:#adb5bd;font-size:12px;margin-left:6px;vertical-align:1px}
+  .nm::after{content:"\24D8";color:var(--info);font-size:12px;margin-left:6px;vertical-align:1px}
   .name:hover .nm{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
   .name:hover .nm::after{color:var(--cov)}
   .from{display:inline-block;width:100%;font-size:11px;color:var(--muted)}
-  .prop{display:block;font-size:11px;color:#9aa4af;margin-top:1px;letter-spacing:.01em}
+  .prop{display:block;font-size:11px;color:var(--faint);margin-top:1px;letter-spacing:.01em}
   /* popup */
   .modal[hidden]{display:none}
   .modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
     background:rgba(20,28,38,.45);padding:20px}
-  .modal-card{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:24px 26px 26px;
+  .modal-card{background:var(--card);border-radius:16px;max-width:520px;width:100%;padding:24px 26px 26px;
     box-shadow:0 24px 60px rgba(20,28,38,.28);position:relative;max-height:86vh;overflow:auto}
   .modal-x{position:absolute;top:12px;right:14px;border:none;background:none;font-size:24px;line-height:1;
     color:var(--muted);cursor:pointer;padding:4px 8px}
   .mhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 40px 14px 0}
   .mhead h3{margin:0;font-size:19px}
   .badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--line)}
-  .badge.harness{background:#e7f5ff;color:var(--harness);border-color:#a5d8ff}
-  .badge.param{background:#fff0f6;color:var(--param);border-color:#fcc2d7}
-  .badge.project{background:#fff4e6;color:#a65f00;border-color:#ffd8a8}
+  .badge.harness{background:var(--bh-bg);color:var(--harness);border-color:var(--bh-bd)}
+  .badge.param{background:var(--bp-bg);color:var(--param);border-color:var(--bp-bd)}
+  .badge.project{background:var(--bj-bg);color:var(--bj-ink);border-color:var(--bj-bd)}
   #mBody p.meta{font-size:12.5px;color:var(--muted);margin-bottom:12px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
   #mBody p{margin:0 0 9px;font-size:14px;color:var(--muted)} #mBody p b{color:var(--ink)}
   #mBody code{font-size:12.5px}
-  #mBody p.why-na{background:#f1f3f5;border-left:3px solid var(--muted);padding:6px 10px;border-radius:0 6px 6px 0;color:var(--ink)}
-  #mBody p.when{background:#f4f1fb;border-left:3px solid #8a6fd1;padding:6px 10px;border-radius:0 6px 6px 0;color:var(--ink)}
-  #mBody p.impl{background:#edf6ff;border-left:3px solid var(--cov);padding:6px 10px;border-radius:0 6px 6px 0;color:var(--ink)}
+  #mBody p.why-na{background:var(--nabg);border-left:3px solid var(--muted);padding:6px 10px;border-radius:0 6px 6px 0;color:var(--ink)}
+  #mBody p.when{background:var(--whenbg);border-left:3px solid #8a6fd1;padding:6px 10px;border-radius:0 6px 6px 0;color:var(--ink)}
+  #mBody p.impl{background:var(--implbg);border-left:3px solid var(--cov);padding:6px 10px;border-radius:0 6px 6px 0;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -136,7 +151,7 @@
           <li data-id="property-based-fuzz" data-exec="llm" data-origin="tool" data-scope="project"><input type="checkbox" checked disabled aria-label="Property-based / fuzz tests (jqwik)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">Property-based / fuzz tests (jqwik)</span><span class="prop">invariant robustness</span></button><div class="body" hidden><p class="impl"><b>In this harness:</b> <a href="https://jqwik.net">jqwik</a> (its own JUnit Platform engine) checks invariants as properties: <code>@Property</code> methods with <code>@ForAll</code> and <code>@Provide</code> in the tests of the invariants of each context (<code>invariants</code> packages). Failures shrink to a small example. Not every invariant has properties yet; there is no fuzzing of the API or of the frontend.</p><p class="when"><b>When it runs:</b> In the <code>build</code> job of CI (<code>./gradlew build</code>, every pull request and every push to <code>main</code>; the deploy waits for it) and in the mutation run (<code>./gradlew pitest</code>). Not in the pre-commit hook, which leaves the <code>invariants</code> package out.</p><p><b>What it checks:</b> Catches edge-case failures by generating many inputs and checking invariants or crashes.</p></div></li>
           <li data-id="integration-tests" data-exec="llm" data-origin="tool" data-scope="project"><input type="checkbox" checked disabled aria-label="Integration tests (JUnit 5, Testcontainers)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">Integration tests (JUnit 5, Testcontainers)</span><span class="prop">module interaction</span></button><div class="body" hidden><p class="impl"><b>In this harness:</b> An API test per context calls the real API against PostgreSQL in a Testcontainers container: the use cases, rejected input, login required, health check public, configuration not exposed.</p><p class="when"><b>When it runs:</b> Only in the <code>build</code> job of CI (<code>./gradlew build</code>, every pull request and every push to <code>main</code>; the deploy waits for it). The API tests need Docker for the PostgreSQL container, so the pre-commit hook leaves them out.</p><p><b>What it checks:</b> Catches defects in how modules or services interact when wired together.</p></div></li>
           <li data-id="contract-tests" data-exec="llm" data-origin="tool" data-scope="project" data-na><input type="checkbox" disabled aria-label="Contract tests"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">Contract tests</span><span class="prop">consumer-provider compatibility</span></button><div class="body" hidden><p class="why-na"><b>Not applicable:</b> Contract tests protect consumers and providers that are deployed independently. Here the React frontend is the only consumer, the Spring Boot service the only provider, and the frontend is built into the one jar (<code>classpath:/static</code>) that is deployed, so the two cannot drift apart. The types are generated from the API description (<code>OpenApiSpecTest</code>, <code>api.d.ts</code>), the API tests check the provider and the Playwright tests the whole path. These premises are checked by <code>.github/na-premises.sh</code> (pre-commit hook and the <code>build</code> job of CI): one Gradle project, one Node package, one Dockerfile that copies only the jar, the frontend built into it, and no other caller of <code>/api/</code>. When one breaks, the check fails and the entry has to be decided again.</p><p><b>What it checks:</b> Catches mismatches between a consumer's expectations and a provider's actual API.</p></div></li>
-          <li data-id="bdd-acceptance-tests" data-exec="llm" data-origin="tool" data-scope="project" data-review><input type="checkbox" disabled aria-label="BDD / acceptance tests (JGiven)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">BDD / acceptance tests (JGiven)</span><span class="prop">acceptance criteria conformance</span></button><div class="body" hidden><p class="impl"><b>In this harness:</b> JGiven scenarios in German, a test and a <code>Stufe</code> per context in its <code>acceptance</code> package, run against an in-memory repository. The <code>Pages</code> workflow publishes their HTML report at <code>/szenarien/</code> on GitHub Pages. A scenario without an automated test carries <code>@Manuell</code> with the reason. Backend only: there are no scenarios at UI or system level (for example Cucumber against the running app and the frontend) yet.</p><p class="when"><b>When it runs:</b> After every turn of the agent (stop hook, when Java differs from <code>origin/main</code>) and in the pre-commit hook when Java is staged (<code>acceptance.*</code>), and in the <code>build</code> job of CI (<code>./gradlew build</code>, every pull request and every push to <code>main</code>; the deploy waits for it).</p><p><b>What it checks:</b> Catches gaps between implemented behavior and business-readable acceptance criteria.</p></div></li>
+          <li data-id="bdd-acceptance-tests" data-exec="llm" data-origin="tool" data-scope="project" data-review><input type="checkbox" disabled aria-label="BDD / acceptance tests (JGiven)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">BDD / acceptance tests (JGiven)</span><span class="prop">acceptance criteria conformance</span></button><div class="body" hidden><p class="impl"><b>In this harness:</b> JGiven scenarios in German, a test and a <code>Stufe</code> in the <code>acceptance</code> package of a context, run against an in-memory repository. Not every context has scenarios yet: the others have invariants and an API test only. The <code>Pages</code> workflow publishes their HTML report at <code>/szenarien/</code> on GitHub Pages. Scenarios of the browser are Gherkin in German (<code>frontend/features</code>, Cucumber through <code>playwright-bdd</code>) and run in the <code>e2e</code> job against the running app; <code>frontend/cucumber/cucumber-to-jgiven.ts</code> converts their results, so that the one JGiven report shows both. Only a few flows are covered at the browser level.</p><p class="when"><b>When it runs:</b> After every turn of the agent (stop hook, when Java differs from <code>origin/main</code>) and in the pre-commit hook when Java is staged (<code>acceptance.*</code>), and in the <code>build</code> job of CI (<code>./gradlew build</code>, every pull request and every push to <code>main</code>; the deploy waits for it). The browser scenarios run in the <code>e2e</code> job of CI, not in a hook. The <code>Pages</code> workflow renders the report and publishes it.</p><p><b>What it checks:</b> Catches gaps between implemented behavior and business-readable acceptance criteria.</p></div></li>
           <li data-id="end-to-end-ui" data-exec="llm" data-origin="tool" data-scope="project"><input type="checkbox" checked disabled aria-label="End-to-end UI tests (Playwright)"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">End-to-end UI tests (Playwright)</span><span class="prop">user-flow integrity</span></button><div class="body" hidden><p class="impl"><b>In this harness:</b> Playwright drives the real frontend (Vite, which proxies <code>/api</code>) in a browser against the real Spring application and a real PostgreSQL (<code>./gradlew bootTestRun</code>, started by <code>webServer</code> in <code>playwright.config.ts</code>; nothing is stubbed). The specs in <code>frontend/e2e</code> cover the use cases of each context through the UI, including the CSRF token (a write without it is refused with 403) and the rules the domain enforces. States that need time to pass, and the error states, are only checked with a stubbed API (<code>accessibility.e2e.ts</code>).</p><p class="when"><b>When it runs:</b> In CI (<code>pnpm run e2e</code>, step "Browser tests" of the <code>build</code> job, every pull request and every push to <code>main</code>), not in the stop hook or the pre-commit hook: they need a browser and are slow.</p><p><b>What it checks:</b> Catches broken user flows across the full running application in a browser.</p></div></li>
           <li data-id="type-driven-design" data-exec="llm" data-origin="own" data-scope="harness"><input type="checkbox" checked disabled aria-label="Type-driven design"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">Type-driven design</span><span class="prop">type-encoded invariants</span></button><div class="body" hidden><p class="impl"><b>In this harness:</b> The agent wraps raw values of the domain in types of their own (a text, an id) and makes absence explicit with <code>@Nullable</code>. The check of the result is Domain type rules on the verifying side, and NullAway under Type checking.</p><p class="when"><b>When it runs:</b> While the agent writes domain code.</p><p><b>What it does:</b> Encodes invariants in rich types, so whole classes of errors are caught at compile time.</p></div></li>
           <li data-id="runtime-assertions-invariants" data-exec="llm" data-origin="own" data-scope="project"><input type="checkbox" checked disabled aria-label="Runtime assertions / invariants"><button class="na-toggle" type="button" aria-pressed="false" aria-label="Not applicable" title="Not applicable to this project: excluded from the percentage" disabled>n/a</button><span class="chip" aria-hidden="true"></span><button class="name" type="button"><span class="nm">Runtime assertions / invariants</span><span class="prop">runtime invariant integrity</span></button><div class="body" hidden><p class="impl"><b>In this harness:</b> The domain refuses invalid state at construction: a value type rejects invalid input with a <code>DomainException</code>, and <code>DomainExceptionHandler</code> turns it into an HTTP error.</p><p class="when"><b>When it runs:</b> Every time the running app builds a domain object, in production and in tests. The unit tests of the value types cover it in the stop hook, in the pre-commit hook and in the <code>build</code> job of CI.</p><p><b>What it checks:</b> Catches violations of expected conditions during execution, failing fast when state is wrong.</p></div></li>
@@ -315,8 +330,7 @@ const REVIEW='prepared for asynchronous human review';
 const SVG='http://www.w3.org/2000/svg';
 const CX=500, CY=452, R0=100, R_BAND_MAX=326, R_DOT=340, R_MARK=360, R_MARK_STEP=16, R_LABEL=394, GAP=1.6, DOT=1.25;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const CLR={harness:css('--harness'),param:css('--param'),project:css('--project')};
-const INK='#495057';
+const CLR={harness:'var(--harness)',param:'var(--param)',project:'var(--project)'};
 
 const groups=[...document.querySelectorAll('#inv .grp')].map(g=>({
   side:g.dataset.side, short:g.dataset.short,
@@ -329,13 +343,14 @@ const groups=[...document.querySelectorAll('#inv .grp')].map(g=>({
   })
 }));
 
-function el(tag,attrs){const e=document.createElementNS(SVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+// var(...) does not work in presentation attributes, so such values go into style (the page follows the browser's colour scheme)
+function el(tag,attrs){const e=document.createElementNS(SVG,tag);for(const k in attrs){const v=attrs[k];if(typeof v==='string'&&v.startsWith('var('))e.style.setProperty(k,v);else e.setAttribute(k,v);}return e;}
 function titled(e,text){const t=el('title',{}); t.textContent=text; e.appendChild(t); return e;}
 
 // The shape and the colour both encode the scope, so it survives greyscale and colour blindness:
 // harness = circle, parameterized = square, project = triangle. Filled = covered, hollow = gap.
 function shape(scope,x,y,filled,k=1){
-  const c=CLR[scope], fill=filled?c:'#fff';
+  const c=CLR[scope], fill=filled?c:'var(--surface)';
   if(scope==='param'){const s=4.1*k;return el('rect',{x:x-s,y:y-s,width:2*s,height:2*s,rx:1,class:'dot',stroke:c,fill});}
   if(scope==='project'){const r=6.0*k,p=[[0,-r],[r*0.866,r*0.5],[-r*0.866,r*0.5]]
      .map(([dx,dy])=>`${(x+dx).toFixed(1)},${(y+dy).toFixed(1)}`).join(' ');
@@ -466,7 +481,7 @@ function build(){
   [['gen',CX-14,'end'],['ver',CX+14,'start']].forEach(([side,x,anchor])=>{
     const t=el('text',{x,y:24,class:'halfcap','text-anchor':anchor}); t.textContent=SIDES[side].toUpperCase(); svg.appendChild(t);
   });
-  svg.appendChild(el('circle',{cx:CX,cy:CY,r:R0-8,fill:'#fff',stroke:'#e8edf3'}));
+  svg.appendChild(el('circle',{cx:CX,cy:CY,r:R0-8,fill:'var(--surface)',stroke:'var(--ring)'}));
   const num=el('text',{x:CX,y:CY-2,class:'center-num'});
   num.textContent=Math.round(covered/items.length*100)+'%'; svg.appendChild(num);
   const cl=el('text',{x:CX,y:CY+26,class:'center-lbl'}); cl.textContent='COVERAGE'; svg.appendChild(cl);
