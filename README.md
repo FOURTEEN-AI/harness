@@ -11,9 +11,9 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
    tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
 - [EventStorming](eventstorming/README.md): the specification of a bounded context as a YAML file that the
    build checks against the code. The [board](docs/eventstorming/Notizen.md) is generated from it.
-- [Harness Coverage Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
+- [Harness Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
    runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
-   [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
+   [docs/Harness Wheel.html](docs/Harness%20Wheel.html).
 
 ## Develop
 

@@ -14,9 +14,9 @@ GH_TOKEN="$GH_TOKEN_FOURTEEN_AI" gh api repos/FOURTEEN-AI/harness/pages
 Never print the token, write it into a file or a commit, or pass it to anything but `gh`. Use the
 default `GH_TOKEN` for everything it can do (push, pull requests, reading).
 
-## Harness Coverage Wheel
+## Harness Wheel
 
-The source is `docs/Harness Coverage Wheel.html`. It is published at
+The source is `docs/Harness Wheel.html`. It is published at
 <https://fourteen-ai.github.io/harness/> from the `gh-pages` branch, which holds only `index.html`
 (a copy of that file) and `.nojekyll`. `pages.yml` copies the source to `index.html` on `gh-pages` when a push to `main` changes it, so
 only commit the source on `main`; do not edit `gh-pages` by hand. A push to `main` also starts the
