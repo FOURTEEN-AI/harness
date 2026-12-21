@@ -1,0 +1,6 @@
+/* The table of the cases of a scenario starts with the number of the case. The Cucumber scenarios
+   of the browser name their cases by browser (the column Browser), so the number is left out. */
+table.data-table th:first-child,
+table.data-table td:first-child {
+  display: none;
+}

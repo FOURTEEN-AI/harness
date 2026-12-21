@@ -5,65 +5,16 @@
 // jgivenTestReport` reads that folder as well (build.gradle).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-
-interface CucumberStep {
-  keyword: string;
-  name?: string;
-  hidden?: boolean;
-  result: { status: string; duration?: number; error_message?: string };
-}
-interface CucumberScenario {
-  name: string;
-  type: string;
-  steps: CucumberStep[];
-}
-interface CucumberFeature {
-  id: string;
-  uri: string;
-  name: string;
-  elements: CucumberScenario[];
-}
-
-type StepStatus = 'PASSED' | 'FAILED' | 'SKIPPED' | 'PENDING';
-interface Word {
-  value: string;
-  isIntroWord?: boolean;
-  argumentInfo?: { argumentName: string; formattedValue: string };
-}
-interface JGivenStep {
-  name: string;
-  words: Word[];
-  status: StepStatus;
-  durationInNanos: number;
-  depth: number;
-  parentFailed: boolean;
-}
-interface JGivenCase {
-  caseNr: number;
-  steps: JGivenStep[];
-  explicitArguments: string[];
-  derivedArguments: string[];
-  status: 'SUCCESS' | 'FAILED' | 'SCENARIO_PENDING';
-  errorMessage?: string;
-  durationInNanos: number;
-}
-interface JGivenScenario {
-  className: string;
-  testMethodName: string;
-  description: string;
-  tagIds: string[];
-  explicitParameters: string[];
-  derivedParameters: string[];
-  scenarioCases: JGivenCase[];
-  casesAsTable: boolean;
-  durationInNanos: number;
-}
-export interface JGivenReport {
-  className: string;
-  name: string;
-  scenarios: JGivenScenario[];
-  tagMap: Record<string, never>;
-}
+import type {
+  CucumberFeature,
+  CucumberScenario,
+  JGivenCase,
+  JGivenReport,
+  JGivenStep,
+  JGivenTag,
+  StepStatus,
+  Word,
+} from './formats';
 
 // The id of a feature starts with the Playwright project (`cucumber-chromium-›-...`).
 const browserOf = (feature: CucumberFeature) =>
@@ -118,9 +69,10 @@ function toCase(scenario: CucumberScenario, browser: string): JGivenCase {
       : 'SUCCESS';
   return {
     caseNr: 0,
+    description: '',
     steps,
-    explicitArguments: [browser],
-    derivedArguments: [],
+    explicitArguments: [],
+    derivedArguments: [browser],
     status,
     ...(failed?.result.error_message ? { errorMessage: failed.result.error_message } : {}),
     durationInNanos: scenario.steps.reduce((sum, step) => sum + (step.result.duration ?? 0), 0),
@@ -132,6 +84,12 @@ const slug = (text: string) =>
     .normalize('NFKD')
     .replace(/[^\p{L}\p{N}]+/gu, '_')
     .replace(/^_+|_+$/g, '');
+
+// A tag of Gherkin (@Darstellung) is a tag of JGiven: the report lists the scenarios that carry it.
+const tagId = (name: string) => `cucumber.${name}`;
+function toTag(name: string): JGivenTag {
+  return { fullType: tagId(name), type: name, name, value: '', description: '', href: '' };
+}
 
 /** One JGiven report per feature file; a scenario that ran in several browsers is one table. */
 export function convert(features: CucumberFeature[]): JGivenReport[] {
@@ -148,13 +106,15 @@ export function convert(features: CucumberFeature[]): JGivenReport[] {
     for (const element of feature.elements.filter((e) => e.type === 'scenario')) {
       let scenario = report.scenarios.find((s) => s.description === element.name);
       if (!scenario) {
+        const tags = (element.tags ?? []).map((tag) => tag.name.replace(/^@/, ''));
+        for (const tag of tags) report.tagMap[tagId(tag)] = toTag(tag);
         scenario = {
           className,
           testMethodName: slug(element.name),
           description: element.name,
-          tagIds: [],
-          explicitParameters: ['Browser'],
-          derivedParameters: [],
+          tagIds: tags.map(tagId),
+          explicitParameters: [],
+          derivedParameters: ['Browser'],
           scenarioCases: [],
           casesAsTable: true,
           durationInNanos: 0,

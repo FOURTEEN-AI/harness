@@ -18,7 +18,14 @@ const feature = (browser: string, steps: TestStep[] = [step('Wenn ', 'ich 12 Zei
   id: `cucumber-${browser}-›-notizen-im-browser`,
   uri: 'features/notizen.feature',
   name: 'Notizen im Browser',
-  elements: [{ name: 'Der Zeichenzähler zählt mit', type: 'scenario', steps }],
+  elements: [
+    {
+      name: 'Der Zeichenzähler zählt mit',
+      type: 'scenario',
+      tags: [] as { name: string }[],
+      steps,
+    },
+  ],
 });
 
 describe('convert', () => {
@@ -42,13 +49,22 @@ describe('convert', () => {
     const scenario = report?.scenarios[0];
     expect(report?.scenarios).toHaveLength(1);
     expect(scenario?.casesAsTable).toBe(true);
-    expect(scenario?.explicitParameters).toEqual(['Browser']);
-    expect(scenario?.scenarioCases.map((c) => c.explicitArguments)).toEqual([
+    expect(scenario?.derivedParameters).toEqual(['Browser']);
+    expect(scenario?.scenarioCases.map((c) => c.derivedArguments)).toEqual([
       ['chromium'],
       ['firefox'],
       ['webkit'],
     ]);
     expect(scenario?.scenarioCases.map((c) => c.caseNr)).toEqual([1, 2, 3]);
+  });
+
+  it('turns the tags of a scenario into tags of JGiven', () => {
+    const tagged = feature('chromium');
+    const first = tagged.elements[0];
+    if (first) first.tags = [{ name: '@Darstellung' }];
+    const [report] = convert([tagged]);
+    expect(report?.scenarios[0]?.tagIds).toEqual(['cucumber.Darstellung']);
+    expect(report?.tagMap['cucumber.Darstellung']?.type).toBe('Darstellung');
   });
 
   it('marks a failed step and the case, and the steps after it as skipped', () => {

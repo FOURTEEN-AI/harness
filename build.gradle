@@ -133,6 +133,7 @@ tasks.named('jgivenTestReport') {
 	dependsOn 'jgivenMerge'
 	results = layout.buildDirectory.dir('jgiven-merged')
 	reports.html.title = 'notes'
+	reports.html.customCssFile = file('src/test/resources/jgiven/report.css')
 }
 
 tasks.named('test') {
