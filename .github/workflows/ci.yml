@@ -8,6 +8,12 @@ on:
   # with the GITHUB_TOKEN starts no workflow, so the deploy would not run.
   workflow_dispatch:
 
+# A new push to a pull request cancels the run before it. Runs on main are never cancelled: each one
+# deploys a commit (the group of a run that is not a pull request is its own).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # No secret in the history and none in the text of the pull request. Needs no secrets itself
   # and never runs code of the pull request.
