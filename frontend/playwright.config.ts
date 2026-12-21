@@ -14,10 +14,11 @@ const all = [
   ['firefox', 'Desktop Firefox'],
   ['webkit', 'Desktop Safari'],
 ] as const;
-// CROSS_BROWSER=1 runs all three, CROSS_BROWSER=webkit (or firefox) only that one.
+// CROSS_BROWSER=1 runs all three, CROSS_BROWSER=webkit (or firefox) only that one. CI runs all three
+// unless CROSS_BROWSER names one: the jobs of the matrix in ci.yml run one browser each.
 const cross = process.env['CROSS_BROWSER'];
 const browsers =
-  process.env['CI'] || cross === '1'
+  cross === '1' || (process.env['CI'] && !cross)
     ? all
     : cross
       ? all.filter(([name]) => name === cross)
