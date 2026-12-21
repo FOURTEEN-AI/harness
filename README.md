@@ -146,7 +146,7 @@ this order:
 | `infra/reconcile.sh` | the Fly app `harness-fourteen-it`, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
 | `infra/dns.sh` | `harness` is a `CNAME` to `harness-fourteen-it.fly.dev` at IONOS; every other record is left alone |
 | `infra/github.sh` | the required checks of `main` and the Dependabot security updates. A new required check is added here, in the commit that adds it |
-| `infra/restore-check.sh` | Monday night and on request: restores the latest snapshot into a scratch Postgres, counts the notes, removes it; fails if it does not work or there are no notes |
+| `infra/restore-check.sh` | Monday night and on request: restores the latest snapshot into a scratch Postgres, counts the notes, runs the Flyway migrations of `main` on the copy (`infra/migrate-check.sh`), removes it; fails if it does not work, there are no notes, a migration fails or removes rows, or the schema of the copy differs from `src/test/resources/schema/schema.txt`. The `deploy` job of `ci.yml` runs it before `flyctl deploy` when the push changes a migration (without the note count) |
 
 Every change a run makes, and a failed run, is written to the issue "Infrastructure drift"; a run
 that finds nothing to do closes it.

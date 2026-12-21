@@ -1,0 +1,21 @@
+column creation_record_note.note_id bigint not null
+column note.created_at timestamp with time zone not null default now()
+column note.id bigint not null identity ALWAYS
+column note.text text not null
+column note_count_entry.note_id bigint not null
+column planned_reminder.due_at timestamp with time zone not null
+column planned_reminder.note_id bigint not null
+column planned_reminder.reminder_id bigint not null
+column reminder.due_at timestamp with time zone not null
+column reminder.id bigint not null identity ALWAYS
+column reminder.note_id bigint not null
+constraint creation_record_note creation_record_note_pkey PRIMARY KEY (note_id)
+constraint note note_pkey PRIMARY KEY (id)
+constraint note_count_entry note_count_entry_pkey PRIMARY KEY (note_id)
+constraint planned_reminder planned_reminder_pkey PRIMARY KEY (reminder_id)
+constraint reminder reminder_pkey PRIMARY KEY (id)
+index CREATE UNIQUE INDEX creation_record_note_pkey ON public.creation_record_note USING btree (note_id)
+index CREATE UNIQUE INDEX note_count_entry_pkey ON public.note_count_entry USING btree (note_id)
+index CREATE UNIQUE INDEX note_pkey ON public.note USING btree (id)
+index CREATE UNIQUE INDEX planned_reminder_pkey ON public.planned_reminder USING btree (reminder_id)
+index CREATE UNIQUE INDEX reminder_pkey ON public.reminder USING btree (id)

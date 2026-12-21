@@ -52,7 +52,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.INFRA_GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-      - name: Restore the latest snapshot
+      # The restore also runs the migrations of main on the copy (infra/migrate-check.sh), so it
+      # needs Java and Gradle; the org token does not reach the build.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: github.event.schedule == '43 2 * * 1' || inputs.restore
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: github.event.schedule == '43 2 * * 1' || inputs.restore
+      - name: Restore the latest snapshot and migrate the copy
         # Every Monday night, and on request.
         if: github.event.schedule == '43 2 * * 1' || inputs.restore
         run: infra/restore-check.sh

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Restores the latest snapshot of the database volume into a scratch Postgres, counts the notes
-# and removes it again. Fails if the restore does not work or the table
-# is empty.
+# Restores the latest snapshot of the database volume into a scratch Postgres, counts the notes,
+# runs the migrations of this checkout on the copy (migrate-check.sh; SKIP_MIGRATE_CHECK=1 leaves
+# that out) and removes it again. Fails if the restore does not work, the table is empty or the
+# migrations do not run on the copy. The deploy runs it before it starts the new version when the
+# push changes a migration (SKIP_NOTE_COUNT=1: an empty database is no reason to stop a deploy).
 # Needs: FLY_API_TOKEN (org token), FLY_ORG. Parameters: APP.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
@@ -25,4 +27,5 @@ count=$(flyctl ssh console --app "$SCRATCH" --command \
   "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/$db -Atc \"select count(*) from note\"'" \
   | tr -d '\r' | tail -1)
 echo "restored $snapshot: $count notes"
-[[ "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ]
+[ -n "${SKIP_NOTE_COUNT:-}" ] || { [[ "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ]; }
+[ -n "${SKIP_MIGRATE_CHECK:-}" ] || "$(dirname "$0")/migrate-check.sh" "$SCRATCH" "$db"

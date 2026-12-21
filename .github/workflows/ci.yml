@@ -160,6 +160,34 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: ./gradlew pitest -PpitestAll
 
+  # The version on main must work on the new schema (.github/schema-compat.sh): it is what runs in
+  # production and what a rollback goes back to. The integration tests of main run on the migrations
+  # of the branch. Nothing to do when the branch changes no migration.
+  schema-compat:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - run: .github/schema-compat.test.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # processResources builds the frontend (frontendInstall).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: .github/schema-compat.sh
+
   # Browser tests of the frontend in Chromium, Firefox and WebKit. The user flows are end-to-end:
   # Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker) and Vite. The
   # axe-core tests answer the API inside the test.
@@ -191,7 +219,7 @@ jobs:
 
   # The check that branch protection requires, and the one the jobs after the build wait for.
   build:
-    needs: [gradle, pitest, pitest-all, e2e]
+    needs: [gradle, pitest, pitest-all, schema-compat, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -467,6 +495,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      # A migration runs on production for the first time when the new version starts. When this
+      # push changes one, it runs on a restored copy of the latest snapshot first (infra/migrate-check.sh);
+      # a failure stops the deploy, and production is never touched. The org token of the restore
+      # does not reach the Gradle build.
+      - name: Does the push change a migration?
+        id: migrations
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed=true
+          if [[ "$BEFORE" =~ ^[0-9a-f]+$ && ! "$BEFORE" =~ ^0+$ ]] && git fetch -q --depth=1 origin "$BEFORE" \
+            && git diff --quiet "$BEFORE" HEAD -- 'src/main/resources/de/fourteen/*/migration/*'; then
+            changed=false
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: steps.migrations.outputs.changed == 'true'
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: steps.migrations.outputs.changed == 'true'
+      - name: Migrate a copy of production
+        if: steps.migrations.outputs.changed == 'true'
+        run: infra/restore-check.sh
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+          FLY_ORG: ${{ vars.FLY_ORG }}
+          SKIP_NOTE_COUNT: "1"
       - run: flyctl deploy --remote-only --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

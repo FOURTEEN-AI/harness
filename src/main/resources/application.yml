@@ -2,12 +2,14 @@
 spring:
   application:
     name: notes
-  # The schema is created on every start (create table if not exists). Each context has its own
-  # schema.sql next to its package, so a new context needs no change here.
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath*:de/fourteen/*/schema.sql
+  # The schema changes as Flyway migrations. Each context has its own folder next to its package
+  # (de/fourteen/<context>/migration), so a new context needs no change here. Versions are dates
+  # (V<yyyyMMdd>_<nn>__name.sql) and must be unique across the contexts. A database that has tables
+  # but no history (production before Flyway) is baselined at version 1: the first migrations are
+  # written with "if not exists" and run on it once.
+  flyway:
+    locations: classpath:de/fourteen/*/migration
+    baseline-on-migrate: true
   # One small Postgres (512 MB RAM); keep the app's share small.
   datasource:
     hikari:

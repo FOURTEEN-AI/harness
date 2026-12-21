@@ -71,7 +71,7 @@ for _ in $(seq 30); do
   [ "$(flyctl volumes snapshots list "$volume" --app "$APP-db" --json | jq '[.[] | select(.status == "created")] | length')" -gt 0 ] && break
   sleep 10
 done
-infra/restore-check.sh
+SKIP_MIGRATE_CHECK=1 infra/restore-check.sh   # the copy there has a table of its own, not the schema of the app
 app_exists "$APP-restore" && fail "the scratch database is still there"
 
 if [ -n "${IONOS_API_KEY:-}" ]; then

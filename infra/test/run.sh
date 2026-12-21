@@ -147,13 +147,43 @@ restore_env() {
 }
 t_restore_uses_the_latest_finished_snapshot_and_removes_the_scratch() {
   restore_env; on flyctl '*select count*' 3
-  "$root/infra/restore-check.sh" > /dev/null || return 1
+  SKIP_MIGRATE_CHECK=1 "$root/infra/restore-check.sh" > /dev/null || return 1
   called 'postgres create --name notes-test-restore .*--snapshot-id new' && called 'apps destroy notes-test-restore --yes'
 }
 t_restore_fails_on_an_empty_table_and_still_removes_the_scratch() {
   restore_env; on flyctl '*select count*' 0
   "$root/infra/restore-check.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
   called 'apps destroy notes-test-restore --yes'
+}
+t_restore_runs_the_migrations_on_the_copy_before_the_scratch_is_removed() {
+  restore_env; on flyctl '*select count*' 3; on flyctl 'ssh console*OPERATOR_PASSWORD*' secret
+  PROXY_TRIES=0 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'proxy 15432:5432 --app notes-test-restore' && called 'gradlew cleanTest test --no-build-cache -x processResources' \
+    && called 'gradlew .*--tests \*MigrationOnProductionCopyTest' && called 'apps destroy notes-test-restore --yes'
+}
+t_the_migration_check_gets_the_copy_and_no_token() {
+  restore_env; on flyctl '*select count*' 3; on flyctl 'ssh console*OPERATOR_PASSWORD*' secret
+  FLY_API_TOKEN=token GH_TOKEN=gh PROXY_TRIES=0 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/restore-check.sh" > /dev/null || return 1
+  grep -qx 'MIGRATION_COPY_URL=jdbc:postgresql://127.0.0.1:15432/notes_test' "$CALLS.env" || { echo "  wrong url: $(grep URL "$CALLS.env")"; return 1; }
+  grep -qx 'MIGRATION_COPY_PASSWORD=secret' "$CALLS.env" || { echo "  no password"; return 1; }
+  ! grep -qE '^(FLY_API_TOKEN|FLY_ORG|GH_TOKEN)=' "$CALLS.env" || { echo "  a token reached Gradle"; return 1; }
+  grep -qx 'MIGRATION_COPY_LOCATIONS=filesystem:src/main/resources/de/fourteen/\*/migration' "$CALLS.env" || { echo "  no locations"; return 1; }
+  not_called 'secret'
+}
+t_restore_fails_and_removes_the_scratch_when_the_migrations_fail() {
+  restore_env; on flyctl '*select count*' 3; on flyctl 'ssh console*OPERATOR_PASSWORD*' secret
+  GRADLEW_FAILS=1 PROXY_TRIES=0 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/restore-check.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  called 'apps destroy notes-test-restore --yes'
+}
+t_restore_without_the_migration_check_does_not_start_it() {
+  restore_env; on flyctl '*select count*' 3
+  SKIP_MIGRATE_CHECK=1 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/restore-check.sh" > /dev/null || return 1
+  not_called 'proxy|gradlew'
+}
+t_restore_of_the_deploy_does_not_need_notes_but_still_migrates() {
+  restore_env; on flyctl '*select count*' 0; on flyctl 'ssh console*OPERATOR_PASSWORD*' secret
+  SKIP_NOTE_COUNT=1 PROXY_TRIES=0 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'gradlew cleanTest test'
 }
 t_restore_fails_without_a_snapshot() {
   restore_env; : > "$RESPONSES"; on flyctl 'volumes list*' '[{"id":"vol1"}]'; on flyctl 'apps list*' '[{"Name":"notes-test-db"}]'; on flyctl 'volumes snapshots list*' '[]'

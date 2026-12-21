@@ -26,7 +26,7 @@ commit() { git add -A && git commit -q -m "${1:-change}" ${2:+-m "$2"}; }
 
 git init -q -b main "$T/r"
 cd "$T/r" || exit 1
-mkdir -p .github/workflows .githooks policy src/test
+mkdir -p .github/workflows .githooks policy src/test src/main/resources/de/fourteen/notizen/migration src/test/resources/schema
 printf 'jobs:\n  build:\n    steps:\n      - run: ./gradlew build\n      - run: ./gradlew pitest\n' > .github/workflows/ci.yml
 printf 'pitest {\n\tmutationThreshold = 100\n}\n' > build.gradle
 echo 0 > pitest-all-baseline.txt
@@ -35,6 +35,8 @@ printf 'package x\n' > policy/a.rego
 printf 'CVE-1\n' > .trivyignore
 printf 'name\treason\n' > .github/fossa-accepted.tsv
 echo readme > README.md
+printf 'create table note (id bigint);\n' > src/main/resources/de/fourteen/notizen/migration/V20261221_01__notizen.sql
+printf 'column note.id bigint not null\ncolumn note.text text\n' > src/test/resources/schema/schema.txt
 commit base
 
 branch same
@@ -114,6 +116,45 @@ branch exception-removed
 : > .trivyignore; commit
 expect "a removed exception fails" 1 ".trivyignore: +0 -1 lines"
 
+# Schema integrity: an applied migration stays as it is, the snapshot only grows without a reason.
+mig=src/main/resources/de/fourteen/notizen/migration
+snap=src/test/resources/schema/schema.txt
+branch migration-added
+printf 'alter table note add column x text;\n' > $mig/V20261222_01__x.sql; echo 'column note.x text' >> $snap; commit
+expect "a new migration and an added snapshot line pass" 0
+
+branch migration-edited
+echo '-- comment' >> $mig/V20261221_01__notizen.sql; commit
+expect "an edited applied migration fails" 1 "applied migration changed"
+
+branch migration-deleted
+git rm -q $mig/V20261221_01__notizen.sql; commit
+expect "a deleted applied migration fails" 1 "applied migration deleted"
+
+branch migration-declared
+echo '-- comment' >> $mig/V20261221_01__notizen.sql; commit "Comment" "Schema-Change: flyway repair runs with the deploy"
+expect "a declared change of a migration passes" 0 "flyway repair runs with the deploy"
+
+branch harness-declaration-is-not-enough
+echo '-- comment' >> $mig/V20261221_01__notizen.sql; commit "Comment" "Harness-Change: not the right keyword"
+expect "a Harness-Change does not declare a schema finding" 1 "Schema-Change"
+
+branch snapshot-line-removed
+sed -i '/note.text/d' $snap; commit
+expect "a removed snapshot line fails" 1 "lines removed or changed"
+
+branch snapshot-line-changed
+sed -i 's/note.text text/note.text text not null/' $snap; commit
+expect "a changed snapshot line fails" 1 "lines removed or changed"
+
+branch snapshot-declared
+sed -i '/note.text/d' $snap; commit "Drop text" "Schema-Change: the column is unused since release 1.4, the code no longer reads it"
+expect "a declared removal passes" 0 "unused since release 1.4"
+
+branch both-findings
+sed -i 's/= 100/= 80/' build.gradle; sed -i '/note.text/d' $snap; commit "x" "Harness-Change: threshold"
+expect "a harness declaration does not cover the schema finding" 1 "Schema-Change"
+
 git checkout -q main
 HARNESS_BASE=nope "$script" > "$T/out" 2>&1; code=$?
 if [ "$code" -eq 2 ] && grep -q "no base" "$T/out"; then check "a missing base is exit 2" ok; else check "a missing base is exit 2" no; fi
@@ -128,6 +169,9 @@ for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.
   src/test/resources/glossar/technisch-en.txt src/test/resources/glossar/fachlich-notizen.txt \
   src/test/java/de/fourteen/architecture/UbiquitousLanguageTest.java \
   src/test/java/de/fourteen/architecture/Glossary.java src/test/java/de/fourteen/architecture/NameViolations.java \
+  src/test/java/de/fourteen/SchemaDiffTest.java src/test/java/de/fourteen/MigrationDryRunTest.java \
+  src/test/java/de/fourteen/MigrationOnProductionCopyTest.java src/test/java/de/fourteen/SchemaSnapshot.java src/test/java/de/fourteen/TestDatabase.java \
+  .github/schema-compat.sh .github/schema-compat.test.sh \
   .shellcheckrc .github/shellcheck.sh .github/shellcheck.test.sh .devcontainer/install-shellcheck.sh; do
   if grep -qxF "$f" "$T/list"; then check "protected: $f" ok; else check "protected: $f" no; fi
 done
