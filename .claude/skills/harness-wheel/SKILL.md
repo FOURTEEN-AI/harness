@@ -52,7 +52,7 @@ attributes; do not write them into the HTML.
 
 The `.body` has up to three paragraphs, in this order, in English:
 
-- `<p class="impl"><b>In this project:</b> ...` what exists, with the real names of the harness
+- `<p class="impl"><b>In this harness:</b> ...` what exists, with the real names of the harness
   (scripts, Gradle tasks, workflows, architecture tests) in `<code>`, and what is missing. Only for
   entries the project has at least partly. Describe the mechanism of the harness, not the
   application built on it: no domain classes, use cases or data of a context (write "an API test
@@ -70,7 +70,7 @@ and runs where you say. Do not write what a check would do in theory.
 
 Tick only when the check does what its name promises in this project and runs automatically
 (hook or CI). A part that exists but leaves the point open stays unticked, and the gap is written
-in "In this project", for example "Only the static part ...", "Backend only ...". When it is
+in "In this harness", for example "Only the static part ...", "Backend only ...". When it is
 borderline, ask the user instead of deciding.
 
 To tick: add `checked` to the `<input>` and update `impl` and `when` to the new state, and
