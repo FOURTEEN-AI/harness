@@ -38,7 +38,7 @@
   .dot{stroke-width:1.5;cursor:pointer;stroke-linejoin:round}
   .dot.exposed{fill:var(--surface)}
   .glyph{pointer-events:none}
-  .own14{font:800 8px var(--font);fill:#495057;letter-spacing:-.04em}
+  .emoji{font-size:10px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
   .half-axis{stroke:#adb5bd;stroke-width:1;stroke-dasharray:3 3}
   .halfcap{font:700 11px var(--font);fill:var(--muted);letter-spacing:.08em}
   .center-num{font:700 46px var(--font);fill:var(--ink);text-anchor:middle}
@@ -304,7 +304,7 @@ const EXECS={det:'deterministic',llm:'LLM'};
 const ORIGINS={tool:'tool',own:'own development'};
 const REVIEW='prepared for asynchronous human review';
 const SVG='http://www.w3.org/2000/svg';
-const CX=420, CY=370, R0=92, R_BAND_MAX=250, R_DOT=260, R_EXEC=276, R_ORIGIN=290, R_EYE=304, R_LABEL=322, GAP=3;
+const CX=420, CY=370, R0=92, R_BAND_MAX=250, R_DOT=260, R_MARK=276, R_MARK_STEP=14, R_LABEL=322, GAP=3;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const CLR={harness:css('--harness'),param:css('--param'),project:css('--project')};
 const INK='#495057';
@@ -333,39 +333,33 @@ function shape(scope,x,y,filled){
      return el('polygon',{points:p,class:'dot',stroke:c,fill});}
   return el('circle',{cx:x,cy:y,r:4.6,class:'dot',stroke:c,fill});
 }
-// Marks around a dot: who runs it (gear or spark), how it is built (toolbox or 14), and the eye.
+// Marks around a dot, from the inside out: the robot for an LLM, the toolbox for a tool, and the eye.
+// Deterministic and own development have no mark.
+const EMOJI={llm:'\u{1F916}',tool:'\u{1F9F0}'};
 function glyph(kind,x,y){
   const g=el('g',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`,class:'glyph'});
-  if(kind==='det'){
-    g.appendChild(el('circle',{r:3.5,fill:'none',stroke:INK,'stroke-width':1.7,'stroke-dasharray':'1.35 1.1'}));
-    g.appendChild(el('circle',{r:2.1,fill:'none',stroke:INK,'stroke-width':1.1}));
-  }else if(kind==='llm'){
-    g.appendChild(el('path',{fill:INK,d:'M0,-4.8 C0.6,-1.1 1.1,-0.6 4.8,0 C1.1,0.6 0.6,1.1 0,4.8 C-0.6,1.1 -1.1,0.6 -4.8,0 C-1.1,-0.6 -0.6,-1.1 0,-4.8Z'}));
-  }else if(kind==='tool'){
-    g.appendChild(el('path',{d:'M-1.8,-1.4 V-3.4 H1.8 V-1.4',fill:'none',stroke:INK,'stroke-width':1.1}));
-    g.appendChild(el('rect',{x:-4.4,y:-1.6,width:8.8,height:5.4,rx:0.9,fill:INK}));
-    g.appendChild(el('line',{x1:-4.4,y1:0.6,x2:4.4,y2:0.6,stroke:'#fff','stroke-width':0.8}));
-  }else if(kind==='own'){
-    const t=el('text',{x:0,y:0.4,'text-anchor':'middle','dominant-baseline':'central',class:'own14'});
-    t.textContent='14'; g.appendChild(t);
+  if(EMOJI[kind]){
+    const t=el('text',{x:0,y:0.5,'text-anchor':'middle','dominant-baseline':'central',class:'emoji'});
+    t.textContent=EMOJI[kind]; g.appendChild(t);
   }else if(kind==='review'){
     g.appendChild(el('path',{d:'M-4.9,0 Q0,-4.4 4.9,0 Q0,4.4 -4.9,0Z',fill:'#fff',stroke:INK,'stroke-width':1.1}));
     g.appendChild(el('circle',{r:1.6,fill:INK}));
   }
   return g;
 }
+const marksOf=it=>[it.exec==='llm'&&'llm',it.origin==='tool'&&'tool',it.review&&'review'].filter(Boolean);
 function mini(child,label){
   const s=el('svg',{viewBox:'-6.5 -6.5 13 13',width:14,height:14,role:'img','aria-label':label});
   s.appendChild(child); return titled(s,label);
 }
-const glyphLabel={det:EXECS.det,llm:EXECS.llm,tool:ORIGINS.tool,own:ORIGINS.own,review:REVIEW};
+const glyphLabel={llm:EXECS.llm,tool:ORIGINS.tool,review:REVIEW};
 
 // List: the chip is the scope, the marks follow the name.
 groups.forEach(g=>g.items.forEach(it=>{
   const chip=it.li.querySelector('.chip');
   chip.appendChild(mini(shape(it.scope,0,0.4,true),'scope: '+SCOPES[it.scope][0]));
   const marks=document.createElement('span'); marks.className='marks';
-  [it.exec,it.origin].concat(it.review?['review']:[]).forEach(k=>marks.appendChild(mini(glyph(k,0,0),glyphLabel[k])));
+  marksOf(it).forEach(k=>marks.appendChild(mini(glyph(k,0,0),glyphLabel[k])));
   it.li.querySelector('.name').after(marks);
 }));
 
@@ -455,14 +449,12 @@ function build(){
       d.addEventListener('mouseleave',hideTip);
       d.addEventListener('click',()=>openModal(it));
       svg.appendChild(d);
-      svg.appendChild(glyph(it.exec,...xy(R_EXEC,aa)));
-      svg.appendChild(glyph(it.origin,...xy(R_ORIGIN,aa)));
-      if(it.review) svg.appendChild(glyph('review',...xy(R_EYE,aa)));
+      marksOf(it).forEach((k,i)=>svg.appendChild(glyph(k,...xy(R_MARK+R_MARK_STEP*i,aa))));
       it.li.classList.toggle('off',!it.covered);
     });
   });
   // the axis between the two halves, and their names
-  svg.appendChild(el('line',{x1:CX,y1:CY-R_EYE-8,x2:CX,y2:CY+R_EYE+8,class:'half-axis'}));
+  svg.appendChild(el('line',{x1:CX,y1:CY-R_LABEL+10,x2:CX,y2:CY+R_LABEL-10,class:'half-axis'}));
   [['gen',CX-14,'end'],['ver',CX+14,'start']].forEach(([side,x,anchor])=>{
     const t=el('text',{x,y:22,class:'halfcap','text-anchor':anchor}); t.textContent=SIDES[side].toUpperCase(); svg.appendChild(t);
   });
@@ -478,7 +470,9 @@ function build(){
   const add=(node,text)=>{const s=document.createElement('span'); s.appendChild(mini(node,text)); s.append(text); lg.appendChild(s);};
   Object.entries(SCOPES).forEach(([k,[w,d]])=>add(shape(k,0,0.4,true),`${w}: ${d}`));
   add(shape('harness',0,0.4,true),'filled = covered'); add(shape('harness',0,0.4,false),'hollow = gap');
-  ['det','llm','tool','own','review'].forEach(k=>add(glyph(k,0,0),glyphLabel[k]));
+  add(glyph('llm',0,0),'LLM (no mark: deterministic)');
+  add(glyph('tool',0,0),'tool (no mark: own development)');
+  add(glyph('review',0,0),REVIEW);
 }
 
 function describe(it){
