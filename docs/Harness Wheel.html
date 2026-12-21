@@ -477,8 +477,13 @@ function build(){
 {
   const lg=document.getElementById('legend');
   const add=(node,text)=>{const s=document.createElement('span'); s.appendChild(mini(node,text)); s.append(text); lg.appendChild(s);};
-  Object.entries(SCOPES).forEach(([k,[w,d]])=>{add(shape(k,0,0.4,true),w); lg.lastChild.title=d;});
-  add(shape('harness',0,0.4,true),'filled = covered'); add(shape('harness',0,0.4,false),'hollow = gap');
+  Object.entries(SCOPES).forEach(([k,[w,d]])=>{
+    add(shape(k,0,0.4,true),w+' covered'); lg.lastChild.title=d;
+    add(shape(k,0,0.4,false),w+' gap'); lg.lastChild.title=d;
+    const part=shape(k,0,0.4,true); part.setAttribute('fill-opacity','.4');
+    add(part,w+' partly'); lg.lastChild.title=d;
+    const br0=document.createElement('span'); br0.className='lg-break'; lg.appendChild(br0);
+  });
   add(glyph('review',0,0),'async human review');
   const br=document.createElement('span'); br.className='lg-break'; lg.appendChild(br);
   add(glyph('llm',0,0),'LLM'); add(glyph('det',0,0),'deterministic');
