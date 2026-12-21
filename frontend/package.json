@@ -24,7 +24,7 @@
     "@cspell/dict-de-de": "^4.1.4",
     "@eslint/js": "^10.0.1",
     "@mermaid-js/mermaid-cli": "^12.2.0",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@stoplight/spectral-cli": "^6.17.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
