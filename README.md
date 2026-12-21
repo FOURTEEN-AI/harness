@@ -11,9 +11,9 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
    tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
 - [EventStorming](eventstorming/README.md): the specification of a bounded context as a YAML file that the
    build checks against the code. The [board](docs/eventstorming/Notizen.md) is generated from it.
-- [Harness Coverage Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
+- [Harness Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
    runs, and how. Published from the `gh-pages` branch, which holds only this page; the source is
-   [docs/Harness Coverage Wheel.html](docs/Harness%20Coverage%20Wheel.html).
+   [docs/Harness Wheel.html](docs/Harness%20Wheel.html).
 
 ## Develop
 
@@ -103,7 +103,6 @@ an event changes only additively, a break needs a migration of the outbox in the
 
 `.githooks/pre-commit` refuses a commit with a secret (gitleaks), a typo, a Markdown finding, a
 diagram that does not render, a configuration that breaks a policy (`policy/`), or Java or TypeScript that does not compile under the type checks.
-It also refuses a commit on `main` in the main checkout while another git worktree exists.
 `.githooks/pre-push` refuses a push while `origin` has commits of the branch that you do not have;
 the old versions of your own commits after a rebase or an amend do not count (push them with
 `--force-with-lease`), and `ALLOW_REWRITE=1` lets a deliberate drop pass.

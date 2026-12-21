@@ -16,9 +16,9 @@ fixture() {
   cd "$T/r" || exit 1
   git init -q
   {
-    echo '<li data-class="R" data-id="contract-tests" data-na data-closed="Yes"><input type="checkbox" disabled></li>'
-    echo '<li data-class="G" data-id="symbolic-execution" data-na data-closed="Partial"><input type="checkbox" disabled></li>'
-  } > "docs/Harness Coverage Wheel.html"
+    echo '<li data-id="contract-tests" data-na><input type="checkbox" disabled></li>'
+    echo '<li data-id="symbolic-execution" data-na><input type="checkbox" disabled></li>'
+  } > "docs/Harness Wheel.html"
   echo "rootProject.name = 'notes'" > settings.gradle
   printf "tasks.named('processResources') {\n\tfrom(tasks.named('frontendBuild')) {\n\t\tinto 'static'\n\t}\n}\n" > build.gradle
   printf 'FROM x\nCOPY build/libs/notes.jar app.jar\n' > Dockerfile
@@ -46,7 +46,7 @@ fixture; echo '' > build.gradle; change; expect "frontend not in the jar" 1 "no 
 fixture; echo "fetch('/api/notes')" > mobile.js; change; expect "another caller of /api/" 1 "another file calls /api/"
 fixture; echo 'int main(){}' > main.c; change; expect "C code" 1 "C, C++ or Rust"
 fixture; rm src/main/java/A.java; git rm -q --cached src/main/java/A.java; expect "no Java" 1 "no longer Java plus TypeScript"
-fixture; echo '<li data-class="R" data-id="new-check" data-na data-closed="No"></li>' >> "docs/Harness Coverage Wheel.html"; change
+fixture; echo '<li data-id="new-check" data-na></li>' >> "docs/Harness Wheel.html"; change
 expect "n/a without premises" 1 "has no premises for it"
-fixture; echo > "docs/Harness Coverage Wheel.html"; change; expect "no n/a entry at all" 1 "no n/a entry found"
+fixture; echo > "docs/Harness Wheel.html"; change; expect "no n/a entry at all" 1 "no n/a entry found"
 exit "$failed"

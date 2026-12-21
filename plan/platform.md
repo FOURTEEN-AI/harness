@@ -8,7 +8,7 @@ Ein Portal als Web-App. Ein Kunde ohne eigene IT bekommt darin eine Anwendung, d
 
 ## Bestandteile
 
-- **Blueprint:** frei, zum Kopieren. Das Grundgerüst der Anwendung mit Standard-Checks und Coverage Wheel.
+- **Blueprint:** frei, zum Kopieren. Das Grundgerüst der Anwendung mit Standard-Checks und Harness Wheel.
 - **Gates:** EventStorming-Gate und Domain-Modell-Generator. Sie laufen im Portal. Das CI des Kunden ruft sie auf.
 - **Agentischer Workflow:** schneidet die Features und baut sie, jeweils mit einem Pull Request ins Repo des Kunden.
 - **Konto und Abrechnung:** Konto, Stufe, Token und Laufzeit.

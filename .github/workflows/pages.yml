@@ -1,13 +1,13 @@
 name: Pages
 
-# Publishes docs/Harness Coverage Wheel.html as index.html on the gh-pages branch, which GitHub
+# Publishes docs/Harness Wheel.html as index.html on the gh-pages branch, which GitHub
 # Pages serves at https://fourteen-ai.github.io/harness/. The branch holds only index.html and
 # .nojekyll.
 on:
   push:
     branches: [main]
     paths:
-      - docs/Harness Coverage Wheel.html
+      - docs/Harness Wheel.html
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ jobs:
           git fetch origin gh-pages
           git worktree add "$RUNNER_TEMP/pages" origin/gh-pages
           cd "$RUNNER_TEMP/pages"
-          cp "$GITHUB_WORKSPACE/docs/Harness Coverage Wheel.html" index.html
+          cp "$GITHUB_WORKSPACE/docs/Harness Wheel.html" index.html
           touch .nojekyll
           git add index.html .nojekyll
           if git diff --cached --quiet; then

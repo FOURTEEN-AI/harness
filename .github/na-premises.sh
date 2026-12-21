@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks that every entry of the Harness Coverage Wheel marked n/a (data-na) still holds. An n/a is
+# Checks that every entry of the Harness Wheel marked n/a (data-na) still holds. An n/a is
 # a decision that rests on facts about the project ("one consumer, one provider, one jar"); when a
 # fact changes, the decision has to be made again. Each n/a entry has its premises below, as a
 # function named like its data-id. An n/a entry without a function fails: a new n/a comes with the
@@ -10,7 +10,7 @@
 set -uo pipefail
 root="${NA_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$root" || exit 1
-wheel="docs/Harness Coverage Wheel.html"
+wheel="docs/Harness Wheel.html"
 
 files() { git ls-files "$@"; }
 

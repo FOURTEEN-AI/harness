@@ -16,7 +16,7 @@ Meilenstein: der erste zahlende Kunde.
 
 | Teil | Inhalt | Lizenz und Preis |
 |------|--------|------------------|
-| Blueprint | Spring Boot, React, Fly.io, Standard-Checks, Coverage Wheel | frei, MIT oder Apache, zum Kopieren |
+| Blueprint | Spring Boot, React, Fly.io, Standard-Checks, Harness Wheel | frei, MIT oder Apache, zum Kopieren |
 | Portal | EventStorming-Gate, Domain-Modell-Generator, agentischer Workflow | bezahlt, läuft nur bei uns |
 
 Regeln:
@@ -24,7 +24,7 @@ Regeln:
 - Standard-Checks sind immer frei.
 - Alles, was wir betreiben, kostet. Eigene Gates kosten grundsätzlich.
 - Die eigenen Gates sind nur gemeinsam erhältlich, weil sie zusammen am besten wirken. Es gibt keine Abrechnung pro Gate.
-- Das Coverage Wheel bleibt frei und ist Reichweite. Es ist eine Adaption der Idee, ohne übernommenen fremden Code oder Text. Ein Quellenhinweis für das Konzept fehlt noch.
+- Das Harness Wheel bleibt frei und ist Reichweite. Es ist eine Adaption der Idee, ohne übernommenen fremden Code oder Text. Ein Quellenhinweis für das Konzept fehlt noch.
 - Der Blueprint ist an einen Stack gebunden: ein Stack, dafür tief.
 
 ## Differenzierung
