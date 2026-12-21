@@ -89,7 +89,10 @@ report() {
   } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" >&2
   if [ -z "$declared" ]; then
     echo "harness-integrity: undeclared. If the change is intended, say why in a commit message: $keyword: <reason>" >&2
-    echo "harness-integrity: declare only when the task needs the change and name the real reason; never to get green, and never to loosen a gate." >&2
+    case "$keyword" in
+      Schema-Change) echo "harness-integrity: declare only when the running version still starts and reads its data; a fix of an applied migration is a new migration. Never declare to get green." >&2 ;;
+      *) echo "harness-integrity: declare only when the task needs the change and name the real reason; never to get green, and never to loosen a gate." >&2 ;;
+    esac
     return 1
   fi
   {
