@@ -38,7 +38,6 @@
   .dot{stroke-width:1.8;cursor:pointer;stroke-linejoin:round}
   .dot.exposed{fill:var(--surface)}
   .glyph{pointer-events:none}
-  .own14{font:800 8px var(--font);fill:#495057;letter-spacing:-.04em}
   .mark .emoji{font-size:14px}
   .emoji{font-size:10px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
   .half-axis{stroke:#adb5bd;stroke-width:1;stroke-dasharray:3 3}
@@ -344,13 +343,15 @@ function shape(scope,x,y,filled,k=1){
      return el('polygon',{points:p,class:'dot',stroke:c,fill});}
   return el('circle',{cx:x,cy:y,r:4.6*k,class:'dot',stroke:c,fill});
 }
-// Marks: the robot for an LLM, the gear for deterministic, a small 14 for our own development, the
+// Marks: the robot for an LLM, the gear for deterministic, the round 14 logo for our own development, the
 // toolbox for a tool, and the eye for the review.
+const OWN_LOGO='data:image/png;base64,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';
 const EMOJI={llm:'\u{1F916}',det:'\u{2699}\u{FE0F}',tool:'\u{1F9F0}',review:'\u{1F441}\u{FE0F}'};
 function glyph(kind,x,y,cls=''){
   const g=el('g',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`,class:('glyph '+cls).trim()});
-  const t=el('text',{x:0,y:0.5,'text-anchor':'middle','dominant-baseline':'central',class:EMOJI[kind]?'emoji':'own14'});
-  t.textContent=EMOJI[kind]||'14'; g.appendChild(t);
+  if(kind==='own'){g.appendChild(el('image',{href:OWN_LOGO,x:-5.5,y:-5,width:11,height:11}));return g;}
+  const t=el('text',{x:0,y:0.5,'text-anchor':'middle','dominant-baseline':'central',class:'emoji'});
+  t.textContent=EMOJI[kind]; g.appendChild(t);
   return g;
 }
 // The wheel shows only the eye; the details (list and popup) show every mark.
