@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class NotizenTest extends SzenarioTest<NotizenStufe, NotizenStufe, NotizenStufe> {
 
     @Test
-    @Description("Eine Notiz speichern")
+    @Description("Eine Notiz wird gespeichert")
     void eine_Notiz_speichern() {
         wenn().ich_die_Notiz_$_speichere("Milch kaufen");
         dann().zeigt_die_Liste_die_Notizen_$_in_dieser_Reihenfolge("Milch kaufen")
@@ -38,7 +38,7 @@ class NotizenTest extends SzenarioTest<NotizenStufe, NotizenStufe, NotizenStufe>
     }
 
     @Test
-    @Description("Eine Notiz entfernen")
+    @Description("Eine Notiz wird entfernt")
     void eine_Notiz_loeschen() {
         angenommen().eine_Notiz_$_existiert("Milch kaufen");
         wenn().ich_die_Notiz_$_loesche("Milch kaufen");
@@ -46,7 +46,7 @@ class NotizenTest extends SzenarioTest<NotizenStufe, NotizenStufe, NotizenStufe>
     }
 
     @Test
-    @Description("Eine unbekannte Notiz entfernen")
+    @Description("Eine unbekannte Notiz kann nicht entfernt werden")
     void eine_unbekannte_Notiz_loeschen() {
         wenn().ich_eine_unbekannte_Notiz_loesche();
         dann().wird_die_Notiz_nicht_gefunden();
