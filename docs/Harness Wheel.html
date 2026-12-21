@@ -335,8 +335,8 @@ function shape(scope,x,y,filled){
      return el('polygon',{points:p,class:'dot',stroke:c,fill});}
   return el('circle',{cx:x,cy:y,r:4.6,class:'dot',stroke:c,fill});
 }
-// Marks around a dot, from the inside out: the robot for an LLM, a small 14 for our own development,
-// and the eye. Deterministic and a tool have no mark.
+// Marks: the robot for an LLM, the gear for deterministic, a small 14 for our own development, the
+// toolbox for a tool, and the eye for the review.
 const EMOJI={llm:'\u{1F916}',det:'\u{2699}\u{FE0F}',tool:'\u{1F9F0}',review:'\u{1F441}\u{FE0F}'};
 function glyph(kind,x,y){
   const g=el('g',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`,class:'glyph'});
@@ -344,8 +344,8 @@ function glyph(kind,x,y){
   t.textContent=EMOJI[kind]||'14'; g.appendChild(t);
   return g;
 }
-const marksOf=it=>[it.exec==='llm'&&'llm',it.origin==='own'&&'own',it.review&&'review'].filter(Boolean);
-// The details (list and popup) also show the gear for deterministic and the toolbox for a tool.
+// The wheel shows only the eye; the details (list and popup) show every mark.
+const marksOf=it=>it.review?['review']:[];
 const detailMarksOf=it=>[it.exec,it.origin].concat(it.review?['review']:[]);
 function mini(child,label){
   const s=el('svg',{viewBox:'-6.5 -6.5 13 13',width:14,height:14,role:'img','aria-label':label});
@@ -469,8 +469,8 @@ function build(){
   const add=(node,text)=>{const s=document.createElement('span'); s.appendChild(mini(node,text)); s.append(text); lg.appendChild(s);};
   Object.entries(SCOPES).forEach(([k,[w,d]])=>add(shape(k,0,0.4,true),`${w}: ${d}`));
   add(shape('harness',0,0.4,true),'filled = covered'); add(shape('harness',0,0.4,false),'hollow = gap');
-  add(glyph('llm',0,0),'LLM'); add(glyph('det',0,0),'deterministic (list only)');
-  add(glyph('own',0,0),'own development'); add(glyph('tool',0,0),'tool (list only)');
+  add(glyph('llm',0,0),'LLM (list only)'); add(glyph('det',0,0),'deterministic (list only)');
+  add(glyph('own',0,0),'own development (list only)'); add(glyph('tool',0,0),'tool (list only)');
   add(glyph('review',0,0),REVIEW);
 }
 
