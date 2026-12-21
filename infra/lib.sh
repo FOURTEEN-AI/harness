@@ -8,7 +8,8 @@ flyctl() {
   local err attempt=1 status
   err=$(mktemp)
   while :; do
-    if command flyctl "$@" 2> "$err"; then status=0; else status=$?; fi
+    # FLY_HOME: a home of flyctl's own (its agent and WireGuard keys), see restore-check.sh.
+    if HOME=${FLY_HOME:-$HOME} command flyctl "$@" 2> "$err"; then status=0; else status=$?; fi
     cat "$err" >&2
     if [ "$status" -eq 0 ] || [ "$attempt" -ge 3 ] || ! grep -q 'status 401' "$err"; then break; fi
     attempt=$((attempt + 1)); sleep "${FLYCTL_RETRY_DELAY:-10}"

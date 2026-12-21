@@ -33,6 +33,17 @@ class SchemaDiffTest {
     private static final Path MIGRATIONS = Path.of("src/main/resources/de/fourteen");
     private static final String MIGRATION_LOCATION = "classpath:de/fourteen/*/migration";
 
+    /**
+     * The migrations whose tables production had before Flyway (the app created them at its start).
+     * Only these make the database from before Flyway: a later migration runs once, after the
+     * baseline, as in production.
+     */
+    private static final List<Path> BEFORE_FLYWAY =
+            List.of(
+                    MIGRATIONS.resolve("notizen/migration/V20261221_01__notizen_schema.sql"),
+                    MIGRATIONS.resolve(
+                            "erinnerungen/migration/V20261221_02__erinnerungen_schema.sql"));
+
     /** Statements that lose data or can fail on rows that exist. */
     private static final Pattern RISKY =
             Pattern.compile(
@@ -85,7 +96,7 @@ class SchemaDiffTest {
             throws SQLException, IOException {
         try (Connection connection = database.connect();
                 Statement statement = connection.createStatement()) {
-            for (Path migration : migrationFiles()) {
+            for (Path migration : BEFORE_FLYWAY) {
                 statement.execute(Files.readString(migration));
             }
             statement.execute("insert into note (text) values ('bleibt')");

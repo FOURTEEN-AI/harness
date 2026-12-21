@@ -11,8 +11,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.flywaydb.core.api.MigrationInfo;
+import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -27,6 +29,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class MigrationDryRunTest {
 
     private static final Path SEED = Path.of("src/test/resources/schema/seed");
+    private static final Path MIGRATIONS = Path.of("src/main/resources/de/fourteen");
     private static final String LOCATIONS = "classpath:de/fourteen/*/migration";
 
     @Test
@@ -103,12 +106,34 @@ class MigrationDryRunTest {
 
     /** A migration that deletes rows on purpose says why, as SchemaDiffTest demands. */
     private static boolean explainsRisk(MigrationInfo migration) {
-        try (Stream<Path> files = Files.walk(Path.of("src/main/resources/de/fourteen"))) {
-            return files.filter(p -> p.getFileName().toString().equals(migration.getScript()))
-                    .anyMatch(MigrationDryRunTest::carriesReason);
+        return migrationFile(migration.getVersion())
+                .map(MigrationDryRunTest::carriesReason)
+                .orElseThrow(
+                        () -> new IllegalStateException("no file of " + migration.getScript()));
+    }
+
+    /**
+     * The file of a migration, found by its version: {@code getScript()} is a path relative to the
+     * location, and the wildcard of the location makes that path differ from the file name.
+     */
+    static Optional<Path> migrationFile(MigrationVersion version) {
+        String prefix = "V" + version.getVersion().replace('.', '_') + "__";
+        try (Stream<Path> files = Files.walk(MIGRATIONS)) {
+            return files.filter(p -> p.getFileName().toString().startsWith(prefix))
+                    .filter(p -> p.getFileName().toString().endsWith(".sql"))
+                    .findFirst();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    @Test
+    void finds_the_file_of_a_migration_by_its_version() {
+        assertThat(migrationFile(MigrationVersion.fromVersion("20261221.02")))
+                .hasValue(
+                        MIGRATIONS.resolve(
+                                "erinnerungen/migration/V20261221_02__erinnerungen_schema.sql"));
+        assertThat(migrationFile(MigrationVersion.fromVersion("19700101.01"))).isEmpty();
     }
 
     private static boolean carriesReason(Path migration) {

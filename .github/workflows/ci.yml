@@ -471,9 +471,52 @@ jobs:
           subject-path: build/libs/notes.jar
           sbom-path: ${{ runner.temp }}/sbom.cdx.json
 
-  deploy:
-    needs: [build, image-scan, dast, policy, attest]
+  # Which migrations production does not have yet: the diff from the commit of the last successful
+  # run of this workflow on main (its deploy succeeded), not from the push before. A deploy that was
+  # cancelled by a newer push, or that failed, did not bring its migrations to production, so the
+  # next deploy must check them. Without such a run, every migration counts as new.
+  pending-migrations:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: diff
+        run: |
+          deployed=$(gh run list --workflow ci.yml --branch main --status success --limit 50 \
+            --json headSha,event --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")] | first | .headSha // empty')
+          changed=true
+          if [ -n "$deployed" ] && git fetch -q --depth=1 origin "$deployed" \
+            && git diff --quiet "$deployed" HEAD -- 'src/main/resources/de/fourteen/*/migration/*'; then
+            changed=false
+          fi
+          echo "Deployed: ${deployed:-unknown}. Migrations since then: $changed." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # A migration runs on production for the first time when the new version starts. When the
+  # migrations differ from the deployed ones, they run on a copy of the latest snapshot first
+  # (migrate-copy.yml); a failure stops the deploy, and production is never touched.
+  migrate-copy:
+    needs: [build, pending-migrations]
+    if: needs.pending-migrations.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/migrate-copy.yml
+    with:
+      count-notes: false
+    secrets:
+      FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+
+  deploy:
+    needs: [build, image-scan, dast, policy, attest, pending-migrations, migrate-copy]
+    # migrate-copy is skipped when no migration changed; a skipped job is no failure.
+    if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     concurrency: deploy
     permissions:
@@ -495,35 +538,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-      # A migration runs on production for the first time when the new version starts. When this
-      # push changes one, it runs on a restored copy of the latest snapshot first (infra/migrate-check.sh);
-      # a failure stops the deploy, and production is never touched. The org token of the restore
-      # does not reach the Gradle build.
-      - name: Does the push change a migration?
-        id: migrations
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          changed=true
-          if [[ "$BEFORE" =~ ^[0-9a-f]+$ && ! "$BEFORE" =~ ^0+$ ]] && git fetch -q --depth=1 origin "$BEFORE" \
-            && git diff --quiet "$BEFORE" HEAD -- 'src/main/resources/de/fourteen/*/migration/*'; then
-            changed=false
-          fi
-          echo "changed=$changed" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        if: steps.migrations.outputs.changed == 'true'
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        if: steps.migrations.outputs.changed == 'true'
-      - name: Migrate a copy of production
-        if: steps.migrations.outputs.changed == 'true'
-        run: infra/restore-check.sh
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
-          FLY_ORG: ${{ vars.FLY_ORG }}
-          SKIP_NOTE_COUNT: "1"
       - run: flyctl deploy --remote-only --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

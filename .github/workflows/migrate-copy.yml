@@ -1,0 +1,53 @@
+name: Migrate a copy of production
+
+# Restores the latest snapshot of production into a scratch database, dumps it, and runs the
+# migrations of this checkout on the dump in a local Postgres (infra/restore-check.sh,
+# infra/migrate-check.sh). Called by ci.yml before the deploy and by infra.yml on Monday night.
+# The org token is only in the step that restores and dumps, which runs before any code of the
+# build and leaves neither the flyctl agent nor its WireGuard keys behind. The step that runs Gradle
+# has no token. A job of its own, so the deploy token is never on a runner that ran the build.
+
+on:
+  workflow_call:
+    inputs:
+      count-notes:
+        description: Fail when the copy has no notes (not for the deploy, an empty database is fine there)
+        type: boolean
+        default: true
+    secrets:
+      FLY_ORG_TOKEN:
+        required: true
+
+jobs:
+  migrate-copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The group of the deploy and of infra.yml: the scratch database has one name.
+    concurrency: deploy
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - name: Restore the latest snapshot and dump the copy
+        run: infra/restore-check.sh
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+          FLY_ORG: ${{ vars.FLY_ORG }}
+          SKIP_NOTE_COUNT: ${{ !inputs.count-notes && '1' || '' }}
+          DUMP: ${{ runner.temp }}/production-copy.dump
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+      # Read only: the build that runs here must not write the cache that other jobs restore.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
+      - name: Migrate the copy (no token)
+        run: infra/migrate-check.sh "$RUNNER_TEMP/production-copy.dump" harness_fourteen_it
+      - name: Remove the dump
+        if: always()
+        run: rm -f "$RUNNER_TEMP/production-copy.dump"

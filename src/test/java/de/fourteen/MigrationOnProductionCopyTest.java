@@ -17,8 +17,9 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
  * The migrations on a copy of the production database, before the deploy: {@code
- * infra/restore-check.sh} restores the latest snapshot into a scratch database and runs this test
- * against it through a local proxy ({@code MIGRATION_COPY_URL}, {@code MIGRATION_COPY_USER}, {@code
+ * infra/restore-check.sh} restores the latest snapshot into a scratch database and dumps it, and
+ * {@code infra/migrate-check.sh} loads the dump into a Postgres in Docker and runs this test
+ * against it ({@code MIGRATION_COPY_URL}, {@code MIGRATION_COPY_USER}, {@code
  * MIGRATION_COPY_PASSWORD}). Without them the test is skipped. It migrates the way the app does at
  * its start (baseline on a database without history), keeps its rows, and the schema that results
  * must be the committed snapshot: a table that someone changed in production by hand shows up here
