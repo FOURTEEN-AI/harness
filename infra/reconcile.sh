@@ -33,6 +33,16 @@ if [ "$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .config.gue
   flyctl machine update "$machine" --app "$DB_APP" --vm-memory 512 --yes
   changed "set the memory of $DB_APP to 512 MB"
 fi
+# The major version that runs is not repaired: an upgrade is a migration (dump and restore). A
+# difference from infra/postgres/production is reported, so that the file stays true; the pull
+# requests of Dependabot for a new version wait for it (PostgresVersionTest).
+running=$(flyctl ssh console --app "$DB_APP" --command "postgres --version" 2> /dev/null \
+  | tr -d '\r' | sed -nE 's/^postgres \(PostgreSQL\) ([0-9]+).*/\1/p' | tail -1 || true)
+if [ -z "$running" ]; then
+  changed "could not read the PostgreSQL version of $DB_APP"
+elif [ "$running" != "$(postgres_production_major)" ]; then
+  changed "$DB_APP runs PostgreSQL $running, infra/postgres/production says $(postgres_production_major)"
+fi
 volumes=$(flyctl volumes list --app "$DB_APP" --json)
 volume=$(jq -r 'first | .id' <<< "$volumes")
 if [ "$(jq -r 'first | .snapshot_retention // empty' <<< "$volumes")" != 30 ]; then

@@ -22,6 +22,7 @@ writes='apps create|postgres create|machine update|machines destroy|postgres att
 healthy() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
   on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
@@ -44,9 +45,17 @@ t_reconcile_changes_nothing_when_all_is_right() {
   not_called "$writes" && [ ! -s "$REPORT" ] || { echo "  report: $(cat "$REPORT")"; return 1; }
 }
 
+t_reconcile_reports_a_postgres_version_that_production_does_not_run_as_the_file_says() {
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) 17.2 (Ubuntu)'
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  not_called "$writes" && grep -q 'runs PostgreSQL 17, infra/postgres/production says' "$REPORT" || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
+
 t_reconcile_repairs_memory_and_extra_machine() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
   on flyctl 'machines list --app notes-test --json' '[{"id":"b","created_at":"2026-02-01T00:00:00Z"},{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
@@ -58,6 +67,7 @@ t_reconcile_repairs_memory_and_extra_machine() {
 t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":5}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"}]'
@@ -69,6 +79,7 @@ t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
 t_reconcile_builds_from_nothing_and_does_not_print_the_database_url() {
   on flyctl 'apps list*' '[]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1"}]'
   on flyctl 'secrets list*' '[]'
   on flyctl 'machines list --app notes-test --json' '[]'
@@ -93,6 +104,7 @@ t_reconcile_removes_an_old_scratch_and_leaves_a_running_one() {
   on flyctl 'machines list --app notes-test-restore-2-1 *' "[{\"id\":\"s2\",\"created_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
   on flyctl 'machines list --app notes-test-restore-3-1 *' '[]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
   on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
