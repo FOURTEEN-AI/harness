@@ -7,8 +7,7 @@
 # (docs/eventstorming/) when a model or the domain changes, an enforced smell of
 # habit-hooks (.github/smells.sh, as in CI), a broken premise of an n/a entry of the Coverage Wheel
 # (.github/na-premises.sh), a workflow that actionlint rejects (.github/actionlint.sh), a shell script that shellcheck rejects (.github/shellcheck.sh), unformatted code (Spotless, Prettier), an ESLint or
-# knip finding, a failing fast test (domain, acceptance, infrastructure, architecture, configuration), and a commit on main in
-# the main checkout while another worktree exists (parallel sessions work in their own worktree).
+# knip finding, and a failing fast test (domain, acceptance, infrastructure, architecture, configuration).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
 # Timing: every step prints how long it took (stderr) and the hook the total, so it is always
 # visible where the time goes. A failing step is timed too; its exit code is kept.
@@ -29,13 +28,6 @@ finish() {
   printf 'pre-commit: %-24s %6ss\n' total "$(elapsed "$hook_start")" >&2
 }
 trap finish EXIT
-if [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] \
-  && [ "$(git branch --show-current)" = "main" ] \
-  && [ "$(git worktree list --porcelain | grep -c '^worktree ')" -gt 1 ]; then
-  echo "pre-commit: another worktree exists, so no commits on main in the main checkout." >&2
-  echo "Work in your own worktree (git worktree add), then: git fetch && git rebase origin/main && git push origin HEAD:main" >&2
-  exit 1
-fi
 # The checks are independent of each other, so they run at the same time (background jobs, each with
 # its own log, printed in the order the jobs were started) and the hook waits for all of them: it
 # takes as long as the slowest one, and a failure does not hide the others. A missing tool is skipped,

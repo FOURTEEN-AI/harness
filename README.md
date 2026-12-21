@@ -103,7 +103,6 @@ an event changes only additively, a break needs a migration of the outbox in the
 
 `.githooks/pre-commit` refuses a commit with a secret (gitleaks), a typo, a Markdown finding, a
 diagram that does not render, a configuration that breaks a policy (`policy/`), or Java or TypeScript that does not compile under the type checks.
-It also refuses a commit on `main` in the main checkout while another git worktree exists.
 `.githooks/pre-push` refuses a push while `origin` has commits of the branch that you do not have;
 the old versions of your own commits after a rebase or an amend do not count (push them with
 `--force-with-lease`), and `ALLOW_REWRITE=1` lets a deliberate drop pass.
