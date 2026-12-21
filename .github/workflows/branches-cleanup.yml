@@ -1,0 +1,54 @@
+name: Branches cleanup
+
+# Deletes the branches nobody needs: no open pull request, no commit for 7 days, and either a
+# branch of Dependabot (a closed or superseded update leaves it behind) or a branch whose commits
+# are all in `main` already. `main`, `gh-pages` and every branch with an open pull request stay.
+# Dependabot opens a deleted branch again when the update is still due. Runs only code of `main`;
+# `dry_run` lists what would go and deletes nothing.
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List the branches, delete none
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DEFAULT: ${{ github.event.repository.default_branch }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Delete the orphaned branches
+        run: |
+          cutoff=$(date -u -d '7 days ago' +%s)
+          open=$(gh pr list --state open --limit 1000 --json headRefName,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not) | .headRefName]')
+          for branch in $(gh api --paginate "repos/$GH_REPO/branches" --jq '.[].name'); do
+            case "$branch" in "$DEFAULT"|gh-pages) continue ;; esac
+            if jq -e --arg b "$branch" 'index($b)' <<< "$open" > /dev/null; then continue; fi
+            last=$(gh api "repos/$GH_REPO/commits/$branch" --jq .commit.committer.date)
+            if [ "$(date -u -d "$last" +%s)" -gt "$cutoff" ]; then continue; fi
+            ahead=$(gh api "repos/$GH_REPO/compare/$DEFAULT...$branch" --jq .ahead_by)
+            case "$branch" in
+              dependabot/*) ;;
+              *) [ "$ahead" = 0 ] || continue ;;
+            esac
+            if [ "$DRY_RUN" = true ]; then
+              echo "Would delete $branch (ahead of $DEFAULT by $ahead, last commit $last)"
+            else
+              echo "Deleting $branch (ahead of $DEFAULT by $ahead, last commit $last)"
+              gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch"
+            fi
+          done
