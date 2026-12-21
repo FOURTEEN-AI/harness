@@ -9,7 +9,8 @@
 # Nothing to check when the branch does not change a migration, or when `main` has no migrations yet
 # (the first change that introduces them). Against `origin/main`; override with SCHEMA_COMPAT_BASE.
 # The tests: SCHEMA_COMPAT_TESTS (default `*ApiTest`). Exit 0: compatible or nothing to check.
-# 1: a test of `main` fails on the schema of the branch. 2: no base.
+# 1: a test of `main` fails on the schema of the branch, or a new migration is not newer than every
+# migration of the base. 2: no base.
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -25,6 +26,24 @@ fi
 if ! git ls-tree -r --name-only "$base" | grep -E '^src/main/resources/de/fourteen/[^/]+/migration/V' > /dev/null; then
   echo "schema-compat: $base has no migrations yet, nothing to check."
   exit 0
+fi
+
+# Order: Flyway refuses to start when a migration has a lower version than one that already ran
+# (out-of-order is off). Versions are dates, and a branch can be older than a migration that was
+# merged meanwhile; such a migration needs a new version, higher than every one on the base.
+version() { sed -E 's|.*/V([0-9]{8}_[0-9]{2})__[^/]*$|\1|'; }
+newest=$(git ls-tree -r --name-only "$base" | grep -E '^src/main/resources/de/fourteen/[^/]+/migration/V[^/]+\.sql$' | version | sort | tail -1)
+older=()
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  v=$(version <<< "$file")
+  [[ "$v" > "$newest" ]] || older+=("$file (V$v, the base has V$newest)")
+done < <({ git diff --name-only --diff-filter=A "$base" -- "$migrations"; git ls-files --others --exclude-standard -- "$migrations"; } | grep -E '/V[^/]+\.sql$' || true)
+if [ "${#older[@]}" -gt 0 ]; then
+  echo "schema-compat: new migrations must have a higher version than every migration of $base;" \
+    "Flyway would refuse to start. Rename them to a version after V$newest:" >&2
+  printf '  %s\n' "${older[@]}" >&2
+  exit 1
 fi
 
 work="$(mktemp -d)"

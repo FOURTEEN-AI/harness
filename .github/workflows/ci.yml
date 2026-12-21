@@ -162,7 +162,9 @@ jobs:
 
   # The version on main must work on the new schema (.github/schema-compat.sh): it is what runs in
   # production and what a rollback goes back to. The integration tests of main run on the migrations
-  # of the branch. Nothing to do when the branch changes no migration.
+  # of the branch, and a new migration must be newer than every one of main. Nothing to do when the
+  # branch changes no migration. On a push to main the base is the commit before the push: a branch
+  # merged without being up to date is checked there, before the deploy.
   schema-compat:
     runs-on: ubuntu-24.04
     permissions:
@@ -187,6 +189,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: .github/schema-compat.sh
+        env:
+          SCHEMA_COMPAT_BASE: ${{ github.event_name == 'push' && !startsWith(github.event.before, '0000000') && github.event.before || 'origin/main' }}
 
   # Browser tests of the frontend in Chromium, Firefox and WebKit. The user flows are end-to-end:
   # Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker) and Vite. The

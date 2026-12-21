@@ -12,19 +12,28 @@ source "$(dirname "$0")/lib.sh"
 : "${FLY_ORG:?}"
 APP=${APP:-harness-fourteen-it}
 DB_APP=$APP-db
-SCRATCH=$APP-restore
+# The workflows give each run a name of its own (migrate-copy.yml), so two runs never share one.
+SCRATCH=${SCRATCH:-$APP-restore}
 REGION=${REGION:-fra}
 port=${PROXY_PORT:-15432}
 FLY_HOME=$(mktemp -d)
 export FLY_HOME
 proxy=
+# Every part runs, whatever fails before it: a failed removal of the scratch must not leave the
+# agent with the org token running. A scratch that could not be removed fails the script.
 cleanup() {
-  [ -z "$proxy" ] || kill "$proxy" 2> /dev/null || true
-  if app_exists "$SCRATCH"; then flyctl apps destroy "$SCRATCH" --yes; fi
-  flyctl agent stop > /dev/null 2>&1 || true
+  local status=$? left=
+  set +e
+  [ -z "$proxy" ] || kill "$proxy" 2> /dev/null
+  ( if app_exists "$SCRATCH"; then flyctl apps destroy "$SCRATCH" --yes; fi ) || left=1
+  flyctl agent stop > /dev/null 2>&1
   rm -rf "$FLY_HOME"
+  [ -z "$left" ] || { echo "could not remove the scratch database $SCRATCH" >&2; status=1; }
+  trap - EXIT
+  exit "$status"
 }
 trap cleanup EXIT
+trap 'exit 130' INT TERM
 if app_exists "$SCRATCH"; then flyctl apps destroy "$SCRATCH" --yes; fi
 
 volume=$(flyctl volumes list --app "$DB_APP" --json | jq -r 'first | .id')
@@ -38,7 +47,10 @@ count=$(flyctl ssh console --app "$SCRATCH" --command \
   "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/$db -Atc \"select count(*) from note\"'" \
   | tr -d '\r' | tail -1)
 echo "restored $snapshot: $count notes"
-[ -n "${SKIP_NOTE_COUNT:-}" ] || { [[ "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ]; }
+if [ -z "${SKIP_NOTE_COUNT:-}" ] && ! { [[ "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ]; }; then
+  echo "the copy has no notes (count: '$count')" >&2
+  exit 1
+fi
 [ -n "${DUMP:-}" ] || exit 0
 
 PGPASSWORD=$(flyctl ssh console --app "$SCRATCH" --command "sh -c 'echo \$OPERATOR_PASSWORD'" | tr -d '\r' | tail -1)

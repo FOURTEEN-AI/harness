@@ -44,13 +44,21 @@ class SchemaDiffTest {
                     MIGRATIONS.resolve(
                             "erinnerungen/migration/V20261221_02__erinnerungen_schema.sql"));
 
-    /** Statements that lose data or can fail on rows that exist. */
+    /**
+     * Statements that lose data or can fail on rows that exist, matched against one whole statement
+     * (the keyword {@code column} is optional in PostgreSQL).
+     */
     private static final Pattern RISKY =
             Pattern.compile(
-                    "(?i)\\b(drop\\s+(table|column|schema|index|constraint)|truncate|rename\\s+(to|column)"
-                            + "|alter\\s+column\\s+\\S+\\s+(set\\s+not\\s+null|(set\\s+data\\s+)?type)"
-                            + "|add\\s+column\\s+(?!if\\s+not\\s+exists)[^;]*\\bnot\\s+null\\b(?![^;]*\\bdefault\\b)"
-                            + "|delete\\s+from|update\\s+\\S+\\s+set)\\b");
+                    "(?i)\\b(drop\\s+(table|schema|index|view|type|sequence)\\b"
+                            + "|alter\\s+table\\s[^;]*\\bdrop\\s+(?!default\\b|not\\s+null\\b|identity\\b)"
+                            + "|truncate\\b|\\brename\\b"
+                            + "|alter\\s+(column\\s+)?\\S+\\s+(set\\s+not\\s+null|(set\\s+data\\s+)?type)\\b"
+                            + "|add\\s+(column\\s+)?(if\\s+not\\s+exists\\s+)?(?!constraint\\b|primary\\b|unique\\b"
+                            + "|check\\b|foreign\\b)\\S+\\s[^,;]*\\bnot\\s+null\\b(?![^,;]*\\bdefault\\b)"
+                            + "|add\\s+(constraint|primary\\s+key|unique|check|foreign\\s+key)\\b"
+                            + "|create\\s+unique\\s+index\\b"
+                            + "|delete\\s+from\\b|update\\s+\\S+\\s+set\\b)");
 
     private static final Pattern ACCEPTED = Pattern.compile("--\\s*schema-diff:\\s*\\S.*");
 
@@ -122,12 +130,8 @@ class SchemaDiffTest {
     void a_risky_statement_in_a_migration_carries_a_reason() throws IOException {
         List<String> unexplained = new ArrayList<>();
         for (Path migration : migrationFiles()) {
-            List<String> lines = Files.readAllLines(migration);
-            for (int i = 0; i < lines.size(); i++) {
-                if (RISKY.matcher(lines.get(i)).find()
-                        && (i == 0 || !ACCEPTED.matcher(lines.get(i - 1).strip()).matches())) {
-                    unexplained.add(migration + ":" + (i + 1) + ": " + lines.get(i).strip());
-                }
+            for (String statement : unexplainedRiskyStatements(Files.readAllLines(migration))) {
+                unexplained.add(migration + ":" + statement);
             }
         }
         assertThat(unexplained)
@@ -138,16 +142,99 @@ class SchemaDiffTest {
                 .isEmpty();
     }
 
+    /**
+     * The risky statements of a migration without a reason on the line right above their first
+     * line, as "<line>: <statement>". A statement ends with {@code ;}; comments are not part of it.
+     */
+    static List<String> unexplainedRiskyStatements(List<String> lines) {
+        List<String> unexplained = new ArrayList<>();
+        StringBuilder statement = new StringBuilder();
+        int start = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            String code = lines.get(i).replaceFirst("--.*", "").strip();
+            if (code.isEmpty()) {
+                continue;
+            }
+            if (start < 0) {
+                start = i;
+            }
+            statement.append(code).append(' ');
+            if (code.endsWith(";")) {
+                String text = statement.toString().strip();
+                if (RISKY.matcher(text).find()
+                        && (start == 0
+                                || !ACCEPTED.matcher(lines.get(start - 1).strip()).matches())) {
+                    unexplained.add((start + 1) + ": " + text);
+                }
+                statement.setLength(0);
+                start = -1;
+            }
+        }
+        return unexplained;
+    }
+
     @Test
     void finds_a_risky_statement() {
-        assertThat(RISKY.matcher("alter table note drop column text;").find()).isTrue();
-        assertThat(RISKY.matcher("alter table note alter column text set not null;").find())
-                .isTrue();
-        assertThat(RISKY.matcher("alter table note add column x text not null;").find()).isTrue();
-        assertThat(RISKY.matcher("alter table note add column x text not null default '';").find())
-                .isFalse();
-        assertThat(RISKY.matcher("alter table note add column x text;").find()).isFalse();
-        assertThat(RISKY.matcher("create table if not exists note (id bigint);").find()).isFalse();
+        List<String> risky =
+                List.of(
+                        "alter table note drop column text;",
+                        "alter table note drop text;",
+                        "alter table note drop constraint note_pkey;",
+                        "drop table note;",
+                        "truncate note;",
+                        "alter table note rename column text to body;",
+                        "alter table note rename text to body;",
+                        "alter table note rename to notes;",
+                        "alter table note alter column text set not null;",
+                        "alter table note alter text set not null;",
+                        "alter table note alter column id type int;",
+                        "alter table note add column x text not null;",
+                        "alter table note add x text not null;",
+                        "alter table note add column x text default '', add y text not null;",
+                        "alter table note add constraint u unique (text);",
+                        "alter table note add unique (text);",
+                        "alter table note add check (length(text) > 0);",
+                        "alter table note add foreign key (id) references other (id);",
+                        "create unique index note_text on note (text);",
+                        "delete from note;",
+                        "update note set text = '';");
+        List<String> safe =
+                List.of(
+                        "alter table note add column x text not null default '';",
+                        "alter table note add x text not null default '';",
+                        "alter table note add column x text;",
+                        "alter table note alter column text drop not null;",
+                        "alter table note alter column text drop default;",
+                        "create table if not exists note (id bigint not null primary key);",
+                        "create index note_text on note (text);");
+        assertThat(risky).allMatch(sql -> RISKY.matcher(sql).find());
+        assertThat(safe).noneMatch(sql -> RISKY.matcher(sql).find());
+    }
+
+    @Test
+    void a_statement_over_several_lines_is_one_statement() {
+        assertThat(
+                        unexplainedRiskyStatements(
+                                List.of(
+                                        "-- a new column",
+                                        "alter table note",
+                                        "    add column x text",
+                                        "    not null;")))
+                .containsExactly("2: alter table note add column x text not null;");
+        assertThat(
+                        unexplainedRiskyStatements(
+                                List.of(
+                                        "-- schema-diff: every note gets the text '' first",
+                                        "alter table note",
+                                        "    add column x text",
+                                        "    not null;")))
+                .isEmpty();
+        assertThat(
+                        unexplainedRiskyStatements(
+                                List.of(
+                                        "alter table note add column x text not null -- later",
+                                        "    default '';")))
+                .isEmpty();
     }
 
     @Test

@@ -203,6 +203,22 @@ t_migrate_needs_a_dump() {
   READY_TRIES=1 GRADLEW="$root/infra/test/stubs/gradlew" "$root/infra/migrate-check.sh" "$T/none.dump" notes_test > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
   not_called 'docker|gradlew'
 }
+t_restore_fails_when_the_count_is_no_number() {
+  restore_env; on flyctl '*select count*' 'ERROR:  relation "note" does not exist'
+  "$root/infra/restore-check.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  called 'apps destroy notes-test-restore --yes'
+}
+t_restore_stops_the_agent_even_when_the_scratch_cannot_be_removed() {
+  restore_env; on flyctl 'apps destroy*' FAIL; on flyctl '*select count*' 3
+  out=$("$root/infra/restore-check.sh" 2>&1) && { echo "  exited 0"; return 1; }
+  grep -q 'could not remove the scratch database notes-test-restore' <<< "$out" || { echo "  no message: $out"; return 1; }
+  called 'flyctl agent stop' && [ ! -e "$(head -1 "$CALLS.home")" ] || { echo "  the home of flyctl is still there"; return 1; }
+}
+t_restore_uses_the_scratch_name_it_is_given() {
+  restore_env; on flyctl '*select count*' 3
+  SCRATCH=notes-test-restore-42-1 "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'postgres create --name notes-test-restore-42-1 ' && not_called 'apps destroy notes-test-restore --yes'
+}
 t_restore_fails_without_a_snapshot() {
   restore_env; : > "$RESPONSES"; on flyctl 'volumes list*' '[{"id":"vol1"}]'; on flyctl 'apps list*' '[{"Name":"notes-test-db"}]'; on flyctl 'volumes snapshots list*' '[]'
   "$root/infra/restore-check.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
