@@ -114,7 +114,7 @@
 
 <div class="layout">
   <div class="wheel-panel">
-    <svg id="wheel" viewBox="0 0 1000 864" role="img" aria-label="Harness coverage wheel"></svg>
+    <svg id="wheel" viewBox="0 0 1030 904" role="img" aria-label="Harness coverage wheel"></svg>
     <div class="legend" id="legend"></div>
   </div>
 
@@ -309,7 +309,7 @@ const EXECS={det:'deterministic',llm:'LLM'};
 const ORIGINS={tool:'tool',own:'own development'};
 const REVIEW='prepared for asynchronous human review';
 const SVG='http://www.w3.org/2000/svg';
-const CX=490, CY=432, R0=100, R_BAND_MAX=326, R_DOT=340, R_MARK=360, R_MARK_STEP=16, R_LABEL=372, GAP=1.6, DOT=1.25;
+const CX=500, CY=452, R0=100, R_BAND_MAX=326, R_DOT=340, R_MARK=360, R_MARK_STEP=16, R_LABEL=394, GAP=1.6, DOT=1.25;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const CLR={harness:css('--harness'),param:css('--param'),project:css('--project')};
 const INK='#495057';
@@ -421,7 +421,7 @@ function annulus(rIn,rOut,a0,a1){
 }
 
 const svg=document.getElementById('wheel');
-svg.setAttribute('viewBox','0 0 1000 864');
+svg.setAttribute('viewBox','0 0 1030 904');
 function build(){
   let covered=0;
   groups.forEach(g=>{
