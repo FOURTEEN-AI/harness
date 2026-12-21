@@ -39,8 +39,13 @@ jobs:
           PR: ${{ github.event.number }}
           BODY: ${{ github.event.pull_request.body }}
 
-  build:
-    # Not ubuntu-latest: that is Ubuntu 26.04 now, and Playwright cannot install its browsers there.
+  # The build runs in parallel jobs (gradle, pitest, pitest-all, e2e); `build` at the end is the one
+  # that branch protection requires and that the later jobs wait for: it fails when one of them does.
+  # image-scan, dast and attest need only the jar, so they wait for `gradle` alone.
+  #
+  # Not ubuntu-latest in the jobs that install browsers or tools of the build: that is Ubuntu 26.04
+  # now, and Playwright cannot install its browsers there.
+  gradle:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -52,7 +57,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           package_json_file: frontend/package.json
@@ -74,18 +79,6 @@ jobs:
       - name: PMD checksum
         run: .devcontainer/install-habit-hooks.sh "$RUNNER_TEMP/bin" --verify-only
       - run: ./gradlew build
-      # Mutation testing of the domain core: every mutant must be killed (100 %).
-      - run: ./gradlew pitest
-      # All mutators, only a hint (pitest-all-baseline.txt): it never fails the build.
-      - run: ./gradlew pitest -PpitestAll
-      # Browser tests of the frontend in Chromium, Firefox and WebKit. The user flows are end-to-end:
-      # Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker) and Vite. The
-      # axe-core tests answer the API inside the test.
-      - name: Browser tests
-        working-directory: frontend
-        run: |
-          pnpm exec playwright install --with-deps chromium-headless-shell firefox webkit
-          pnpm run e2e
       # Events change only additively; a break needs a migration of the outbox in this pull request.
       - name: Event evolution
         if: github.event_name == 'pull_request'
@@ -114,6 +107,83 @@ jobs:
           name: openapi
           path: build/openapi/openapi.json
           retention-days: 1
+
+  # Mutation testing of the domain core: every mutant must be killed (100 %).
+  pitest:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew pitest
+
+  # All mutators, only a hint (pitest-all-baseline.txt): it never fails on survivors.
+  pitest-all:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew pitest -PpitestAll
+
+  # Browser tests of the frontend, one job per browser (Chromium, Firefox, WebKit). The user flows
+  # are end-to-end: Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker)
+  # and Vite. The axe-core tests answer the API inside the test. Each job has its own database, so
+  # the three browsers run side by side.
+  e2e:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      CROSS_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Browser tests
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps "${CROSS_BROWSER/chromium/chromium-headless-shell}"
+          pnpm run e2e
+
+  # The check that branch protection requires, and the one the jobs after the build wait for.
+  build:
+    needs: [gradle, pitest, pitest-all, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Every part of the build succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS" | jq -e 'to_entries | map(.value.result) | all(. == "success")'
 
   # Structural smells (habit-hooks) in the files that the pull request changed. It runs tools over
   # code of the pull request (ESLint and knip load configuration files of it), so it has a read-only
@@ -220,7 +290,7 @@ jobs:
   # for a HIGH or CRITICAL vulnerability, and the Dockerfile. The base image is pinned by digest, so
   # the build of Fly gets the same one. Needs no secrets.
   image-scan:
-    needs: build
+    needs: gradle
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -241,7 +311,7 @@ jobs:
   # reason. The reports are kept as an artifact. Needs no secret; the only login is the dev login
   # of compose.yaml.
   dast:
-    needs: build
+    needs: gradle
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -328,7 +398,7 @@ jobs:
   # of a pull request. deploy verifies them, so a jar that did not come out of this workflow is
   # not deployed.
   attest:
-    needs: build
+    needs: gradle
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
