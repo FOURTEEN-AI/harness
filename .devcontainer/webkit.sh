@@ -31,7 +31,7 @@ docker run -d --rm --init --ipc=host --network host --user pwuser --name "$name"
 endpoint="ws://127.0.0.1:$port/"
 for _ in $(seq 60); do
   (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null && break
-  docker ps -q --filter "name=$name" | grep -q . || { docker logs "$name" >&2; echo "webkit: the server stopped" >&2; exit 1; }
+  [ -n "$(docker ps -q --filter "name=$name")" ] || { docker logs "$name" >&2; echo "webkit: the server stopped" >&2; exit 1; }
   sleep 1
 done
 

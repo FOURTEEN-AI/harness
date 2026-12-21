@@ -49,11 +49,11 @@ has() { grep -qF -- "$1" "$REPORT"; }
 export REPORT="$T/report.md"
 
 name="offline reports exactly the dead file and the dead anchor"
-LIVE_URL= "$root/.github/links.sh" offline "$T/docs/a.md" "$T/docs/other.md" > /dev/null; status=$?
+LIVE_URL="" "$root/.github/links.sh" offline "$T/docs/a.md" "$T/docs/other.md" > /dev/null; status=$?
 [ $status -ne 0 ] && has nowhere.md && has '#missing' && ! has '/gone' && ! has 'other.md#section' && check "$name" ok || check "$name" fail
 
 name="online adds the dead URL and not the good one"
-LIVE_URL= "$root/.github/links.sh" online "$T/docs/a.md" "$T/docs/other.md" > /dev/null; status=$?
+LIVE_URL="" "$root/.github/links.sh" online "$T/docs/a.md" "$T/docs/other.md" > /dev/null; status=$?
 [ $status -ne 0 ] && has nowhere.md && has '#missing' && has '/gone' && ! has '/ok' && check "$name" ok || check "$name" fail
 
 name="live app: logged in, only its dead link is reported"
@@ -66,7 +66,7 @@ name="the login is not sent to another host"
 [ ! -e "$T/leaked" ] && check "$name" ok || check "$name" fail
 
 name="a clean file passes"
-LIVE_URL= "$root/.github/links.sh" offline "$T/docs/other.md" > /dev/null; status=$?
+LIVE_URL="" "$root/.github/links.sh" offline "$T/docs/other.md" > /dev/null; status=$?
 [ $status -eq 0 ] && check "$name" ok || check "$name" fail
 
 exit $failed

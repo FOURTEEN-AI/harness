@@ -50,6 +50,7 @@ jobs:
           fi
       - name: Ask Dependabot to rebase the red pull requests that are behind main
         run: |
+          # shellcheck disable=SC2016 # the jq programs are in single quotes on purpose
           gh pr list --author 'app/dependabot' --state open --limit 100 \
             --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"' |
           while read -r pr branch; do

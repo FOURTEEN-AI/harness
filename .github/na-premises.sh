@@ -9,7 +9,7 @@
 # (and add the check), or change the premise here together with the reason in the wheel entry.
 set -uo pipefail
 root="${NA_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-cd "$root"
+cd "$root" || exit 1
 wheel="docs/Harness Coverage Wheel.html"
 
 files() { git ls-files "$@"; }
@@ -30,7 +30,7 @@ contract-tests() {
     echo "contract-tests: the Dockerfile copies more than build/libs/notes.jar"; bad=1
   fi
   # The frontend is built into that jar.
-  if ! tr -d '\n\t ' < build.gradle | grep -qF "processResources'){from(tasks.named('frontendBuild')){into'static'"; then
+  if ! grep -qF "processResources'){from(tasks.named('frontendBuild')){into'static'" <(tr -d '\n\t ' < build.gradle); then
     echo "contract-tests: build.gradle no longer puts the frontend build into the jar (processResources, static)"; bad=1
   fi
   # Only the frontend calls the API.

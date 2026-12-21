@@ -6,7 +6,7 @@
 # one it is skipped with a warning; in CI (CI=true) a missing browser fails.
 # Usage: .github/diagrams.sh [file.md ...]   (default: all tracked *.md)
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 1
 
 mmdc=frontend/node_modules/.bin/mmdc
 if [ ! -x "$mmdc" ]; then

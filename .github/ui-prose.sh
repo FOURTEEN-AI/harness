@@ -9,6 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 extract() {
+  local tsx
+  mapfile -t tsx < <(git ls-files 'frontend/src/*.tsx' | grep -v '\.test\.tsx$')
   perl -CSD -ne '
     next if m{^\s*(//|\*|/\*)};
     my @t;
@@ -19,7 +21,7 @@ extract() {
     push @t, $1 if $ARGV =~ /\.html$/ && /<title>([^<]+)<\/title>/;
     # Not texts: HTTP verbs, header names, the error of main.tsx.
     print "$_\n\n" for grep { /[a-zäöü]/ && !/#|^[A-Z][a-z]+-[A-Z]/ } @t;
-  ' frontend/index.html $(git ls-files 'frontend/src/*.tsx' | grep -v '\.test\.tsx$')
+  ' frontend/index.html "${tsx[@]}"
 }
 
 if [ "${1:-}" = "--extract" ]; then

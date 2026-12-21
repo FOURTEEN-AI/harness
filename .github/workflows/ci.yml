@@ -305,6 +305,10 @@ jobs:
       - name: Install actionlint
         run: .devcontainer/install-actionlint.sh "$RUNNER_TEMP/bin"
       - run: .github/actionlint.sh
+      - name: Install shellcheck
+        run: .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"
+      - run: .github/shellcheck.test.sh
+      - run: .github/shellcheck.sh
 
   # The image that deploy builds, scanned before it runs: OS packages of the base image with a fix
   # for a HIGH or CRITICAL vulnerability, and the Dockerfile. The base image is pinned by digest, so
