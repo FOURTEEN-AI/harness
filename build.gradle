@@ -132,6 +132,7 @@ tasks.register('jgivenMerge', Sync) {
 tasks.named('jgivenTestReport') {
 	dependsOn 'jgivenMerge'
 	results = layout.buildDirectory.dir('jgiven-merged')
+	reports.html.title = 'Remember It'
 }
 
 tasks.named('test') {
