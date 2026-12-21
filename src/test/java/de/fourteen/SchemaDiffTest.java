@@ -45,17 +45,27 @@ class SchemaDiffTest {
                             "erinnerungen/migration/V20261221_02__erinnerungen_schema.sql"));
 
     /**
+     * Text up to the end of one column of an {@code add}: no {@code ,} or {@code ;}, except inside
+     * parentheses such as {@code numeric(10,2)}.
+     */
+    private static final String IN_ONE_COLUMN = "(?:[^,;()]|\\([^()]*\\))*";
+
+    /**
      * Statements that lose data or can fail on rows that exist, matched against one whole statement
-     * (the keyword {@code column} is optional in PostgreSQL).
+     * (the keyword {@code column} is optional in PostgreSQL). Every {@code drop} counts, of any
+     * kind of object and in any statement, except the three that only loosen a column.
      */
     private static final Pattern RISKY =
             Pattern.compile(
-                    "(?i)\\b(drop\\s+(table|schema|index|view|type|sequence)\\b"
-                            + "|alter\\s+table\\s[^;]*\\bdrop\\s+(?!default\\b|not\\s+null\\b|identity\\b)"
+                    "(?i)\\b(drop\\s+(?!default\\b|not\\s+null\\b|identity\\b)"
                             + "|truncate\\b|\\brename\\b"
                             + "|alter\\s+(column\\s+)?\\S+\\s+(set\\s+not\\s+null|(set\\s+data\\s+)?type)\\b"
                             + "|add\\s+(column\\s+)?(if\\s+not\\s+exists\\s+)?(?!constraint\\b|primary\\b|unique\\b"
-                            + "|check\\b|foreign\\b)\\S+\\s[^,;]*\\bnot\\s+null\\b(?![^,;]*\\bdefault\\b)"
+                            + "|check\\b|foreign\\b)\\S+\\s"
+                            + IN_ONE_COLUMN
+                            + "\\bnot\\s+null\\b(?!"
+                            + IN_ONE_COLUMN
+                            + "\\bdefault\\b)"
                             + "|add\\s+(constraint|primary\\s+key|unique|check|foreign\\s+key)\\b"
                             + "|create\\s+unique\\s+index\\b"
                             + "|delete\\s+from\\b|update\\s+\\S+\\s+set\\b)");
@@ -144,7 +154,8 @@ class SchemaDiffTest {
 
     /**
      * The risky statements of a migration without a reason on the line right above their first
-     * line, as "<line>: <statement>". A statement ends with {@code ;}; comments are not part of it.
+     * line, as "<line>: <statement>". A statement ends with {@code ;} or with the file (PostgreSQL
+     * and Flyway take a last statement without {@code ;}); comments are not part of it.
      */
     static List<String> unexplainedRiskyStatements(List<String> lines) {
         List<String> unexplained = new ArrayList<>();
@@ -160,17 +171,24 @@ class SchemaDiffTest {
             }
             statement.append(code).append(' ');
             if (code.endsWith(";")) {
-                String text = statement.toString().strip();
-                if (RISKY.matcher(text).find()
-                        && (start == 0
-                                || !ACCEPTED.matcher(lines.get(start - 1).strip()).matches())) {
-                    unexplained.add((start + 1) + ": " + text);
-                }
+                check(lines, start, statement, unexplained);
                 statement.setLength(0);
                 start = -1;
             }
         }
+        if (start >= 0) {
+            check(lines, start, statement, unexplained);
+        }
         return unexplained;
+    }
+
+    private static void check(
+            List<String> lines, int start, CharSequence statement, List<String> unexplained) {
+        String text = statement.toString().strip();
+        if (RISKY.matcher(text).find()
+                && (start == 0 || !ACCEPTED.matcher(lines.get(start - 1).strip()).matches())) {
+            unexplained.add((start + 1) + ": " + text);
+        }
     }
 
     @Test
@@ -197,7 +215,14 @@ class SchemaDiffTest {
                         "alter table note add foreign key (id) references other (id);",
                         "create unique index note_text on note (text);",
                         "delete from note;",
-                        "update note set text = '';");
+                        "update note set text = '';",
+                        "alter table note add column x numeric(10,2) not null;",
+                        "alter table note add x numeric(10, 2) not null, add y text;",
+                        "drop materialized view note_view;",
+                        "drop domain d cascade;",
+                        "drop owned by someone;",
+                        "drop extension e cascade;",
+                        "alter table note drop if exists text;");
         List<String> safe =
                 List.of(
                         "alter table note add column x text not null default '';",
@@ -206,7 +231,10 @@ class SchemaDiffTest {
                         "alter table note alter column text drop not null;",
                         "alter table note alter column text drop default;",
                         "create table if not exists note (id bigint not null primary key);",
-                        "create index note_text on note (text);");
+                        "create index note_text on note (text);",
+                        "alter table note add column x numeric(10,2) not null default 0;",
+                        "alter table note add column x numeric(10,2), add y text not null default '';",
+                        "alter table note alter column id drop identity;");
         assertThat(risky).allMatch(sql -> RISKY.matcher(sql).find());
         assertThat(safe).noneMatch(sql -> RISKY.matcher(sql).find());
     }
@@ -234,6 +262,23 @@ class SchemaDiffTest {
                                 List.of(
                                         "alter table note add column x text not null -- later",
                                         "    default '';")))
+                .isEmpty();
+    }
+
+    @Test
+    void a_last_statement_without_a_semicolon_is_checked() {
+        assertThat(
+                        unexplainedRiskyStatements(
+                                List.of(
+                                        "create table other (id bigint);",
+                                        "alter table note",
+                                        "    drop column text")))
+                .containsExactly("2: alter table note drop column text");
+        assertThat(
+                        unexplainedRiskyStatements(
+                                List.of(
+                                        "-- schema-diff: the text moved to other",
+                                        "alter table note drop column text")))
                 .isEmpty();
     }
 
