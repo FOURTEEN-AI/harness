@@ -82,6 +82,7 @@ jobs:
               continue
             fi
             # Asked already, and Dependabot has not pushed since: the last request is newer than the head commit.
+            # shellcheck disable=SC2016 # $asked and $head are jq variables, not shell ones
             pending=$(gh pr view "$pr" --json comments,commits --jq '
               ([.comments[] | select(.body == "@dependabot rebase") | .createdAt] | max // "") as $asked
               | (.commits[-1].committedDate) as $head
