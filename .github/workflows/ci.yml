@@ -160,20 +160,13 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: ./gradlew pitest -PpitestAll
 
-  # Browser tests of the frontend, one job per browser (Chromium, Firefox, WebKit). The user flows
-  # are end-to-end: Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker)
-  # and Vite. The axe-core tests answer the API inside the test. Each job has its own database, so
-  # the three browsers run side by side.
+  # Browser tests of the frontend in Chromium, Firefox and WebKit. The user flows are end-to-end:
+  # Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker) and Vite. The
+  # axe-core tests answer the API inside the test.
   e2e:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox, webkit]
-    env:
-      CROSS_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -193,7 +186,7 @@ jobs:
         working-directory: frontend
         run: |
           pnpm install --frozen-lockfile
-          pnpm exec playwright install --with-deps "${CROSS_BROWSER/chromium/chromium-headless-shell}"
+          pnpm exec playwright install --with-deps chromium-headless-shell firefox webkit
           pnpm run e2e
 
   # The check that branch protection requires, and the one the jobs after the build wait for.
