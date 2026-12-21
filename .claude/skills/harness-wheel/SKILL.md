@@ -26,7 +26,7 @@ the review mark says where.
 One entry is one `<li>` inside a `section.grp`; the section carries `data-side` (`gen` or `ver`):
 
 ```html
-<li data-id="llm-code-review" data-exec="llm" data-origin="own" data-scope="harness" data-review><input type="checkbox" disabled aria-label="LLM code review">...
+<li data-id="code-review" data-exec="llm" data-origin="own" data-scope="harness" data-review><input type="checkbox" disabled aria-label="Code review">...
 ```
 
 | Part | Meaning | Target or state | Changes when |
