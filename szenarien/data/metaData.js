@@ -1,0 +1,1 @@
+jgivenReport.setMetaData({"created":"Dec 21, 2026, 5:59:57 PM","version":"3.0.0-e36d759f","title":"JGiven Report","data":["data0.js"],"showThumbnails":true} );
