@@ -1,0 +1,8 @@
+{
+  "status" : 400,
+  "body" : {
+    "detail" : "Der Zeitpunkt der Erinnerung liegt nicht in der Zukunft",
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

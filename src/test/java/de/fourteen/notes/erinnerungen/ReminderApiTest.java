@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.fourteen.notes.JsonSnapshot;
 import de.fourteen.notes.TestcontainersConfiguration;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -67,7 +68,10 @@ class ReminderApiTest {
         long note = NOTES.incrementAndGet();
         String dueAt = Instant.now().plusSeconds(3600).toString();
 
-        plan(note, "{\"dueAt\":\"" + dueAt + "\"}").andExpect(status().isCreated());
+        plan(note, "{\"dueAt\":\"" + dueAt + "\"}")
+                .andExpect(status().isCreated())
+                .andDo(result ->
+                        JsonSnapshot.assertMatches("reminders-plan", result.getResponse()));
 
         // The read model is filled from the outbox, after the request.
         Awaitility.await()
@@ -75,7 +79,20 @@ class ReminderApiTest {
                 .untilAsserted(() ->
                         mvc.perform(get("/api/reminders").header(HttpHeaders.AUTHORIZATION, LOGIN))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$[?(@.noteId==" + note + ")]").isNotEmpty()));
+                                .andExpect(jsonPath("$[?(@.noteId==" + note + ")]").isNotEmpty())
+                                .andDo(result ->
+                                        JsonSnapshot.assertMatches(
+                                                "reminders-list-of-note",
+                                                result.getResponse().getStatus(),
+                                                new tools.jackson.databind.json.JsonMapper()
+                                                        .readTree(
+                                                                result.getResponse()
+                                                                        .getContentAsString())
+                                                        .valueStream()
+                                                        .filter(r ->
+                                                                r.get("noteId").asLong() == note)
+                                                        .findFirst()
+                                                        .orElseThrow())));
     }
 
     @Test
@@ -83,11 +100,17 @@ class ReminderApiTest {
         long note = NOTES.incrementAndGet();
         String dueAt = Instant.now().minusSeconds(60).toString();
 
-        plan(note, "{\"dueAt\":\"" + dueAt + "\"}").andExpect(status().isBadRequest());
+        plan(note, "{\"dueAt\":\"" + dueAt + "\"}")
+                .andExpect(status().isBadRequest())
+                .andDo(result ->
+                        JsonSnapshot.assertMatches("reminders-past", result.getResponse()));
     }
 
     @Test
     void a_missing_time_is_a_bad_request() throws Exception {
-        plan(NOTES.incrementAndGet(), "{}").andExpect(status().isBadRequest());
+        plan(NOTES.incrementAndGet(), "{}")
+                .andExpect(status().isBadRequest())
+                .andDo(result ->
+                        JsonSnapshot.assertMatches("reminders-missing", result.getResponse()));
     }
 }

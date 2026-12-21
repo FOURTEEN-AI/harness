@@ -1,0 +1,8 @@
+{
+  "status" : 400,
+  "body" : {
+    "detail" : "Text darf nicht leer sein",
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

@@ -1,0 +1,252 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`markup > of the app with a note and its reminders 1`] = `
+<div>
+  <main>
+    <h1>
+      Notizen
+    </h1>
+    <form
+      data-ui="Notizformular"
+    >
+      <textarea
+        placeholder="Neue Notiz"
+        rows="4"
+      />
+      <p>
+        0
+        /
+        280
+      </p>
+      <button
+        disabled=""
+        type="submit"
+      >
+        Speichern
+      </button>
+    </form>
+    <section
+      class="overdue"
+    >
+      <h2>
+        Abgelaufene Erinnerungen
+      </h2>
+      <ul>
+        <li>
+          <span
+            title="Abgelaufen"
+          >
+            ❗ 
+          </span>
+          <time
+            datetime="2026-12-14T08:00:00Z"
+          >
+            14.12.2026, 09:00:00
+          </time>
+          <p>
+            Milch kaufen
+          </p>
+        </li>
+      </ul>
+    </section>
+    <p>
+      Notizen insgesamt: 
+      1
+    </p>
+    <ul
+      data-ui="Notizliste"
+    >
+      <li>
+        <time
+          datetime="2026-12-15T10:00:00Z"
+        >
+          15.12.2026, 11:00:00
+        </time>
+        <p>
+          Milch kaufen
+        </p>
+        <div>
+          <ul>
+            <li>
+              <span
+                title="Abgelaufen"
+              >
+                ❗ 
+              </span>
+              Erinnerung:
+               
+              <time
+                datetime="2026-12-14T08:00:00Z"
+              >
+                14.12.2026, 09:00:00
+              </time>
+            </li>
+            <li>
+              Erinnerung:
+               
+              <time
+                datetime="2026-12-16T08:00:00Z"
+              >
+                16.12.2026, 09:00:00
+              </time>
+            </li>
+          </ul>
+          <form>
+            <input
+              aria-label="Zeitpunkt der Erinnerung"
+              type="datetime-local"
+              value=""
+            />
+            <button
+              disabled=""
+              type="submit"
+            >
+              Erinnern
+            </button>
+          </form>
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="18"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="18"
+          >
+            <path
+              d="M3 6h18"
+            />
+            <path
+              d="M8 6V4h8v2"
+            />
+            <path
+              d="M19 6l-1 14H6L5 6"
+            />
+            <path
+              d="M10 11v6M14 11v6"
+            />
+          </svg>
+          Löschen
+        </button>
+      </li>
+    </ul>
+  </main>
+</div>
+`;
+
+exports[`markup > of the empty app 1`] = `
+<div>
+  <main>
+    <h1>
+      Notizen
+    </h1>
+    <form
+      data-ui="Notizformular"
+    >
+      <textarea
+        placeholder="Neue Notiz"
+        rows="4"
+      />
+      <p>
+        0
+        /
+        280
+      </p>
+      <button
+        disabled=""
+        type="submit"
+      >
+        Speichern
+      </button>
+    </form>
+    <p>
+      Notizen insgesamt: 
+      …
+    </p>
+    <ul
+      data-ui="Notizliste"
+    />
+  </main>
+</div>
+`;
+
+exports[`markup > of the overdue reminders 1`] = `
+<div>
+  <section
+    class="overdue"
+  >
+    <h2>
+      Abgelaufene Erinnerungen
+    </h2>
+    <ul>
+      <li>
+        <span
+          title="Abgelaufen"
+        >
+          ❗ 
+        </span>
+        <time
+          datetime="2026-12-14T08:00:00Z"
+        >
+          14.12.2026, 09:00:00
+        </time>
+        <p>
+          Milch kaufen
+        </p>
+      </li>
+    </ul>
+  </section>
+</div>
+`;
+
+exports[`markup > of the reminder planner 1`] = `
+<div>
+  <div>
+    <ul>
+      <li>
+        <span
+          title="Abgelaufen"
+        >
+          ❗ 
+        </span>
+        Erinnerung:
+         
+        <time
+          datetime="2026-12-14T08:00:00Z"
+        >
+          14.12.2026, 09:00:00
+        </time>
+      </li>
+      <li>
+        Erinnerung:
+         
+        <time
+          datetime="2026-12-16T08:00:00Z"
+        >
+          16.12.2026, 09:00:00
+        </time>
+      </li>
+    </ul>
+    <form>
+      <input
+        aria-label="Zeitpunkt der Erinnerung"
+        type="datetime-local"
+        value=""
+      />
+      <button
+        disabled=""
+        type="submit"
+      >
+        Erinnern
+      </button>
+    </form>
+  </div>
+</div>
+`;

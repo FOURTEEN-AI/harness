@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.fourteen.notes.JsonSnapshot;
 import de.fourteen.notes.TestcontainersConfiguration;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -44,20 +45,34 @@ class NotesApiTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"text\":\"first\"}"))
                 .andExpect(status().isCreated());
-        mvc.perform(
-                        post("/api/notes")
-                                .with(csrf())
-                                .header(HttpHeaders.AUTHORIZATION, LOGIN)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"text\":\"second\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.text").value("second"))
-                .andExpect(jsonPath("$.createdAt").isString());
+        JsonSnapshot.assertMatches(
+                "notes-create",
+                mvc.perform(
+                                post("/api/notes")
+                                        .with(csrf())
+                                        .header(HttpHeaders.AUTHORIZATION, LOGIN)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"text\":\"second\"}"))
+                        .andExpect(status().isCreated())
+                        .andExpect(jsonPath("$.text").value("second"))
+                        .andExpect(jsonPath("$.createdAt").isString())
+                        .andReturn()
+                        .getResponse());
 
-        mvc.perform(get("/api/notes").header(HttpHeaders.AUTHORIZATION, LOGIN))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].text").value("second"))
-                .andExpect(jsonPath("$[1].text").value("first"));
+        var list =
+                mvc.perform(get("/api/notes").header(HttpHeaders.AUTHORIZATION, LOGIN))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$[0].text").value("second"))
+                        .andExpect(jsonPath("$[1].text").value("first"))
+                        .andReturn()
+                        .getResponse();
+        // Only the newest note: the database is shared with the other tests.
+        JsonSnapshot.assertMatches(
+                "notes-list-first",
+                list.getStatus(),
+                new tools.jackson.databind.json.JsonMapper()
+                        .readTree(list.getContentAsString())
+                        .get(0));
     }
 
     @Test
@@ -77,6 +92,9 @@ class NotesApiTest {
                         mvc.perform(
                                         get("/api/notes/count")
                                                 .header(HttpHeaders.AUTHORIZATION, LOGIN))
+                                .andDo(result ->
+                                        JsonSnapshot.assertMatches(
+                                                "notes-count", result.getResponse()))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.count").isNumber())
                                 .andExpect(
@@ -111,7 +129,9 @@ class NotesApiTest {
                         delete("/api/notes/" + id)
                                 .with(csrf())
                                 .header(HttpHeaders.AUTHORIZATION, LOGIN))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andDo(result ->
+                        JsonSnapshot.assertMatches("notes-delete-unknown", result.getResponse()));
     }
 
     @Test
@@ -122,7 +142,8 @@ class NotesApiTest {
                                 .header(HttpHeaders.AUTHORIZATION, LOGIN)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"text\":\"  \"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andDo(result -> JsonSnapshot.assertMatches("notes-blank", result.getResponse()));
     }
 
     @Test
@@ -133,7 +154,9 @@ class NotesApiTest {
                                 .header(HttpHeaders.AUTHORIZATION, LOGIN)
                                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                                 .content("text=evil"))
-                .andExpect(status().isUnsupportedMediaType());
+                .andExpect(status().isUnsupportedMediaType())
+                .andDo(result ->
+                        JsonSnapshot.assertMatches("notes-form-post", result.getResponse()));
     }
 
     @Test
@@ -194,7 +217,8 @@ class NotesApiTest {
     void health_check_is_public() throws Exception {
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andDo(result -> JsonSnapshot.assertMatches("health", result.getResponse()));
     }
 
     @Test
