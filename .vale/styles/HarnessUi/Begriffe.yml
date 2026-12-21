@@ -2,6 +2,9 @@ extends: substitution
 message: "Im Interface heißt es '%s', nicht '%s'."
 level: error
 ignorecase: true
+# The name of the app is "notes": it stays in the title of the page.
+exceptions:
+  - notes
 swap:
   Reminder: Erinnerung
   Notification: Erinnerung

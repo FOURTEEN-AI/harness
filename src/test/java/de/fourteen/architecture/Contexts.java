@@ -10,13 +10,13 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The bounded contexts of the product: every package directly below {@code de.fourteen} in the
- * production sources. The architecture checks run on each of them, so a new context is checked
+ * The bounded contexts of the product: every package directly below {@code de.fourteen.notes} in
+ * the production sources. The architecture checks run on each of them, so a new context is checked
  * without a change here.
  */
 public final class Contexts {
 
-    public static final Path SOURCES = Path.of("src/main/java/de/fourteen");
+    public static final Path SOURCES = Path.of("src/main/java/de/fourteen/notes");
 
     private Contexts() {}
 
@@ -41,6 +41,6 @@ public final class Contexts {
     }
 
     public static String packageOf(String context) {
-        return "de.fourteen." + context;
+        return "de.fourteen.notes." + context;
     }
 }

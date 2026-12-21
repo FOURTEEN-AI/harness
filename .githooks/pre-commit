@@ -59,7 +59,7 @@ german=()
 for f in "${staged[@]}"; do
   case "$f" in
     frontend/src/*.ts | frontend/src/*.tsx) german+=("${f#frontend/}") ;;
-    src/test/java/de/fourteen/*/acceptance/*) german+=("../$f") ;;
+    src/test/java/de/fourteen/notes/*/acceptance/*) german+=("../$f") ;;
   esac
 done
 run_cspell() {
@@ -154,16 +154,16 @@ fi
 # write instead of compare, so they do not fail the gates that run beside them.
 update_model=0
 update_board=0
-changed '^(src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)' && update_model=1
-changed '^(eventstorming/|src/main/java/de/fourteen/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)' && update_board=1
+changed '^(src/main/java/de/fourteen/notes/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)' && update_model=1
+changed '^(eventstorming/|src/main/java/de/fourteen/notes/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)' && update_board=1
 gradle_args=()
 # The configuration tests (LoginConfigurationCheckTest, ApplicationYamlTest, ComposeFileTest) read
 # application.yml, compose.yaml and the Compose schema, so a change of those starts this step too.
 if changed '^(src/.*\.java|build\.gradle|compose\.yaml|src/main/resources/application\.yml|src/test/resources/schemas/.*)$'; then
-  gradle_args=(spotlessCheck test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*'
-    --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*'
-    --tests 'de.fourteen.eventstorming.*' --tests 'de.fourteen.LoginConfigurationCheckTest'
-    --tests 'de.fourteen.ApplicationYamlTest' --tests 'de.fourteen.ComposeFileTest')
+  gradle_args=(spotlessCheck test -q --tests 'de.fourteen.notes.*.domain.*' --tests 'de.fourteen.notes.*.infrastructure.*'
+    --tests 'de.fourteen.notes.*.acceptance.*' --tests 'de.fourteen.architecture.*'
+    --tests 'de.fourteen.eventstorming.*' --tests 'de.fourteen.notes.LoginConfigurationCheckTest'
+    --tests 'de.fourteen.notes.ApplicationYamlTest' --tests 'de.fourteen.notes.ComposeFileTest')
   # DocsSnippetsTest (5 s) checks the Markdown files against the Gradle task names, the scripts of
   # frontend/package.json and the schema of the EventStorming files. It runs when one of its
   # inputs is staged: a Markdown file, package.json, a Gradle file (the task names), the schema, or

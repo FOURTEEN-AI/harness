@@ -1,13 +1,13 @@
 package de.fourteen.architecture;
 
-import de.fourteen.Application;
+import de.fourteen.notes.Application;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 
 /**
  * The modules of Spring Modulith are the bounded contexts, the packages directly below {@code
- * de.fourteen}. A module is reachable by another only through its named interface {@code events}:
- * the rest of it is internal, and the modules have no cycle.
+ * de.fourteen.notes}. A module is reachable by another only through its named interface {@code
+ * events}: the rest of it is internal, and the modules have no cycle.
  */
 class ModulithTest {
 

@@ -16,8 +16,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * A context knows the events of another context and nothing else of it: the ring {@code events} is
- * its published language. Every name of the form {@code de.fourteen.<other>.<ring>} in the source
- * of a context, import or not, must have the ring {@code events}.
+ * its published language. Every name of the form {@code de.fourteen.notes.<other>.<ring>} in the
+ * source of a context, import or not, must have the ring {@code events}.
  */
 class ContextBoundaryTest {
 
@@ -30,7 +30,8 @@ class ContextBoundaryTest {
     void a_context_knows_only_the_events_of_another_context(String context) throws IOException {
         List<String> others = Contexts.names().stream().filter(c -> !c.equals(context)).toList();
         Pattern other =
-                Pattern.compile("de\\.fourteen\\.(" + String.join("|", others) + ")\\.(\\w+)");
+                Pattern.compile(
+                        "de\\.fourteen\\.notes\\.(" + String.join("|", others) + ")\\.(\\w+)");
         assertThat(others).isNotEmpty();
         assertThat(references(context, other))
                 .as("references of %s to another context that are not an event", context)
@@ -39,8 +40,8 @@ class ContextBoundaryTest {
 
     @Test
     void the_check_finds_a_reference_to_the_domain_of_another_context() {
-        Pattern other = Pattern.compile("de\\.fourteen\\.(notizen)\\.(\\w+)");
-        Matcher m = other.matcher("import de.fourteen.notizen.domain.NotizId;");
+        Pattern other = Pattern.compile("de\\.fourteen\\.notes\\.(notizen)\\.(\\w+)");
+        Matcher m = other.matcher("import de.fourteen.notes.notizen.domain.NotizId;");
         assertThat(m.find()).isTrue();
         assertThat(m.group(2)).isNotEqualTo("events");
     }

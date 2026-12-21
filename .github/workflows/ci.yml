@@ -421,7 +421,7 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           paths=(.github/dast.sh .github/dast.test.sh .github/zap-rules.tsv compose.yaml Dockerfile
-            src/main/java/de/fourteen/SecurityConfiguration.java)
+            src/main/java/de/fourteen/notes/SecurityConfiguration.java)
           if [ -n "${BASE//0/}" ] && git cat-file -e "$BASE^{commit}" 2> /dev/null; then
             changed=$(git diff --name-only "$BASE" HEAD -- "${paths[@]}")
             [ -n "$changed" ] || { echo "Nothing the test depends on changed."; exit 0; }

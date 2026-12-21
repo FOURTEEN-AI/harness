@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 final class NameViolations {
 
     private static final String ROOT = "de.fourteen";
+    private static final String APP = "de.fourteen.notes";
 
     private NameViolations() {}
 
@@ -34,7 +35,7 @@ final class NameViolations {
                     glossary,
                     type,
                     "package",
-                    type.getPackageName().replaceFirst("^" + ROOT, ""));
+                    type.getPackageName().replaceFirst("^" + APP, ""));
             check(violations, glossary, type, "class", type.getSimpleName());
             type.getFields().stream()
                     .filter(f -> !f.getModifiers().contains(JavaModifier.SYNTHETIC))

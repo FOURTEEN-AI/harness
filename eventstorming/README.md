@@ -102,7 +102,7 @@ compares with `origin/main`.
 A context is named once, and the rest follows from the name; the gate checks both:
 
 - The file is `eventstorming/<Context>.yaml`: `Notizen.yaml` for the context Notizen (check `File`).
-- The code is in the package `de.fourteen.<context in lower case>`: `de.fourteen.notizen`, with the
+- The code is in the package `de.fourteen.notes.<context in lower case>`: `de.fourteen.notes.notizen`, with the
   rings `events`, `domain`, `application` and `infrastructure` below it (check `Package`). Gate and tests of
   the gate are no context and live in `de.fourteen.eventstorming`.
 
@@ -110,10 +110,10 @@ A model without code is a draft: it lives in `eventstorming/entwurf/` until the 
 the build reads every file of `eventstorming/` and wants the code of its context. When the gate is
 green the file moves to `eventstorming/`, as the model of Erinnerungen did.
 
-`EventStormingGateTest` runs for every package below `de.fourteen` and needs no change for a new
+`EventStormingGateTest` runs for every package below `de.fourteen.notes` and needs no change for a new
 context: the model is `eventstorming/<Context>.yaml`, the neighbors are the contexts named in
 `imports`. A package without a model, or a model without a package, fails the build. The architecture checks in `de.fourteen.architecture` (onion rings,
-jMolecules, mutability, domain types) need nothing: they run for every package below `de.fourteen`.
+jMolecules, mutability, domain types) need nothing: they run for every package below `de.fourteen.notes`.
 
 The gate takes the model file and the base package as parameters
 (`Gate.check(model, base, mainClasses, testClasses)`). The fixtures live below `de.fourteen.fixture`,
@@ -137,10 +137,10 @@ imports:
 ```
 
 The event is imported, not copied. The handler takes the record of the other context
-(`de.fourteen.notizen.events.Notiz_entfernt`); the context has no record of that name of its own.
+(`de.fourteen.notes.notizen.events.Notiz_entfernt`); the context has no record of that name of its own.
 The payload of an event is made of primitive types, `String` and `Instant`, so a listener
 needs no class of the domain of the other context. A command of this context that carries the same
-identity has a value object of its own (`NotizId` in `de.fourteen.erinnerungen.domain`).
+identity has a value object of its own (`NotizId` in `de.fourteen.notes.erinnerungen.domain`).
 
 The gate gets the neighbors as a list: `Gate.check(model, base, main, tests, neighbors)`, where
 `Neighbor(modelFile, base, main)` is the model file, the base package and the classes of the other
@@ -155,7 +155,7 @@ check `Imports`:
 
 The ring `events` is what other contexts see, and the only thing they see: a context knows the
 events of another context and nothing else of it (`ContextBoundaryTest`, on every name of the form
-`de.fourteen.<other context>.<ring>` in the sources). The ring knows no other ring of its own
+`de.fourteen.notes.<other context>.<ring>` in the sources). The ring knows no other ring of its own
 context, so an event never holds a type of the domain (check `Events`, `OnionArchitectureTest`);
 the domain uses the events, as the deciders return them.
 Spring Modulith checks the same boundary on the compiled classes (`ModulithTest`): every context is

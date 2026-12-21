@@ -21,8 +21,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The gate on the code of this repository, for every context: the model {@code
- * eventstorming/<Context>.yaml} and the code of {@code de.fourteen.<context>} say the same, in both
- * directions. Every finding names the element of the model, the element of the code and the
+ * eventstorming/<Context>.yaml} and the code of {@code de.fourteen.notes.<context>} say the same,
+ * in both directions. Every finding names the element of the model, the element of the code and the
  * direction. A new context is checked without a change here: the contexts are the packages below
  * {@code de.fourteen}, the neighbors are the contexts named in {@code imports} of the model.
  */
@@ -64,7 +64,7 @@ class EventStormingGateTest {
                 .findFirst()
                 .orElseThrow(() ->
                         new AssertionError(
-                                "the package de.fourteen."
+                                "the package de.fourteen.notes."
                                         + context
                                         + " has no model "
                                         + MODELS

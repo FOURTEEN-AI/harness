@@ -87,7 +87,7 @@ public final class Gate {
     public static final Path FRONTEND = Path.of("frontend/src");
 
     /**
-     * All findings for a context whose package is not directly below {@code de.fourteen}: the
+     * All findings for a context whose package is not directly below {@code de.fourteen.notes}: the
      * fixtures of the gate tests live below {@code de.fourteen.fixture}, so that they do not look
      * like contexts of the product.
      *
@@ -185,7 +185,7 @@ public final class Gate {
     }
 
     /** The package of every context under the root of the project. */
-    static final String ROOT = "de.fourteen";
+    static final String ROOT = "de.fourteen.notes";
 
     /** The package of a context: the root, then the name of the context in lower case. */
     public static String packageOf(String context) {
@@ -197,8 +197,8 @@ public final class Gate {
     }
 
     /**
-     * Below the root ({@code de.fourteen}) the code is split by context: the next package is the
-     * name of the context in lower case, {@code notizen} for Notizen. Its rings are below it.
+     * Below the root ({@code de.fourteen.notes}) the code is split by context: the next package is
+     * the name of the context in lower case, {@code notizen} for Notizen. Its rings are below it.
      */
     private void contextPackage() {
         String wanted = packageOf(root, model.context());

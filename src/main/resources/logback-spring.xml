@@ -3,7 +3,7 @@
 <configuration>
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <conversionRule conversionWord="masked"
-                    converterClass="de.fourteen.SecretMaskingConverter"/>
+                    converterClass="de.fourteen.notes.SecretMaskingConverter"/>
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%masked(${CONSOLE_LOG_PATTERN})</pattern>

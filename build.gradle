@@ -132,7 +132,7 @@ tasks.register('jgivenMerge', Sync) {
 tasks.named('jgivenTestReport') {
 	dependsOn 'jgivenMerge'
 	results = layout.buildDirectory.dir('jgiven-merged')
-	reports.html.title = 'Remember It'
+	reports.html.title = 'notes'
 }
 
 tasks.named('test') {
@@ -186,9 +186,9 @@ def pitestAll = project.hasProperty('pitestAll')
 pitest {
 	pitestVersion = '1.31.0'
 	junit5PluginVersion = '1.2.3'
-	targetClasses = ['de.fourteen.notizen.domain.*', 'de.fourteen.erinnerungen.domain.*']
-	targetTests = ['de.fourteen.notizen.invariants.*', 'de.fourteen.notizen.acceptance.*',
-			'de.fourteen.erinnerungen.invariants.*']
+	targetClasses = ['de.fourteen.notes.notizen.domain.*', 'de.fourteen.notes.erinnerungen.domain.*']
+	targetTests = ['de.fourteen.notes.notizen.invariants.*', 'de.fourteen.notes.notizen.acceptance.*',
+			'de.fourteen.notes.erinnerungen.invariants.*']
 	mutators = [pitestAll ? 'ALL' : 'STRONGER']
 	if (!pitestAll) {
 		mutationThreshold = 100
@@ -239,7 +239,7 @@ tasks.register('eventEvolutionCheck', JavaExec) {
 
 // src/test has a second main (EventEvolution), so bootTestRun must be told which one starts the app.
 tasks.named('bootTestRun') {
-	mainClass = 'de.fourteen.TestApplication'
+	mainClass = 'de.fourteen.notes.TestApplication'
 }
 
 // One executable jar with a fixed name, which the Dockerfile copies.

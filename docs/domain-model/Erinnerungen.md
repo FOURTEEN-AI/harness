@@ -1,6 +1,6 @@
 # Domain model: Erinnerungen
 
-Generated from the classes of `de.fourteen.erinnerungen` by `DomainModelTest`; do not edit.
+Generated from the classes of `de.fourteen.notes.erinnerungen` by `DomainModelTest`; do not edit.
 The pre-commit hook regenerates it. By hand: `UPDATE_DOMAIN_MODEL=1 ./gradlew cleanTest test --tests '*DomainModelTest'`,
 then commit this file. `./gradlew build` fails while it differs.
 

@@ -5,7 +5,7 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
 
 - Stack: Spring Boot 4 (Java 25, Gradle) serves a React app (Vite, pnpm) from `frontend/`.
    PostgreSQL. Fly.io.
-- Backend in onion rings under `de.fourteen.notizen` (`domain`, `application`, `infrastructure`,
+- Backend in onion rings under `de.fourteen.notes.notizen` (`domain`, `application`, `infrastructure`,
    `web`); dependencies point inwards only, `OnionArchitectureTest` checks it.
 - [Domain model](docs/domain-model/): the classes of each context as a diagram, by building block of
    tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.

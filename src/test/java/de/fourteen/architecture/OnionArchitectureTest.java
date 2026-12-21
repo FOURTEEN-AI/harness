@@ -33,7 +33,7 @@ class OnionArchitectureTest {
                         assertThat(i)
                                 .matches(
                                         "(java\\.|org\\.jspecify\\.annotations\\.|org\\.jmolecules\\.|"
-                                                + "de\\.fourteen\\."
+                                                + "de\\.fourteen\\.notes\\."
                                                 + context
                                                 + "\\.(domain|events)\\.).*"));
     }
@@ -51,7 +51,7 @@ class OnionArchitectureTest {
                                 .matches(
                                         "(java\\.|org\\.jspecify\\.annotations\\.|org\\.jmolecules\\.|"
                                                 + "org\\.springframework\\.modulith\\.NamedInterface|"
-                                                + "de\\.fourteen\\."
+                                                + "de\\.fourteen\\.notes\\."
                                                 + context
                                                 + "\\.events\\.).*"));
     }

@@ -59,10 +59,10 @@ if $java || has '^(compose\.yaml|src/main/resources/application\.yml|src/test/re
   run_gradle() {
     local args=(spotlessApply compileJava)
     if has '^(src/.*\.java|build\.gradle|compose\.yaml|src/main/resources/application\.yml|src/test/resources/schemas/.*|eventstorming/.*)$'; then
-      args+=(test -q --tests 'de.fourteen.*.domain.*' --tests 'de.fourteen.*.infrastructure.*'
-        --tests 'de.fourteen.*.acceptance.*' --tests 'de.fourteen.architecture.*'
-        --tests 'de.fourteen.eventstorming.*' --tests 'de.fourteen.LoginConfigurationCheckTest'
-        --tests 'de.fourteen.ApplicationYamlTest' --tests 'de.fourteen.ComposeFileTest')
+      args+=(test -q --tests 'de.fourteen.notes.*.domain.*' --tests 'de.fourteen.notes.*.infrastructure.*'
+        --tests 'de.fourteen.notes.*.acceptance.*' --tests 'de.fourteen.architecture.*'
+        --tests 'de.fourteen.eventstorming.*' --tests 'de.fourteen.notes.LoginConfigurationCheckTest'
+        --tests 'de.fourteen.notes.ApplicationYamlTest' --tests 'de.fourteen.notes.ComposeFileTest')
       has '(\.md|^frontend/package\.json|^(build|settings)\.gradle|^eventstorming/schema\.json|^src/test/java/de/fourteen/eventstorming/.*)$' || args+=(-PskipDocsSnippets)
       args+=(--rerun)
     fi
@@ -102,7 +102,7 @@ german=()
 for f in "${existing[@]}"; do
   case "$f" in
     frontend/src/*.ts | frontend/src/*.tsx) german+=("${f#frontend/}") ;;
-    src/test/java/de/fourteen/*/acceptance/*) german+=("../$f") ;;
+    src/test/java/de/fourteen/notes/*/acceptance/*) german+=("../$f") ;;
   esac
 done
 if [ "${#german[@]}" -gt 0 ] && [ -d frontend/node_modules/cspell ]; then

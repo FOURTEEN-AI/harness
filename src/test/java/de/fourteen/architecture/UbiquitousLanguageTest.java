@@ -33,7 +33,7 @@ class UbiquitousLanguageTest {
 
     private static boolean inAContext(String location) {
         return Contexts.names().stream()
-                .anyMatch(c -> location.contains("/de/fourteen/" + c + "/"));
+                .anyMatch(c -> location.contains("/de/fourteen/notes/" + c + "/"));
     }
 
     private static final String ROOT = "de.fourteen";
