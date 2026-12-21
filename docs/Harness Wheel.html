@@ -6,7 +6,7 @@
 <style>
   :root{
     --ink:#1f2933; --muted:#67707a; --line:#e2e8f0; --surface:#ffffff; --bg:#f6f8fb;
-    --harness:#1971c2; --param:#c2255c; --project:#0c8599; --cov:#1c7ed6; --covsoft:#d5dde6;
+    --harness:#1971c2; --param:#c2255c; --project:#e08a00; --cov:#1c7ed6; --covsoft:#d5dde6;
     --font: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
   *{box-sizing:border-box}
@@ -94,7 +94,7 @@
   .badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--line)}
   .badge.harness{background:#e7f5ff;color:var(--harness);border-color:#a5d8ff}
   .badge.param{background:#fff0f6;color:var(--param);border-color:#fcc2d7}
-  .badge.project{background:#e3fafc;color:var(--project);border-color:#99e9f2}
+  .badge.project{background:#fff4e6;color:#a65f00;border-color:#ffd8a8}
   #mBody p.meta{font-size:12.5px;color:var(--muted);margin-bottom:12px}
   #mBody p{margin:0 0 9px;font-size:14px;color:var(--muted)} #mBody p b{color:var(--ink)}
   #mBody code{font-size:12.5px}
@@ -110,7 +110,7 @@
 
 <div class="layout">
   <div class="wheel-panel">
-    <svg id="wheel" viewBox="0 0 840 740" role="img" aria-label="Harness coverage wheel"></svg>
+    <svg id="wheel" viewBox="0 0 1010 920" role="img" aria-label="Harness coverage wheel"></svg>
     <div class="legend" id="legend"></div>
   </div>
 
@@ -305,7 +305,7 @@ const EXECS={det:'deterministic',llm:'LLM'};
 const ORIGINS={tool:'tool',own:'own development'};
 const REVIEW='prepared for asynchronous human review';
 const SVG='http://www.w3.org/2000/svg';
-const CX=420, CY=370, R0=92, R_BAND_MAX=250, R_DOT=260, R_MARK=276, R_MARK_STEP=14, R_LABEL=322, GAP=3;
+const CX=505, CY=460, R0=100, R_BAND_MAX=328, R_DOT=340, R_MARK=357, R_MARK_STEP=14, R_LABEL=406, GAP=1.6;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const CLR={harness:css('--harness'),param:css('--param'),project:css('--project')};
 const INK='#495057';
@@ -420,7 +420,7 @@ function annulus(rIn,rOut,a0,a1){
 }
 
 const svg=document.getElementById('wheel');
-svg.setAttribute('viewBox','0 0 840 740');
+svg.setAttribute('viewBox','0 0 1010 920');
 function build(){
   let covered=0;
   groups.forEach(g=>{
