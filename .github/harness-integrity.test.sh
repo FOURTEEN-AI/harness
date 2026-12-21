@@ -26,7 +26,7 @@ commit() { git add -A && git commit -q -m "${1:-change}" ${2:+-m "$2"}; }
 
 git init -q -b main "$T/r"
 cd "$T/r" || exit 1
-mkdir -p .github/workflows .githooks policy src/test src/main/resources/de/fourteen/notizen/migration src/test/resources/schema
+mkdir -p .github/workflows .githooks policy src/test src/main/resources/de/fourteen/notes/notizen/migration src/test/resources/schema
 printf 'jobs:\n  build:\n    steps:\n      - run: ./gradlew build\n      - run: ./gradlew pitest\n' > .github/workflows/ci.yml
 printf 'pitest {\n\tmutationThreshold = 100\n}\n' > build.gradle
 echo 0 > pitest-all-baseline.txt
@@ -35,7 +35,7 @@ printf 'package x\n' > policy/a.rego
 printf 'CVE-1\n' > .trivyignore
 printf 'name\treason\n' > .github/fossa-accepted.tsv
 echo readme > README.md
-printf 'create table note (id bigint);\n' > src/main/resources/de/fourteen/notizen/migration/V20261221_01__notizen.sql
+printf 'create table note (id bigint);\n' > src/main/resources/de/fourteen/notes/notizen/migration/V20261221_01__notizen.sql
 printf 'column note.id bigint not null\ncolumn note.text text\n' > src/test/resources/schema/schema.txt
 commit base
 
@@ -117,7 +117,7 @@ branch exception-removed
 expect "a removed exception fails" 1 ".trivyignore: +0 -1 lines"
 
 # Schema integrity: an applied migration stays as it is, the snapshot only grows without a reason.
-mig=src/main/resources/de/fourteen/notizen/migration
+mig=src/main/resources/de/fourteen/notes/notizen/migration
 snap=src/test/resources/schema/schema.txt
 branch migration-added
 printf 'alter table note add column x text;\n' > $mig/V20261222_01__x.sql; echo 'column note.x text' >> $snap; commit

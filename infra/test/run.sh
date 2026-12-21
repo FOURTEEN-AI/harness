@@ -215,7 +215,7 @@ t_migrate_loads_the_dump_into_a_local_postgres_and_runs_the_test_without_a_token
   grep -qx 'MIGRATION_COPY_URL=jdbc:postgresql://127.0.0.1:15433/notes_test' "$CALLS.env" || { echo "  wrong url: $(grep URL "$CALLS.env")"; return 1; }
   grep -qE '^MIGRATION_COPY_PASSWORD=[0-9a-f]{32}$' "$CALLS.env" || { echo "  no password"; return 1; }
   ! grep -qE '^(FLY_API_TOKEN|FLY_ORG|GH_TOKEN)=' "$CALLS.env" || { echo "  a token reached Gradle"; return 1; }
-  grep -qx 'MIGRATION_COPY_LOCATIONS=filesystem:src/main/resources/de/fourteen/\*/migration' "$CALLS.env" || { echo "  no locations"; return 1; }
+  grep -qx 'MIGRATION_COPY_LOCATIONS=filesystem:src/main/resources/de/fourteen/notes/\*/migration' "$CALLS.env" || { echo "  no locations"; return 1; }
   called 'docker rm -f migrate-check-'
 }
 t_migrate_fails_and_removes_the_postgres_when_the_migrations_fail() {

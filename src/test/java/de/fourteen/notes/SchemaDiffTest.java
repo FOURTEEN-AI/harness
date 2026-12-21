@@ -30,8 +30,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class SchemaDiffTest {
 
     private static final Path SNAPSHOT = Path.of("src/test/resources/schema/schema.txt");
-    private static final Path MIGRATIONS = Path.of("src/main/resources/de/fourteen");
-    private static final String MIGRATION_LOCATION = "classpath:de/fourteen/*/migration";
+    private static final Path MIGRATIONS = Path.of("src/main/resources/de/fourteen/notes");
+    private static final String MIGRATION_LOCATION = "classpath:de/fourteen/notes/*/migration";
 
     /**
      * The migrations whose tables production had before Flyway (the app created them at its start).

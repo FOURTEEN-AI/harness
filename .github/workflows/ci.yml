@@ -513,7 +513,7 @@ jobs:
             --json headSha,event --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")] | first | .headSha // empty')
           changed=true
           if [ -n "$deployed" ] && git fetch -q --depth=1 origin "$deployed" \
-            && git diff --quiet "$deployed" HEAD -- 'src/main/resources/de/fourteen/*/migration/*'; then
+            && git diff --quiet "$deployed" HEAD -- 'src/main/resources/de/fourteen/notes/*/migration/*'; then
             changed=false
           fi
           echo "Deployed: ${deployed:-unknown}. Migrations since then: $changed." | tee -a "$GITHUB_STEP_SUMMARY"

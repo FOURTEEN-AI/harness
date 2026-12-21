@@ -60,7 +60,7 @@ done < <(git diff --raw --no-renames "$base...HEAD")
 # running. Both need `Schema-Change: <reason>` in a commit message. Added migrations and added lines
 # are the normal way and pass.
 schema_findings=()
-migration='^src/main/resources/de/fourteen/[^/]+/migration/V[^/]+\.sql$'
+migration='^src/main/resources/de/fourteen/(notes/)?[^/]+/migration/V[^/]+\.sql$'
 snapshot='src/test/resources/schema/schema.txt'
 while IFS=$'\t' read -r meta path; do
   [ -n "$path" ] || continue

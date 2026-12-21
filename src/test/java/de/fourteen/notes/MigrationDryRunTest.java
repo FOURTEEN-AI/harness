@@ -29,8 +29,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class MigrationDryRunTest {
 
     private static final Path SEED = Path.of("src/test/resources/schema/seed");
-    private static final Path MIGRATIONS = Path.of("src/main/resources/de/fourteen");
-    private static final String LOCATIONS = "classpath:de/fourteen/*/migration";
+    private static final Path MIGRATIONS = Path.of("src/main/resources/de/fourteen/notes");
+    private static final String LOCATIONS = "classpath:de/fourteen/notes/*/migration";
 
     @Test
     void every_migration_runs_on_the_data_of_the_one_before_and_keeps_it() throws Exception {

@@ -38,7 +38,7 @@ cd "$root"
 env -u FLY_API_TOKEN -u FLY_ORG -u GH_TOKEN \
   MIGRATION_COPY_URL="jdbc:postgresql://127.0.0.1:$port/$db" MIGRATION_COPY_USER=postgres \
   MIGRATION_COPY_PASSWORD="$password" \
-  MIGRATION_COPY_LOCATIONS='filesystem:src/main/resources/de/fourteen/*/migration' \
+  MIGRATION_COPY_LOCATIONS='filesystem:src/main/resources/de/fourteen/notes/*/migration' \
   "${GRADLEW:-./gradlew}" cleanTest test --no-daemon --no-build-cache -x processResources \
   --tests '*MigrationOnProductionCopyTest'
 echo "migrations on the copy of production: ok"

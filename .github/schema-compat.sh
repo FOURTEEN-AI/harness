@@ -16,14 +16,14 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 base="${SCHEMA_COMPAT_BASE:-origin/main}"
 git rev-parse --verify -q "$base^{commit}" > /dev/null || { echo "schema-compat: no base $base (git fetch origin main)" >&2; exit 2; }
-migrations='src/main/resources/de/fourteen/*/migration/*'
+migrations='src/main/resources/de/fourteen/notes/*/migration/*'
 
 # The working tree counts (a migration that is not committed yet), so does a new, untracked file.
 if git diff --quiet "$base" -- "$migrations" && [ -z "$(git ls-files --others --exclude-standard -- "$migrations")" ]; then
   echo "schema-compat: the branch changes no migration, nothing to check."
   exit 0
 fi
-if ! git ls-tree -r --name-only "$base" | grep -E '^src/main/resources/de/fourteen/[^/]+/migration/V' > /dev/null; then
+if ! git ls-tree -r --name-only "$base" | grep -E '^src/main/resources/de/fourteen/notes/[^/]+/migration/V' > /dev/null; then
   echo "schema-compat: $base has no migrations yet, nothing to check."
   exit 0
 fi
@@ -32,7 +32,7 @@ fi
 # (out-of-order is off). Versions are dates, and a branch can be older than a migration that was
 # merged meanwhile; such a migration needs a new version, higher than every one on the base.
 version() { sed -E 's|.*/V([0-9]{8}_[0-9]{2})__[^/]*$|\1|'; }
-newest=$(git ls-tree -r --name-only "$base" | grep -E '^src/main/resources/de/fourteen/[^/]+/migration/V[^/]+\.sql$' | version | sort | tail -1)
+newest=$(git ls-tree -r --name-only "$base" | grep -E '^src/main/resources/de/fourteen/notes/[^/]+/migration/V[^/]+\.sql$' | version | sort | tail -1)
 older=()
 while IFS= read -r file; do
   [ -n "$file" ] || continue
@@ -51,7 +51,7 @@ trap 'git worktree remove --force "$work/base" 2> /dev/null || true; rm -rf "$wo
 git worktree add --detach -q "$work/base" "$base"
 
 # The code of main with the migrations of the branch.
-resources="src/main/resources/de/fourteen"
+resources="src/main/resources/de/fourteen/notes"
 find "$work/base/$resources" -type d -name migration -prune -exec rm -rf {} +
 for dir in "$root/$resources"/*/migration; do
   [ -d "$dir" ] || continue

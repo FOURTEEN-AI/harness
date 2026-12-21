@@ -62,7 +62,8 @@ class MigrationOnProductionCopyTest {
 
     private static String locations() {
         return System.getenv()
-                .getOrDefault("MIGRATION_COPY_LOCATIONS", "classpath:de/fourteen/*/migration");
+                .getOrDefault(
+                        "MIGRATION_COPY_LOCATIONS", "classpath:de/fourteen/notes/*/migration");
     }
 
     private static Map<String, Long> rowCounts(TestDatabase database) throws SQLException {

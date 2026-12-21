@@ -16,7 +16,7 @@ expect() {
   if [ "$code" -eq "$want" ] && { [ -z "$text" ] || grep -qF -- "$text" "$T/out"; }; then check "$name" ok
   else check "$name" no; cat "$T/out"; fi
 }
-mig=src/main/resources/de/fourteen/notizen/migration
+mig=src/main/resources/de/fourteen/notes/notizen/migration
 git init -q -b main "$T/r"
 cd "$T/r" || exit 1
 mkdir -p "$mig"
@@ -45,8 +45,8 @@ expect "an untracked migration older than the newest of the base fails" 1 "V2026
 git add -A && git commit -q -m older
 expect "a committed migration older than the newest of the base fails" 1 "Rename them to a version after V20261225_01"
 git checkout -q -b same-version main
-mkdir -p src/main/resources/de/fourteen/erinnerungen/migration
-echo 'create table c (id bigint);' > src/main/resources/de/fourteen/erinnerungen/migration/V20261225_01__c.sql
+mkdir -p src/main/resources/de/fourteen/notes/erinnerungen/migration
+echo 'create table c (id bigint);' > src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261225_01__c.sql
 expect "a migration with the version of the newest of the base fails" 1 "V20261225_01__c.sql"
 
 SCHEMA_COMPAT_BASE=nope "$script" > "$T/out" 2>&1; code=$?
