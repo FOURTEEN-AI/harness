@@ -164,7 +164,7 @@ cd "$root" || exit 1
 "$script" --list > "$T/list"
 for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.gradle pitest-all-baseline.txt \
   policy/workflow.rego perf/notes.js .github/perf.sh .github/workflows/perf-nightly.yml frontend/eslint.config.js frontend/playwright.config.ts .gitleaks.toml \
-  .github/harness-integrity.sh .github/harness-integrity.test.sh .claude/settings.json \
+  .github/harness-integrity.sh .github/harness-integrity.test.sh .claude/settings.json .claude/harness.md \
   .vale.ini .vale-ui.ini .vale/styles/Harness/Wordy.yml .vale/styles/HarnessUi/Begriffe.yml \
   src/test/resources/glossar/technisch-en.txt src/test/resources/glossar/fachlich-notizen.txt \
   src/test/java/de/fourteen/architecture/UbiquitousLanguageTest.java \

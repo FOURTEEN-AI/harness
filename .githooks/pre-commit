@@ -118,12 +118,12 @@ changed '^(frontend/index\.html|frontend/src/[^/]*\.tsx|\.vale-ui\.ini|\.vale/st
 # Markdown: lint, prose lint (Vale, English files) and Mermaid diagrams.
 run_vale() {
   if command -v vale > /dev/null; then
-    vale --no-wrap README.md CLAUDE.md eventstorming/README.md .claude/skills
+    vale --no-wrap README.md CLAUDE.md .claude/harness.md eventstorming/README.md .claude/skills
   else
     echo "pre-commit: vale is not installed, skipping (run .devcontainer/install-vale.sh); CI checks anyway." >&2
   fi
 }
-changed '^(README\.md|CLAUDE\.md|eventstorming/README\.md|\.claude/skills/.*\.md|\.vale\.ini|\.vale/)' && job vale run_vale
+changed '^(README\.md|CLAUDE\.md|\.claude/harness\.md|eventstorming/README\.md|\.claude/skills/.*\.md|\.vale\.ini|\.vale/)' && job vale run_vale
 if changed '\.md$'; then
   mapfile -t md < <(grep '\.md$' <<< "$staged_changes")
   [ -x frontend/node_modules/.bin/markdownlint-cli2 ] && job markdownlint frontend/node_modules/.bin/markdownlint-cli2

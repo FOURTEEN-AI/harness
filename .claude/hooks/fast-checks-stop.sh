@@ -108,9 +108,9 @@ done
 if [ "${#german[@]}" -gt 0 ] && [ -d frontend/node_modules/cspell ]; then
   job cspell in_frontend pnpm exec cspell --no-progress --no-summary "${german[@]}"
 fi
-if has '^(README\.md|CLAUDE\.md|eventstorming/README\.md|\.claude/skills/.*\.md|\.vale\.ini|\.vale/)'; then
+if has '^(README\.md|CLAUDE\.md|\.claude/harness\.md|eventstorming/README\.md|\.claude/skills/.*\.md|\.vale\.ini|\.vale/)'; then
   run_vale() {
-    if command -v vale > /dev/null; then vale --no-wrap README.md CLAUDE.md eventstorming/README.md .claude/skills; else missing vale; fi
+    if command -v vale > /dev/null; then vale --no-wrap README.md CLAUDE.md .claude/harness.md eventstorming/README.md .claude/skills; else missing vale; fi
   }
   job vale run_vale
 fi
