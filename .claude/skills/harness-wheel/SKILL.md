@@ -52,9 +52,11 @@ attributes; do not write them into the HTML.
 
 The `.body` has up to three paragraphs, in this order, in English:
 
-- `<p class="impl"><b>In this project:</b> ...` what exists, with the real names (test classes,
-  Gradle tasks, files) in `<code>`, and what is missing. Only for entries the project has at least
-  partly.
+- `<p class="impl"><b>In this project:</b> ...` what exists, with the real names of the harness
+  (scripts, Gradle tasks, workflows, architecture tests) in `<code>`, and what is missing. Only for
+  entries the project has at least partly. Describe the mechanism of the harness, not the
+  application built on it: no domain classes, use cases or data of a context (write "an API test
+  per context", "the value types", not the class names of the notes domain).
 - `<p class="when"><b>When it runs:</b> ...` where it runs: the stop hook, the pre-commit hook, the
   `build` job of CI (`./gradlew build`). Say which of them, and which not.
 - `<p><b>What it checks:</b> ...` the generic description (`What it does:` on the generating side).
