@@ -18,7 +18,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 container=migrate-check-$$
 password=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
 docker run -d --rm --name "$container" -p "127.0.0.1:$port:5432" -e POSTGRES_PASSWORD="$password" \
-  postgres:17-alpine > /dev/null
+  postgres:18-alpine > /dev/null
 trap 'docker rm -f "$container" > /dev/null 2>&1 || true' EXIT
 # Over TCP: during its first start the image runs a server on the socket only.
 for ((i = 0; i < ${READY_TRIES:-60}; i++)); do

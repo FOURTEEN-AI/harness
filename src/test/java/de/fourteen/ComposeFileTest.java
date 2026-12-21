@@ -30,12 +30,12 @@ class ComposeFileTest {
 
     @Test
     void finds_an_unknown_key_of_a_service() {
-        assertThat(findings("services:\n  app:\n    imag: postgres:17\n")).isNotEmpty();
+        assertThat(findings("services:\n  app:\n    imag: postgres:18\n")).isNotEmpty();
     }
 
     @Test
     void finds_a_wrong_type() {
-        assertThat(findings("services:\n  app:\n    image: postgres:17\n    mem_limit: [512m]\n"))
+        assertThat(findings("services:\n  app:\n    image: postgres:18\n    mem_limit: [512m]\n"))
                 .isNotEmpty();
     }
 

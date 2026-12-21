@@ -75,7 +75,7 @@ done
 dump=$(mktemp)
 DUMP=$dump infra/restore-check.sh
 app_exists "$APP-restore" && fail "the scratch database is still there"
-grep -q 'TABLE DATA public note ' <<< "$(docker run --rm -i postgres:17-alpine pg_restore --list < "$dump")" \
+grep -q 'TABLE DATA public note ' <<< "$(docker run --rm -i postgres:18-alpine pg_restore --list < "$dump")" \
   || fail "the dump of the copy has no data of the table note"
 rm -f "$dump"
 

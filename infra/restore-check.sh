@@ -68,7 +68,7 @@ if [ "${PROXY_TRIES:-30}" -gt 0 ] && ! (: < "/dev/tcp/127.0.0.1/$port") 2> /dev/
   echo "the proxy to $SCRATCH does not answer on port $port" >&2
   exit 1
 fi
-# pg_dump of the image the tests use (17), not of the runner: it must not be older than the server.
-docker run --rm --network host -e PGPASSWORD postgres:17-alpine \
+# pg_dump of the image the tests use (18), not of the runner: it must not be older than the server.
+docker run --rm --network host -e PGPASSWORD postgres:18-alpine \
   pg_dump --host 127.0.0.1 --port "$port" --username postgres --format custom --dbname "$db" > "$DUMP"
 echo "dumped the copy to $DUMP"
