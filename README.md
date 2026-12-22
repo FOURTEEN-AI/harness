@@ -148,7 +148,8 @@ this order:
 |--------|-----------------|
 | `infra/reconcile.sh` | the Fly app `harness-fourteen-it`, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
 | `infra/dns.sh` | `harness` is a `CNAME` to `harness-fourteen-it.fly.dev` at IONOS; every other record is left alone |
-| `infra/github.sh` | the required checks of `main` and the Dependabot security updates. A new required check is added here, in the commit that adds it |
+| `infra/github.sh` | the required checks of `main`, the Dependabot security updates, and the environment `agent` (only for `main`; it holds the key of the GitHub App of the agents). A new required check is added here, in the commit that adds it |
+| `infra/github-app.sh` | reports only, in a job of its own with the environment `agent`: the GitHub App of the agents has the permissions and events of `.github/apps/author.json`, is installed once in the organization for selected repositories with the same permissions, and its token sees this repository only. The permissions of an App can only be changed in the settings of the organization |
 | `infra/restore-check.sh` | Monday night and on request (`migrate-copy.yml`, called by `infra.yml`): restores the latest snapshot into a scratch Postgres, counts the notes, dumps the copy and removes it; `infra/migrate-check.sh` then runs the Flyway migrations of `main` on the dump in a local Postgres, in a step without a token of Fly. Fails if the restore does not work, there are no notes, a migration fails or removes rows, or the schema of the copy differs from `src/test/resources/schema/schema.txt`. Before `deploy`, `ci.yml` runs the same (without the note count) when the migrations differ from those of the last successful deploy |
 
 Every change a run makes, and a failed run, is written to the issue "Infrastructure drift"; a run
@@ -169,6 +170,7 @@ A human provides these once, as GitHub secrets (and the variable `FLY_ORG`), and
 | `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD` | the one login of the app |
 | `IONOS_API_KEY` | key of the IONOS hosting DNS API (`<prefix>.<secret>`) |
 | `INFRA_GITHUB_TOKEN` | GitHub token with administration rights on this repository, for `infra/github.sh` |
+| `AUTHOR_APP_ID`, `AUTHOR_APP_KEY` | in the environment `agent`: id and private key of the GitHub App `fourteen-harness-author` (`.github/apps/author.json`), which opens the issues and pull requests of the agents |
 
 A rotated secret takes effect with the next run of `infra.yml` and the next deploy.
 

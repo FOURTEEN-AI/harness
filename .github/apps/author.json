@@ -1,0 +1,18 @@
+{
+  "name": "fourteen-harness-author",
+  "description": "Writes for the agents of the harness: opens the issues that start an agent, pushes its branch and opens its pull request. Never merges; the branch protection of main and a human decide.",
+  "url": "https://github.com/FOURTEEN-AI/harness",
+  "hook_attributes": {
+    "url": "https://github.com/FOURTEEN-AI/harness",
+    "active": false
+  },
+  "public": false,
+  "default_permissions": {
+    "metadata": "read",
+    "issues": "write",
+    "contents": "write",
+    "pull_requests": "write",
+    "workflows": "write"
+  },
+  "default_events": []
+}
