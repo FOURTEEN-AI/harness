@@ -75,6 +75,37 @@ The id of an invariant is written in words with spaces, in lower case, without h
 Delivery is at least once. Every policy and every read model is idempotent, and has an invariant and
 a test that says so.
 
+## Outbox and event metadata
+
+An event is written to the outbox (the Event Publication Registry of Spring Modulith) in the
+transaction of the state; a rollback discards it, delivery follows the commit and is retried until it
+completes. A policy runs in a transaction of its own, and its command is a new pass through the use
+case of that command.
+
+An event has no envelope with an id or a time of its own: a generic `EventEnvelope<E>` loses the type
+of `E` when the outbox retries it (Jackson 3 refuses polymorphic typing for `Object`). Idempotence
+rests on the identity in the event (`notizId`), not on an event id.
+
+The outbox is transient (`spring.modulith.events.completion-mode: delete`). A read model is rebuilt
+from the state of the aggregates that still exist, never from the history of events; a read model that
+depends on deleted aggregates or on history cannot be rebuilt.
+
+## Limits of the gate
+
+The gate proves that an edge can happen, not that it happens when it should:
+
+- A model that is consistent but wrong in business terms passes.
+- A handler that returns an event shows that the event can be sent, not under which condition; only
+  the test of the invariant covers that. A use case that drops a returned event is found, one that
+  sends it under the wrong condition is not.
+- A test class and its `@Nested` class must exist; what they test is not checked. That holds for
+  idempotence too.
+- Projection and `rebuild()` can drift apart; only the invariant that compares them catches it.
+- The gate reads the return type of a handler down to a depth of 3, and a record counts only when it
+  is nested in the decider itself.
+- A call in a lambda counts for the enclosing class. Where it stands, and whether it is reached, is not
+  checked.
+
 ## Actor, UI and read access
 
 `ui` and `usedBy` are proven, `actor` is not: the code has no roles, so `actor` stays documentation, and
