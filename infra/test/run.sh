@@ -21,7 +21,7 @@ writes='apps create|postgres create|machine update|machines destroy|postgres att
 # A production that is as it should be.
 healthy() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
@@ -45,16 +45,17 @@ t_reconcile_changes_nothing_when_all_is_right() {
   not_called "$writes" && [ ! -s "$REPORT" ] || { echo "  report: $(cat "$REPORT")"; return 1; }
 }
 
-t_reconcile_reports_a_postgres_version_that_production_does_not_run_as_the_file_says() {
-  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) 17.2 (Ubuntu)'
+t_reconcile_reports_a_newer_postgres_version_than_the_file_says_and_does_not_downgrade() {
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) 99.2 (Ubuntu)'
   healthy
   "$root/infra/reconcile.sh" > /dev/null || return 1
-  not_called "$writes" && grep -q 'runs PostgreSQL 17, infra/postgres/production says' "$REPORT" || { echo "  report: $(cat "$REPORT")"; return 1; }
+  not_called "$writes|postgres-upgrade" && grep -q 'runs PostgreSQL 99, infra/postgres/production says .*no downgrade' "$REPORT" \
+    || { echo "  report: $(cat "$REPORT")"; return 1; }
 }
 
 t_reconcile_repairs_memory_and_extra_machine() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":256}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
@@ -66,7 +67,7 @@ t_reconcile_repairs_memory_and_extra_machine() {
 
 t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":5}]'
@@ -78,7 +79,7 @@ t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
 
 t_reconcile_builds_from_nothing_and_does_not_print_the_database_url() {
   on flyctl 'apps list*' '[]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":256}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1"}]'
   on flyctl 'secrets list*' '[]'
@@ -103,7 +104,7 @@ t_reconcile_removes_an_old_scratch_and_leaves_a_running_one() {
   on flyctl 'machines list --app notes-test-restore-1-1 *' '[{"id":"s1","created_at":"2026-01-01T00:00:00.123Z"}]'
   on flyctl 'machines list --app notes-test-restore-2-1 *' "[{\"id\":\"s2\",\"created_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
   on flyctl 'machines list --app notes-test-restore-3-1 *' '[]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
@@ -170,6 +171,8 @@ t_dns_stops_when_ionos_fails() {
 
 restore_env() {
   on flyctl 'apps list*' '[{"Name":"notes-test-db"},{"Name":"notes-test-restore"}]'
+  on flyctl 'machines list --app notes-test-db --json' '[{"id":"m1","state":"started"}]'
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) 17.2 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1"}]'
   on flyctl 'volumes snapshots list vol1 --app notes-test-db*' '[{"id":"old","status":"created","created_at":"2026-01-01T00:00:00Z"},{"id":"new","status":"created","created_at":"2026-02-01T00:00:00Z"},{"id":"pending","status":"running","created_at":"0001-01-01T00:00:00Z"}]'
 }
@@ -249,8 +252,146 @@ t_restore_uses_the_scratch_name_it_is_given() {
 }
 t_restore_fails_without_a_snapshot() {
   restore_env; : > "$RESPONSES"; on flyctl 'volumes list*' '[{"id":"vol1"}]'; on flyctl 'apps list*' '[{"Name":"notes-test-db"}]'; on flyctl 'volumes snapshots list*' '[]'
+  on flyctl 'machines list --app notes-test-db --json' '[{"id":"m1","state":"started"}]'
+  on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) 17.2 (Ubuntu)'
+  out=$("$root/infra/restore-check.sh" 2>&1) && { echo "  exited 0"; return 1; }
+  grep -q 'no snapshot of vol1' <<< "$out" || { echo "  $out"; return 1; }
+  not_called 'postgres create'
+}
+t_restore_runs_the_snapshot_on_the_version_of_the_cluster_in_use_not_of_the_file() {
+  : > "$RESPONSES"
+  on flyctl 'apps list*' '[{"Name":"notes-test-db"},{"Name":"notes-test-db-99"}]'
+  on flyctl 'machines list --app notes-test-db --json' '[{"id":"m1","state":"stopped"}]'
+  on flyctl 'machines list --app notes-test-db-99 --json' '[{"id":"m2","state":"started"}]'
+  on flyctl 'ssh console --app notes-test-db-99*postgres --version*' 'postgres (PostgreSQL) 99.1'
+  on flyctl 'volumes list --app notes-test-db-99*' '[{"id":"vol2"}]'
+  on flyctl 'volumes snapshots list vol2 --app notes-test-db-99*' '[{"id":"s","status":"created","created_at":"2026-02-01T00:00:00Z"}]'
+  on flyctl '*select count*' 3
+  "$root/infra/restore-check.sh" > /dev/null || return 1
+  called 'postgres create --name notes-test-restore .*--image-ref flyio/postgres-flex:99 .*--snapshot-id s'
+}
+t_restore_refuses_when_two_clusters_are_started() {
+  : > "$RESPONSES"
+  on flyctl 'apps list*' '[{"Name":"notes-test-db"},{"Name":"notes-test-db-99"}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started"}]'
   "$root/infra/restore-check.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
   not_called 'postgres create'
+}
+
+# The upgrade of PostgreSQL (postgres-upgrade.sh). The file says $wanted, the cluster in use runs 17.
+wanted=$(source "$root/infra/lib.sh"; postgres_production_major)
+upgrade_env() {
+  export SOURCE=notes-test-db PROXY_TRIES=0 HEALTH_TRIES=2 HEALTH_DELAY=0
+  on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
+  on flyctl 'ssh console --app notes-test-db *postgres --version*' 'postgres (PostgreSQL) 17.2'
+  on flyctl 'ssh console*OPERATOR_PASSWORD*' operatorsecret
+  on flyctl 'machines list --app notes-test --json' '[{"id":"a"}]'
+  on flyctl 'machines list --app notes-test-db --json' '[{"id":"m1","state":"started"}]'
+  on flyctl "machines list --app notes-test-db-$wanted --json" '[{"id":"m2","state":"started"}]'
+  on flyctl "volumes list --app notes-test-db-$wanted*" '[{"id":"vol2"}]'
+  on docker '*step=count*--port 15434*' 'public.flyway_schema_history 2
+public.note 3'
+}
+upgrade() { "$root/infra/postgres-upgrade.sh"; }
+# The URL that the upgrade writes, as a pattern: user, a password of 48 hex digits, the cluster.
+# In pieces, so that the secret scan does not take the pattern for a URL with a password.
+url_of() { printf '^DATABASE_URL=%s//notes_test:[0-9a-f]{48}@%s' 'postgres:' "$1"; }
+line() { grep -nE -- "$1" "$CALLS" | head -1 | cut -d: -f1; }
+t_upgrade_moves_to_a_new_cluster_and_switches_the_app() {
+  upgrade_env; on docker '*step=count*--port 15435*' 'public.flyway_schema_history 2
+public.note 3'
+  out=$(upgrade 2>&1) || { echo "$out"; return 1; }
+  called "docker manifest inspect flyio/postgres-flex:$wanted" \
+    && called "postgres create --name notes-test-db-$wanted .*--image-ref flyio/postgres-flex:$wanted" \
+    && called 'step=readonly .*--port 15434' && called 'step=create .*--port 15435' \
+    && called 'pg_dump --format custom --dbname notes_test .*--port 15434' \
+    && called 'pg_restore --no-owner --no-privileges --role notes_test --exit-on-error --dbname notes_test .*--port 15435' \
+    && called 'secrets import --app notes-test' && called 'curl .*https://notes-test.fly.dev/actuator/health' \
+    && called 'machine stop m1 --app notes-test-db' && called "volumes snapshots create vol2 --app notes-test-db-$wanted" || return 1
+  # Read-only before the dump, the switch after it, the old cluster stops last.
+  [ "$(line 'docker pull')" -lt "$(line step=readonly)" ] && [ "$(line step=readonly)" -lt "$(line pg_dump)" ] && [ "$(line pg_dump)" -lt "$(line 'secrets import')" ] \
+    && [ "$(line 'secrets import')" -lt "$(line 'machine stop m1')" ] || { echo "  wrong order:"; cat "$CALLS"; return 1; }
+  grep -qE "$(url_of "notes-test-db-$wanted")\.flycast:5432/notes_test\?sslmode=disable$" "$CALLS.stdin" \
+    || { echo "  wrong DATABASE_URL: $(cat "$CALLS.stdin")"; return 1; }
+  ! grep -qE 'operatorsecret|[0-9a-f]{48}' <<< "$out$(cat "$CALLS")" || { echo "  a password is in the output or a command line"; return 1; }
+  grep -q "upgraded the Postgres of notes-test from PostgreSQL 17 (notes-test-db) to $wanted" "$REPORT" && not_called 'apps destroy'
+}
+t_upgrade_waits_while_fly_has_no_image_of_the_version() {
+  upgrade_env; on docker 'manifest inspect*' FAIL
+  upgrade > /dev/null 2>&1; status=$?
+  [ "$status" -eq 3 ] || { echo "  exit $status"; return 1; }
+  grep -q "flyio/postgres-flex:$wanted does not exist yet" "$REPORT" && not_called 'postgres create|step='
+}
+t_upgrade_does_not_try_again_while_a_cluster_of_a_failed_switch_is_left() {
+  upgrade_env; : > "$RESPONSES"; on flyctl 'apps list*' "[{\"Name\":\"notes-test-db\"},{\"Name\":\"notes-test-db-$wanted\"}]"
+  upgrade > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  grep -q "notes-test-db-$wanted is left from an upgrade" "$REPORT" && not_called 'postgres create|step=|apps destroy'
+}
+t_upgrade_undoes_everything_when_the_rows_differ() {
+  upgrade_env; on docker '*step=count*--port 15435*' 'public.flyway_schema_history 2
+public.note 2'
+  upgrade > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  called 'step=reset .*--port 15434' && called "apps destroy notes-test-db-$wanted --yes" \
+    && not_called 'secrets import|machine stop' && called 'flyctl agent stop' \
+    && grep -q 'failed before the switch; notes-test-db is in use and writable' "$REPORT"
+}
+t_upgrade_undoes_everything_when_the_restore_fails() {
+  upgrade_env; on docker '*pg_restore*' FAIL
+  upgrade > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  called 'step=reset' && called "apps destroy notes-test-db-$wanted --yes" && not_called 'step=count|secrets import'
+}
+t_upgrade_switches_back_when_the_app_does_not_become_healthy() {
+  upgrade_env; on docker '*step=count*--port 15435*' 'public.flyway_schema_history 2
+public.note 3'
+  on curl '*actuator/health*' FAIL
+  upgrade > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  [ "$(grep -c 'secrets import' "$CALLS")" -eq 2 ] && called 'step=back .*--port 15434' \
+    && called "machine stop m2 --app notes-test-db-$wanted" && not_called 'machine stop m1|apps destroy|snapshots create' || return 1
+  grep -qE "$(url_of notes-test-db)\.flycast:5432/notes_test" <<< "$(tail -1 "$CALLS.stdin")" \
+    || { echo "  not switched back: $(cat "$CALLS.stdin")"; return 1; }
+  grep -q "did not become healthy on notes-test-db-$wanted" "$REPORT" && ! grep -q 'failed before the switch' "$REPORT"
+}
+
+t_reconcile_upgrades_an_older_postgres_and_goes_on_with_the_new_cluster() {
+  export PROXY_TRIES=0 HEALTH_DELAY=0
+  on flyctl 'ssh console --app notes-test-db *postgres --version*' 'postgres (PostgreSQL) 17.2 (Ubuntu)'
+  on flyctl 'ssh console*OPERATOR_PASSWORD*' operatorsecret
+  on flyctl "machines list --app notes-test-db-$wanted --json" '[{"id":"m2","state":"started","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl "volumes list --app notes-test-db-$wanted*" '[{"id":"vol2"}]'
+  on docker '*step=count*' 'public.note 3'
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null 2>&1 || { cat "$REPORT"; return 1; }
+  grep -q 'upgraded the Postgres' "$REPORT" && called "machine update m2 --app notes-test-db-$wanted --vm-memory 512" \
+    && called "volumes update vol2 --app notes-test-db-$wanted --scheduled-snapshots --snapshot-retention 30" \
+    && not_called 'postgres attach' || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
+t_reconcile_goes_on_with_the_old_cluster_when_the_upgrade_fails() {
+  export PROXY_TRIES=0
+  on flyctl 'ssh console --app notes-test-db *postgres --version*' 'postgres (PostgreSQL) 17.2 (Ubuntu)'
+  on docker 'manifest inspect*' FAIL
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null 2>&1 || { cat "$REPORT"; return 1; }
+  grep -q 'does not exist yet' "$REPORT" && not_called 'postgres create' && [ "$(wc -l < "$REPORT")" -eq 1 ] \
+    || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
+t_reconcile_reports_two_started_clusters_and_leaves_the_database_alone() {
+  on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"},{"Name":"notes-test-db-99"}]'
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  grep -q 'more than one Postgres cluster of notes-test is started (notes-test-db notes-test-db-99)' "$REPORT" \
+    && not_called "$writes|apps destroy|postgres-flex" || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
+t_reconcile_removes_an_old_cluster_30_days_after_it_stopped() {
+  on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"},{"Name":"notes-test-db-98"},{"Name":"notes-test-db-99"}]'
+  on flyctl 'machines list --app notes-test-db --json' '[{"id":"o","state":"stopped","updated_at":"2026-01-01T00:00:00.5Z"}]'
+  on flyctl 'machines list --app notes-test-db-98 --json' "[{\"id\":\"y\",\"state\":\"stopped\",\"updated_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
+  on flyctl 'machines list --app notes-test-db-99 --json' '[{"id":"n","state":"started","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'ssh console --app notes-test-db-99 *postgres --version*' "postgres (PostgreSQL) $wanted.1"
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  called 'apps destroy notes-test-db --yes' && not_called 'apps destroy notes-test-db-9' \
+    && grep -q 'destroyed the old Postgres cluster notes-test-db, stopped since 2026-01-01' "$REPORT" && [ "$(wc -l < "$REPORT")" -eq 1 ] \
+    || { echo "  report: $(cat "$REPORT")"; return 1; }
 }
 
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do

@@ -4,7 +4,7 @@
 # No match: no output, success (a write).
 tool=$1; shift
 echo "$tool $*" >> "$CALLS"
-for a in "$@"; do [ "$a" = --input ] && cat >> "$CALLS.stdin"; done
+for a in "$@"; do if [ "$a" = --input ] || [ "$a" = import ]; then cat >> "$CALLS.stdin"; fi; done
 while IFS=$'\t' read -r t pattern file; do
   [ "$t" = "$tool" ] || continue
   # shellcheck disable=SC2053

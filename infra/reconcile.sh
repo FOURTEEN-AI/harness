@@ -21,39 +21,55 @@ if ! app_exists "$APP"; then
 fi
 
 # 2. The Postgres cluster: one small machine, 1 GB volume, 512 MB RAM, snapshots for 30 days.
-# The output holds credentials, so it is dropped; the app gets its own user in step 3.
-if ! app_exists "$DB_APP"; then
+# The output holds credentials, so it is dropped; the app gets its own user in step 3. The cluster in
+# use is the one whose machine is started (db_clusters in lib.sh): <app>-db, or <app>-db-<major>
+# after an upgrade. A cluster on an older major version than infra/postgres/production is upgraded
+# (postgres-upgrade.sh: a move to a new cluster); on a newer one it is reported, there is no way back.
+if [ -z "$(db_clusters "$APP")" ]; then
   flyctl postgres create --name "$DB_APP" --org "$FLY_ORG" --region "$REGION" \
     --initial-cluster-size 1 --image-ref "flyio/postgres-flex:$(postgres_production_major)" \
     --vm-size shared-cpu-1x --volume-size 1 > /dev/null
   changed "created Postgres $DB_APP"
+  status=0; active=$DB_APP
+else
+  status=0; active=$(active_db_app "$APP") || status=$?
 fi
-machine=$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .id')
-if [ "$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .config.guest.memory_mb')" != 512 ]; then
-  flyctl machine update "$machine" --app "$DB_APP" --vm-memory 512 --yes
-  changed "set the memory of $DB_APP to 512 MB"
+case $status in
+  0) DB_APP=$active ;;
+  1) echo "could not list the Postgres clusters of $APP" >&2; exit 1 ;;
+  2) changed "no Postgres cluster of $APP is started ($(db_clusters "$APP" | xargs))"; DB_APP= ;;
+  *) changed "more than one Postgres cluster of $APP is started ($active): an upgrade stopped half-way, see infra/postgres-upgrade.sh"; DB_APP= ;;
+esac
+if [ -n "$DB_APP" ]; then
+  running=$(db_major "$DB_APP")
+  wanted=$(postgres_production_major)
+  if [ -z "$running" ]; then
+    changed "could not read the PostgreSQL version of $DB_APP"
+  elif [ "$running" -lt "$wanted" ]; then
+    # The script reports for itself; a failure must not stop the other steps.
+    SOURCE=$DB_APP infra/postgres-upgrade.sh && DB_APP=$APP-db-$wanted || true
+  elif [ "$running" -gt "$wanted" ]; then
+    changed "$DB_APP runs PostgreSQL $running, infra/postgres/production says $wanted: there is no downgrade"
+  fi
 fi
-# The major version that runs is not repaired: an upgrade is a migration (dump and restore). A
-# difference from infra/postgres/production is reported, so that the file stays true; the pull
-# requests of Dependabot for a new version wait for it (PostgresVersionTest).
-running=$(flyctl ssh console --app "$DB_APP" --command "postgres --version" 2> /dev/null \
-  | tr -d '\r' | sed -nE 's/^postgres \(PostgreSQL\) ([0-9]+).*/\1/p' | tail -1 || true)
-if [ -z "$running" ]; then
-  changed "could not read the PostgreSQL version of $DB_APP"
-elif [ "$running" != "$(postgres_production_major)" ]; then
-  changed "$DB_APP runs PostgreSQL $running, infra/postgres/production says $(postgres_production_major)"
-fi
-volumes=$(flyctl volumes list --app "$DB_APP" --json)
-volume=$(jq -r 'first | .id' <<< "$volumes")
-if [ "$(jq -r 'first | .snapshot_retention // empty' <<< "$volumes")" != 30 ]; then
-  flyctl volumes update "$volume" --app "$DB_APP" --scheduled-snapshots --snapshot-retention 30 > /dev/null
-  changed "set the snapshot retention of $DB_APP to 30 days"
+if [ -n "$DB_APP" ]; then
+  machine=$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .id')
+  if [ "$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .config.guest.memory_mb')" != 512 ]; then
+    flyctl machine update "$machine" --app "$DB_APP" --vm-memory 512 --yes
+    changed "set the memory of $DB_APP to 512 MB"
+  fi
+  volumes=$(flyctl volumes list --app "$DB_APP" --json)
+  volume=$(jq -r 'first | .id' <<< "$volumes")
+  if [ "$(jq -r 'first | .snapshot_retention // empty' <<< "$volumes")" != 30 ]; then
+    flyctl volumes update "$volume" --app "$DB_APP" --scheduled-snapshots --snapshot-retention 30 > /dev/null
+    changed "set the snapshot retention of $DB_APP to 30 days"
+  fi
 fi
 
 # 3. The connection and the secrets. GitHub is the one place a secret is changed; staged secrets
 # take effect with the next deploy.
 secrets=$(flyctl secrets list --app "$APP" --json)
-if ! jq -e 'any(.[]; (.Name // .name) == "DATABASE_URL")' <<< "$secrets" > /dev/null; then
+if [ -n "$DB_APP" ] && ! jq -e 'any(.[]; (.Name // .name) == "DATABASE_URL")' <<< "$secrets" > /dev/null; then
   flyctl postgres attach "$DB_APP" --app "$APP" > /dev/null  # the output holds DATABASE_URL
   changed "attached $APP to $DB_APP"
 fi
@@ -103,5 +119,21 @@ for scratch in $scratches; do
   elif [ $(($(date +%s) - started)) -gt "$max_age" ]; then
     flyctl apps destroy "$scratch" --yes
     changed "destroyed the left-over scratch database $scratch"
+  fi
+done
+
+# 7. No old cluster left over. An upgrade stops the cluster it moved away from and keeps it for 30
+# days, as long as the snapshots of the new one go back (DB_RETENTION, seconds). A started one is not
+# touched: that is the one in use, or a state that step 2 reports. Without a cluster in use, nothing
+# is removed.
+retention=${DB_RETENTION:-2592000}
+[ -z "$DB_APP" ] || for cluster in $(db_clusters "$APP"); do
+  [ "$cluster" != "$DB_APP" ] || continue
+  machines=$(flyctl machines list --app "$cluster" --json)
+  jq -e 'length > 0 and all(.[]; .state == "stopped")' <<< "$machines" > /dev/null || continue
+  stopped=$(jq -r '[.[].updated_at | sub("\\.[0-9]+"; "") | fromdateiso8601] | max' <<< "$machines")
+  if [ $(($(date +%s) - stopped)) -gt "$retention" ]; then
+    flyctl apps destroy "$cluster" --yes
+    changed "destroyed the old Postgres cluster $cluster, stopped since $(date -u -d "@$stopped" +%F)"
   fi
 done

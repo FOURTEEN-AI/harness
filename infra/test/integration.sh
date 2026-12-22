@@ -11,6 +11,9 @@ source infra/lib.sh
 : "${FLY_ORG:?}"
 export APP=${APP:-harness-infratest-${GITHUB_RUN_ID:-$RANDOM$RANDOM}}
 export LOGIN_NAME=test LOGIN_PASSWORD=test-not-real
+# The copy starts one major version below the file, so that step 7 can upgrade it.
+target_major=$(postgres_production_major)
+export POSTGRES_PRODUCTION_MAJOR=$((target_major - 1))
 REPORT=$(mktemp)
 export DOMAIN="" REPORT
 zone=fourteen-it.de
@@ -24,7 +27,7 @@ cleanup() {
   status=$?
   set +e
   if [ -n "${IONOS_API_KEY:-}" ] && id=$(record | jq -r '.id // empty') && [ -n "$id" ]; then ionos -X DELETE "$dns/zones/$(zone_id)/records/$id"; fi
-  destroy "$APP-restore"; destroy "$APP"; destroy "$APP-db"
+  destroy "$APP-restore"; destroy "$APP"; destroy "$APP-db"; destroy "$APP-db-$target_major"
   [ $status -eq 0 ] && echo "integration test passed" || echo "integration test FAILED"
   exit $status
 }
@@ -34,11 +37,11 @@ expect_report() { grep -q -- "$1" "$REPORT" || fail "the report has no line matc
 reconcile() { : > "$REPORT"; echo "::group::reconcile"; infra/reconcile.sh; echo "::endgroup::"; }
 db_machine() { flyctl machines list --app "$APP-db" --json | jq -r 'first | .id'; }
 db_memory() { flyctl machines list --app "$APP-db" --json | jq -r 'first | .config.guest.memory_mb'; }
-psql_in() { flyctl ssh console --app "$APP-db" --command "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/${APP//-/_} -c \"$1\"'"; }
+psql_in() { flyctl ssh console --app "${DB:-$APP-db}" --command "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/${APP//-/_} -c \"$1\"'"; }
 
 # Leftovers of a run that died before its cleanup.
-for old in $(flyctl apps list --org "$FLY_ORG" --json | jq -r '.[] | (.Name // .name)' | grep -E '^harness-infratest-[0-9]+(-db|-restore)?$' || true); do
-  [ "$old" = "$APP" ] || [ "$old" = "$APP-db" ] || [ "$old" = "$APP-restore" ] || { echo "removing leftover $old"; flyctl apps destroy "$old" --yes; }
+for old in $(flyctl apps list --org "$FLY_ORG" --json | jq -r '.[] | (.Name // .name)' | grep -E '^harness-infratest-[0-9]+(-db(-[0-9]+)?|-restore)?$' || true); do
+  [[ "$old" == "$APP" || "$old" == "$APP-db"* || "$old" == "$APP-restore" ]] || { echo "removing leftover $old"; flyctl apps destroy "$old" --yes; }
 done
 
 echo "== 1. from nothing"
@@ -114,4 +117,23 @@ if [ -f build/libs/notes.jar ]; then
   [ -n "$ok" ] || { flyctl logs --app "$APP" --no-tail 2>&1 | grep -vE "^\S* *app\[.*\]\s+at |^\s+at " | tail -40 >&2; fail "the deployed copy does not answer /api/notes (last status $code)"; }
 else
   echo "skipped (no build/libs/notes.jar)"
+fi
+
+echo "== 7. an upgrade of PostgreSQL moves the data to a new cluster"
+if [ -f build/libs/notes.jar ]; then
+  rows() { DB=$1 psql_in "select count(*) from flyway_schema_history" | tr -d '\r' | grep -E '^ *[0-9]+ *$' | tr -d ' '; }
+  before=$(rows "$APP-db")
+  [ "${before:-0}" -gt 0 ] || fail "the copy has no rows in flyway_schema_history before the upgrade"
+  unset POSTGRES_PRODUCTION_MAJOR
+  reconcile
+  expect_report "upgraded the Postgres of $APP from PostgreSQL $((target_major - 1))"
+  [ "$(active_db_app "$APP")" = "$APP-db-$target_major" ] || fail "the cluster in use is $(active_db_app "$APP" || true)"
+  [ "$(db_major "$APP-db-$target_major")" = "$target_major" ] || fail "the new cluster does not run PostgreSQL $target_major"
+  [ "$(rows "$APP-db-$target_major")" = "$before" ] || fail "the rows of flyway_schema_history differ after the upgrade"
+  code=$(curl -s -o /dev/null -w '%{http_code}' -u "$LOGIN_NAME:$LOGIN_PASSWORD" "https://$APP.fly.dev/api/notes" || true)
+  [ "$code" = 200 ] || fail "the copy does not answer /api/notes after the upgrade (status $code)"
+  reconcile
+  [ ! -s "$REPORT" ] || fail "the run after the upgrade changed something"
+else
+  echo "skipped (no build/libs/notes.jar: without the app there is no health to switch on)"
 fi

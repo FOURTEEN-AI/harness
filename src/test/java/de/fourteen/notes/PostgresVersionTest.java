@@ -11,10 +11,11 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The tests run on the PostgreSQL major version that production runs. Dependabot proposes a new
- * version in infra/postgres/Dockerfile; the pull request is red here until production has been
- * upgraded and infra/postgres/production names the new major version. The version is written in
- * that Dockerfile only.
+ * The tests run on the PostgreSQL major version that production is to run. Dependabot proposes a
+ * new version in infra/postgres/Dockerfile; the pull request is red here until
+ * infra/postgres/production names the new major version too. After the merge infra/reconcile.sh
+ * upgrades production to it (infra/postgres-upgrade.sh). The version is written in that Dockerfile
+ * only.
  */
 class PostgresVersionTest {
 
@@ -22,9 +23,9 @@ class PostgresVersionTest {
     void the_image_of_the_tests_is_the_major_version_of_production() {
         assertThat(PostgresImage.major())
                 .as(
-                        "infra/postgres/Dockerfile names a PostgreSQL major version that"
-                                + " production does not run yet: upgrade production, then set"
-                                + " infra/postgres/production")
+                        "infra/postgres/Dockerfile names another PostgreSQL major version than"
+                                + " infra/postgres/production: set it there too, the merge upgrades"
+                                + " production (infra/postgres-upgrade.sh)")
                 .isEqualTo(PostgresImage.production());
     }
 
