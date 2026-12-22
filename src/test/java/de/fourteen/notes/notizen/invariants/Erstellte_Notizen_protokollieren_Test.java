@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.fourteen.notes.notizen.application.Erstellte_Notizen_protokollieren;
 import de.fourteen.notes.notizen.application.ErstellungProtokollieren;
 import de.fourteen.notes.notizen.domain.Anzahl;
+import de.fourteen.notes.notizen.domain.NotizId;
 import de.fourteen.notes.notizen.events.Notiz_erstellt;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class Erstellte_Notizen_protokollieren_Test {
             policy.on(event);
 
             assertThat(creations.current().gesamtzahl()).isEqualTo(new Anzahl(1));
+            assertThat(creations.current().erstellteNotizen()).containsExactly(new NotizId(1));
             assertThat(events.published()).hasSize(1);
         }
     }

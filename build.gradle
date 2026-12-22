@@ -205,10 +205,11 @@ tasks.named('test') {
 }
 
 
-// Mutation testing of the domain core (the domain packages of both contexts): PIT changes the code
-// and every change must make a test fail. The tests that count are the fast ones without Spring and
-// Docker (invariants, acceptance); the API tests do not. Not part of `build` (it takes minutes); CI
-// runs both.
+// Mutation testing of the core of the hexagon (the domain and application packages of every context):
+// PIT changes the code and every change must make a test fail. The tests that count are the fast ones
+// without Spring and Docker (invariants, usecases, acceptance). The API tests do not count, nor do the
+// tests of the read models: they start Spring, and a mutant that only makes them wait for the outbox
+// would count as killed (timeout). Not part of `build`; CI runs both.
 //
 // `./gradlew pitest` is the gate: the STRONGER mutators, a kill rate of 100 %, the report in
 // build/reports/pitest.
@@ -220,9 +221,10 @@ def pitestAll = project.hasProperty('pitestAll')
 pitest {
 	pitestVersion = '1.31.0'
 	junit5PluginVersion = '1.2.3'
-	targetClasses = ['de.fourteen.notes.notizen.domain.*', 'de.fourteen.notes.erinnerungen.domain.*']
-	targetTests = ['de.fourteen.notes.notizen.invariants.*', 'de.fourteen.notes.notizen.acceptance.*',
-			'de.fourteen.notes.erinnerungen.invariants.*']
+	targetClasses = ['de.fourteen.notes.*.domain.*', 'de.fourteen.notes.*.application.*']
+	targetTests = ['de.fourteen.notes.*.invariants.*', 'de.fourteen.notes.*.usecases.*', 'de.fourteen.notes.*.acceptance.*']
+	excludedTestClasses = ['de.fourteen.notes.notizen.invariants.Notizenzahl_Test*',
+			'de.fourteen.notes.erinnerungen.invariants.Geplante_Erinnerungen_Test*']
 	mutators = [pitestAll ? 'ALL' : 'STRONGER']
 	if (!pitestAll) {
 		mutationThreshold = 100

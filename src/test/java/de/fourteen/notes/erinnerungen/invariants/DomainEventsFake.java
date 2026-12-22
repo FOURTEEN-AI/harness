@@ -6,9 +6,13 @@ import de.fourteen.notes.erinnerungen.events.Erinnerung_verworfen;
 import java.util.ArrayList;
 import java.util.List;
 
-class DomainEventsFake implements DomainEvents {
+public class DomainEventsFake implements DomainEvents {
 
     final List<Object> published = new ArrayList<>();
+
+    public List<Object> published() {
+        return published;
+    }
 
     @Override
     public void publish(Erinnerung_geplant event) {
