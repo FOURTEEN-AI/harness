@@ -1,0 +1,17 @@
+{
+  "name": "fourteen-harness-reviewer",
+  "description": "Publishes the results of the review agents of the harness: one check per agent and comments on the pull request. Never writes code, never approves, never merges.",
+  "url": "https://github.com/FOURTEEN-AI/harness",
+  "hook_attributes": {
+    "url": "https://github.com/FOURTEEN-AI/harness",
+    "active": false
+  },
+  "public": false,
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "read",
+    "checks": "write",
+    "pull_requests": "write"
+  },
+  "default_events": []
+}
