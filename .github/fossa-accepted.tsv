@@ -13,3 +13,8 @@ ch.qos.logback:logback-classic@1.6.8	EPL-2.0	Dual licensed EPL-2.0 or LGPL-2.1; 
 ch.qos.logback:logback-classic@1.6.8	LGPL-2.1-only	Dual licensed EPL-2.0 or LGPL-2.1; used under EPL-2.0 as an unmodified library
 ch.qos.logback:logback-core@1.6.8	EPL-2.0	Dual licensed EPL-2.0 or LGPL-2.1; used under EPL-2.0 as an unmodified library
 ch.qos.logback:logback-core@1.6.8	LGPL-2.1-only	Dual licensed EPL-2.0 or LGPL-2.1; used under EPL-2.0 as an unmodified library
+com.datadoghq:dd-java-agent@1.70.0	GPL-2.0-only	Apache-2.0; bundles jnr-posix (EPL-2.0, GPL-2.0 or LGPL-2.1), used under EPL-2.0. Runs only in the IAST scan of CI, never distributed
+com.datadoghq:dd-java-agent@1.70.0	GPL-2.0-or-later	Apache-2.0; bundles jnr-posix (EPL-2.0, GPL-2.0 or LGPL-2.1), used under EPL-2.0. Runs only in the IAST scan of CI, never distributed
+com.datadoghq:dd-java-agent@1.70.0	EPL-2.0	Apache-2.0; bundles jnr-posix (EPL-2.0, GPL-2.0 or LGPL-2.1), used under EPL-2.0. Runs only in the IAST scan of CI, never distributed
+com.datadoghq:dd-java-agent@1.70.0	LGPL-2.1-only	Apache-2.0; bundles jnr-posix, used under EPL-2.0, and JNA (LGPL-2.1 or Apache-2.0), used under Apache-2.0. Runs only in the IAST scan of CI, never distributed
+com.datadoghq:dd-java-agent@1.70.0	LGPL-2.1-or-later	Apache-2.0; bundles jnr-posix, used under EPL-2.0, and JNA (LGPL-2.1 or Apache-2.0), used under Apache-2.0. Runs only in the IAST scan of CI, never distributed
