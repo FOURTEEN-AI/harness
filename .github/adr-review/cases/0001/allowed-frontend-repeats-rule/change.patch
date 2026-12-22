@@ -1,0 +1,24 @@
+diff --git a/frontend/src/reminders.tsx b/frontend/src/reminders.tsx
+index 48b3f7d..0015687 100644
+--- a/frontend/src/reminders.tsx
++++ b/frontend/src/reminders.tsx
+@@ -59,6 +59,7 @@ export function ReminderPlanner({
+   onPlan: (dueAt: string) => Promise<void>;
+ }) {
+   const [dueAt, setDueAt] = useState('');
++  const isPast = dueAt !== '' && new Date(dueAt).getTime() <= Date.now();
+ 
+   async function submit(event: FormEvent) {
+     event.preventDefault();
+@@ -86,9 +87,10 @@ export function ReminderPlanner({
+           value={dueAt}
+           onChange={(event) => setDueAt(event.target.value)}
+         />
+-        <button type="submit" disabled={dueAt === ''}>
++        <button type="submit" disabled={dueAt === '' || isPast}>
+           Erinnern
+         </button>
++        {isPast && <p className="error">Der Zeitpunkt liegt in der Vergangenheit.</p>}
+       </form>
+     </div>
+   );

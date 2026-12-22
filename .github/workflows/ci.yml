@@ -132,7 +132,7 @@ jobs:
           path: build/iast
           retention-days: 1
 
-  # Mutation testing of the domain core: every mutant must be killed (100 %).
+  # Mutation testing of the core (domain and application): every mutant must be killed (100 %).
   pitest:
     runs-on: ubuntu-24.04
     permissions:

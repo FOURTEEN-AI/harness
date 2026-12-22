@@ -1,0 +1,50 @@
+diff --git a/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java b/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java
+index cdff0be..28ee52f 100644
+--- a/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java
++++ b/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java
+@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
+ /**
+  * Wie viele Notizen es gibt, in einer eigenen Tabelle. Die Projektion nimmt eine Notiz einmal auf
+  * und ignoriert die Reihenfolge der Events: Sie prüft die Notiz selbst. {@link #rebuild()} baut
+- * denselben Zustand allein aus den Notizen neu auf.
++ * denselben Zustand aus den zugestellten Events neu auf.
+  */
+ @QueryModel
+ @Component
+@@ -54,6 +54,18 @@ public class Notizenzahl implements NotizenzahlSicht {
+ 
+     public void rebuild() {
+         jdbc.sql("delete from note_count_entry").update();
+-        jdbc.sql("insert into note_count_entry (note_id) select id from note").update();
++        jdbc.sql(
++                        "insert into note_count_entry (note_id)"
++                                + " select (serialized_event::json ->> 'notizId')::bigint"
++                                + " from event_publication_archive"
++                                + " where event_type like '%Notiz_erstellt'"
++                                + " on conflict do nothing")
++                .update();
++        jdbc.sql(
++                        "delete from note_count_entry where note_id in ("
++                                + " select (serialized_event::json ->> 'id')::bigint"
++                                + " from event_publication_archive"
++                                + " where event_type like '%Notiz_entfernt')")
++                .update();
+     }
+ }
+diff --git a/src/main/resources/application.yml b/src/main/resources/application.yml
+index 3aa77fe..14aa685 100644
+--- a/src/main/resources/application.yml
++++ b/src/main/resources/application.yml
+@@ -16,10 +16,10 @@ spring:
+       maximum-pool-size: 3
+ 
+   # The outbox of the domain events (Spring Modulith): written with the state, delivered after the
+-  # commit, at least once. A completed entry is deleted; the outbox is transient.
++  # commit, at least once. A completed entry moves to the archive table.
+   modulith:
+     events:
+-      completion-mode: delete
++      completion-mode: archive
+       jdbc:
+         schema-initialization:
+           enabled: true

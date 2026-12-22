@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Test of .github/harness-integrity.sh in a throwaway repository: every change of a protected file
 # (an added, deleted or renamed file, a changed file mode, an added, removed or changed line) fails
-# until a commit declares it with `Harness-Change: <reason>`; an unprotected file passes; the
+# until a commit declares it with `Harness-Change: <reason>`; so does an added suppression in the code and
+# an accepted risk in a migration (`Schema-Change:`); an unprotected file passes; the
 # exception lists are protected too; and the list of protected files of this repository contains the gates.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -116,12 +117,51 @@ branch exception-removed
 : > .trivyignore; commit
 expect "a removed exception fails" 1 ".trivyignore: +0 -1 lines"
 
+# Suppressions in the code.
+printf 'class A {\n    @SuppressWarnings("x")\n    int a;\n}\n' > "$T/A.java"
+branch suppression-java
+mkdir -p src/main; cp "$T/A.java" src/main/A.java; commit
+expect "an added suppression fails and is named" 1 'src/main/A.java: suppression added: @SuppressWarnings("x")'
+
+branch suppression-ts
+echo 'const a = (b as any).c; // cast' > a.ts; commit
+expect "a cast to any fails" 1 "a.ts: suppression added"
+
+branch suppression-eslint
+echo '  // eslint-disable-next-line x' > a.tsx; commit "Effect" "Harness-Change: the effect must run once"
+expect "a declared suppression passes" 0 "the effect must run once"
+
+branch suppression-umlaut
+mkdir -p src/main; cp "$T/A.java" src/main/Prüfung.java; commit
+expect "a file name with an umlaut is read" 1 "Prüfung.java: suppression added"
+
+branch suppression-prose
+echo 'Never use @SuppressWarnings or eslint-disable.' >> README.md; echo 'const basis = "as anyone knows";' > a.ts; commit
+expect "prose and similar words pass" 0
+
+branch suppression-removed
+git checkout -q main; mkdir -p src/main; cp "$T/A.java" src/main/A.java; commit "old suppression"
+git checkout -q -B suppression-removed main; echo 'class A { int a; }' > src/main/A.java; commit
+expect "a removed suppression passes" 0
+
+branch suppression-old
+sed -i 's/int a;/int b;/' src/main/A.java; commit
+expect "a change next to an old suppression passes" 0
+
 # Schema integrity: an applied migration stays as it is, the snapshot only grows without a reason.
 mig=src/main/resources/de/fourteen/notes/notizen/migration
 snap=src/test/resources/schema/schema.txt
 branch migration-added
 printf 'alter table note add column x text;\n' > $mig/V20261222_01__x.sql; echo 'column note.x text' >> $snap; commit
 expect "a new migration and an added snapshot line pass" 0
+
+branch migration-risk
+printf -- '-- schema-diff: the notes of the test phase\ndelete from note;\n' > $mig/V20261222_01__x.sql; commit "Clean" "Harness-Change: not the right keyword"
+expect "an accepted risk in a new migration needs a Schema-Change" 1 "a risky statement is accepted"
+
+branch migration-risk-declared
+printf -- '-- schema-diff: the notes of the test phase\ndelete from note;\n' > $mig/V20261222_01__x.sql; commit "Clean" "Schema-Change: only rows of the test phase go"
+expect "a declared risk passes" 0 "only rows of the test phase go"
 
 branch migration-edited
 echo '-- comment' >> $mig/V20261221_01__notizen.sql; commit
@@ -176,7 +216,8 @@ for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.
   .github/dast.sh .github/dast/Dockerfile .github/iast.sh .github/iast-findings.sh .github/iast.test.sh .github/iast-accepted.tsv .github/iast/Dockerfile \
   src/iast/java/de/fourteen/notes/iastprobe/IastProbeController.java \
   .shellcheckrc .github/shellcheck.sh .github/shellcheck.test.sh .devcontainer/install-shellcheck.sh \
-  .github/dependency-fix.sh .github/dependency-fix.test.sh .github/workflows/dependency-fix.yml .claude/skills/dependency-fix/SKILL.md; do
+  .github/dependency-fix.sh .github/dependency-fix.test.sh .github/workflows/dependency-fix.yml .claude/skills/dependency-fix/SKILL.md \
+  .github/adr-review.sh .github/adr-review/prompt.md docs/adr/0001-business-rules-in-the-decider.md; do
   if grep -qxF "$f" "$T/list"; then check "protected: $f" ok; else check "protected: $f" no; fi
 done
 exit "$failed"

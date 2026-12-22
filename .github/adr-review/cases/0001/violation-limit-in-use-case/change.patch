@@ -1,0 +1,70 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/application/ErinnerungPlanen.java b/src/main/java/de/fourteen/notes/erinnerungen/application/ErinnerungPlanen.java
+index 9b0e443..8a9bd39 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/application/ErinnerungPlanen.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/application/ErinnerungPlanen.java
+@@ -1,5 +1,6 @@
+ package de.fourteen.notes.erinnerungen.application;
+ 
++import de.fourteen.notes.erinnerungen.domain.DomainException;
+ import de.fourteen.notes.erinnerungen.domain.Erinnerung;
+ import de.fourteen.notes.erinnerungen.domain.ErinnerungRepository;
+ import de.fourteen.notes.erinnerungen.domain.Erinnerungsziel;
+@@ -21,6 +22,9 @@ public class ErinnerungPlanen {
+ 
+     @CommandHandler
+     public void Erinnerung_planen(Erinnerungsziel ziel) {
++        if (erinnerungen.anNotiz(ziel.notiz()).size() >= 5) {
++            throw new DomainException("Eine Notiz hat höchstens fünf Erinnerungen");
++        }
+         Erinnerung.Entscheidung entscheidung =
+                 Erinnerung.Erinnerung_planen(ziel, erinnerungen.nextId());
+         erinnerungen.add(entscheidung.erinnerung());
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/domain/ErinnerungRepository.java b/src/main/java/de/fourteen/notes/erinnerungen/domain/ErinnerungRepository.java
+index 37d785a..7541c19 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/domain/ErinnerungRepository.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/domain/ErinnerungRepository.java
+@@ -12,6 +12,9 @@ public interface ErinnerungRepository {
+ 
+     void add(Erinnerung erinnerung);
+ 
++    /** Die Erinnerungen an die Notiz. */
++    List<Erinnerung> anNotiz(NotizId notiz);
++
+     /** Nimmt die Erinnerungen der Notiz heraus und gibt sie zurück; leer, wenn es keine gibt. */
+     List<Erinnerung> removeOf(NotizId notiz);
+ }
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java
+index 46b53f9..2fd9160 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java
+@@ -41,6 +41,14 @@ class JdbcErinnerungRepository implements ErinnerungRepository {
+                 .update();
+     }
+ 
++    @Override
++    public List<Erinnerung> anNotiz(NotizId notiz) {
++        return jdbc.sql("select id, note_id, due_at from reminder where note_id = :noteId")
++                .param("noteId", notiz.value())
++                .query(JdbcErinnerungRepository::toErinnerung)
++                .list();
++    }
++
+     @Override
+     public List<Erinnerung> removeOf(NotizId notiz) {
+         return jdbc.sql(
+diff --git a/src/test/java/de/fourteen/notes/erinnerungen/invariants/InMemoryErinnerungRepository.java b/src/test/java/de/fourteen/notes/erinnerungen/invariants/InMemoryErinnerungRepository.java
+index 86e29ca..cfada71 100644
+--- a/src/test/java/de/fourteen/notes/erinnerungen/invariants/InMemoryErinnerungRepository.java
++++ b/src/test/java/de/fourteen/notes/erinnerungen/invariants/InMemoryErinnerungRepository.java
+@@ -22,6 +22,11 @@ class InMemoryErinnerungRepository implements ErinnerungRepository {
+         erinnerungen.add(erinnerung);
+     }
+ 
++    @Override
++    public List<Erinnerung> anNotiz(NotizId notiz) {
++        return erinnerungen.stream().filter(e -> e.ziel().notiz().equals(notiz)).toList();
++    }
++
+     @Override
+     public List<Erinnerung> removeOf(NotizId notiz) {
+         List<Erinnerung> removed =

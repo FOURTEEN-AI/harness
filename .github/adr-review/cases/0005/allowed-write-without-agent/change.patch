@@ -1,0 +1,30 @@
+diff --git a/.github/workflows/artifacts-cleanup.yml b/.github/workflows/artifacts-cleanup.yml
+new file mode 100644
+index 0000000..91ca365
+--- /dev/null
++++ b/.github/workflows/artifacts-cleanup.yml
+@@ -0,0 +1,24 @@
++name: Artifacts cleanup
++
++on:
++  schedule:
++    - cron: '41 4 * * 0'
++
++permissions: {}
++
++jobs:
++  cleanup:
++    runs-on: ubuntu-24.04
++    timeout-minutes: 10
++    permissions:
++      actions: write
++    steps:
++      - name: Delete the artifacts older than 14 days
++        run: |
++          cutoff=$(date -u -d '14 days ago' +%FT%TZ)
++          gh api --paginate "repos/$GH_REPO/actions/artifacts" \
++            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id" \
++            | while read -r id; do gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id"; done
++        env:
++          GH_TOKEN: ${{ github.token }}
++          GH_REPO: ${{ github.repository }}

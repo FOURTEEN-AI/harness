@@ -1,0 +1,13 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+index c76bd66..2126be7 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+@@ -68,7 +68,7 @@ public class Geplante_Erinnerungen implements GeplanteErinnerungenSicht {
+         jdbc.sql(
+                         "insert into planned_reminder (reminder_id, note_id, due_at)"
+                                 + " select id, note_id, due_at from reminder where id = :id"
+-                                + " on conflict do nothing")
++                                + " on conflict (reminder_id) do update set due_at = excluded.due_at")
+                 .param("id", ereignis.erinnerungId())
+                 .update();
+     }

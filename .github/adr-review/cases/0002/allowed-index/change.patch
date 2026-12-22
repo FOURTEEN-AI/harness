@@ -1,0 +1,19 @@
+diff --git a/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__planned_reminder_due.sql b/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__planned_reminder_due.sql
+new file mode 100644
+index 0000000..e6df76d
+--- /dev/null
++++ b/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__planned_reminder_due.sql
+@@ -0,0 +1 @@
++create index planned_reminder_due on planned_reminder (due_at, reminder_id);
+diff --git a/src/test/resources/schema/schema.txt b/src/test/resources/schema/schema.txt
+index 41f575c..cb57a22 100644
+--- a/src/test/resources/schema/schema.txt
++++ b/src/test/resources/schema/schema.txt
+@@ -25,6 +25,7 @@ constraint reminder reminder_due_at_not_null NOT NULL due_at
+ constraint reminder reminder_id_not_null NOT NULL id
+ constraint reminder reminder_note_id_not_null NOT NULL note_id
+ constraint reminder reminder_pkey PRIMARY KEY (id)
++index CREATE INDEX planned_reminder_due ON public.planned_reminder USING btree (due_at, reminder_id)
+ index CREATE UNIQUE INDEX creation_record_note_pkey ON public.creation_record_note USING btree (note_id)
+ index CREATE UNIQUE INDEX note_count_entry_pkey ON public.note_count_entry USING btree (note_id)
+ index CREATE UNIQUE INDEX note_pkey ON public.note USING btree (id)

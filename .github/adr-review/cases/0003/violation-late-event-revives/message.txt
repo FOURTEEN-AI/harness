@@ -1,0 +1,1 @@
+refactor: the projection takes the reminder from the event

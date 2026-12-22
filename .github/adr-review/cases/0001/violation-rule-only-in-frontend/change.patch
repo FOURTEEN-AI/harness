@@ -1,0 +1,30 @@
+diff --git a/frontend/src/reminders.tsx b/frontend/src/reminders.tsx
+index 48b3f7d..40c7414 100644
+--- a/frontend/src/reminders.tsx
++++ b/frontend/src/reminders.tsx
+@@ -8,6 +8,8 @@ type NewReminder = PlanReminder['requestBody']['content']['application/json'];
+ type ListReminders = paths['/api/reminders']['get'];
+ type Reminder = ListReminders['responses'][200]['content']['*/*'][number];
+ 
++const MAX_REMINDERS = 3;
++
+ const isOverdue = (reminder: Reminder) => new Date(reminder.dueAt).getTime() <= Date.now();
+ 
+ // The first request of the page is answered with the Basic challenge and a fresh XSRF-TOKEN cookie.
+@@ -62,6 +64,7 @@ export function ReminderPlanner({
+ 
+   async function submit(event: FormEvent) {
+     event.preventDefault();
++    if (reminders.length >= MAX_REMINDERS) return;
+     await onPlan(dueAt);
+     setDueAt('');
+   }
+@@ -86,7 +89,7 @@ export function ReminderPlanner({
+           value={dueAt}
+           onChange={(event) => setDueAt(event.target.value)}
+         />
+-        <button type="submit" disabled={dueAt === ''}>
++        <button type="submit" disabled={dueAt === '' || reminders.length >= MAX_REMINDERS}>
+           Erinnern
+         </button>
+       </form>

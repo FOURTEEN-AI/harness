@@ -1,0 +1,16 @@
+diff --git a/.github/workflows/dependency-fix.yml b/.github/workflows/dependency-fix.yml
+index cbdccb2..2e97008 100644
+--- a/.github/workflows/dependency-fix.yml
++++ b/.github/workflows/dependency-fix.yml
+@@ -184,6 +184,11 @@ jobs:
+           permission-pull-requests: write
+           # Empty, so not asked for, unless a commit changes a workflow.
+           permission-workflows: ${{ steps.check.outputs.workflows }}
++      - name: Format
++        run: |
++          git switch --detach refs/heads/dependency-fix-result
++          ./gradlew spotlessApply
++          git switch --detach -
+       - name: Push and open the pull request
+         run: .github/dependency-fix.sh publish "$RUNNER_TEMP/out"
+         env:

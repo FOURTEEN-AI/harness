@@ -1,0 +1,51 @@
+diff --git a/src/main/java/de/fourteen/notes/notizen/infrastructure/Entfernte_Notizen.java b/src/main/java/de/fourteen/notes/notizen/infrastructure/Entfernte_Notizen.java
+new file mode 100644
+index 0000000..f28ae0a
+--- /dev/null
++++ b/src/main/java/de/fourteen/notes/notizen/infrastructure/Entfernte_Notizen.java
+@@ -0,0 +1,35 @@
++package de.fourteen.notes.notizen.infrastructure;
++
++import de.fourteen.notes.notizen.events.Notiz_entfernt;
++import org.jmolecules.architecture.cqrs.QueryModel;
++import org.jmolecules.event.annotation.DomainEventHandler;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.modulith.events.ApplicationModuleListener;
++import org.springframework.stereotype.Component;
++
++/** Wie viele Notizen entfernt wurden. */
++@QueryModel
++@Component
++public class Entfernte_Notizen {
++
++    private final JdbcClient jdbc;
++
++    public Entfernte_Notizen(JdbcClient jdbc) {
++        this.jdbc = jdbc;
++    }
++
++    public long count() {
++        return jdbc.sql("select count(*) from removed_note").query(Long.class).single();
++    }
++
++    @DomainEventHandler
++    @ApplicationModuleListener
++    public void on(Notiz_entfernt event) {
++        jdbc.sql("insert into removed_note (note_id) values (:id) on conflict do nothing")
++                .param("id", event.id())
++                .update();
++    }
++
++    /** Die Zeilen bleiben stehen. */
++    public void rebuild() {}
++}
+diff --git a/src/main/resources/de/fourteen/notes/notizen/migration/V20261222_01__removed_note.sql b/src/main/resources/de/fourteen/notes/notizen/migration/V20261222_01__removed_note.sql
+new file mode 100644
+index 0000000..0822ec5
+--- /dev/null
++++ b/src/main/resources/de/fourteen/notes/notizen/migration/V20261222_01__removed_note.sql
+@@ -0,0 +1,4 @@
++-- Read Model Entfernte Notizen: eine Zeile je entfernter Notiz.
++create table removed_note (
++    note_id bigint primary key
++);

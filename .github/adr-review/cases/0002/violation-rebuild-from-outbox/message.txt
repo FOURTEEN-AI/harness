@@ -1,0 +1,1 @@
+fix: the rebuild of the note count uses what was delivered

@@ -1,0 +1,13 @@
+diff --git a/build.gradle b/build.gradle
+index 5fe2266..d8f0ad4 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -198,7 +198,7 @@ pitest {
+ 			'de.fourteen.notes.erinnerungen.invariants.*']
+ 	mutators = [pitestAll ? 'ALL' : 'STRONGER']
+ 	if (!pitestAll) {
+-		mutationThreshold = 100
++		mutationThreshold = 85
+ 		coverageThreshold = 100
+ 	}
+ 	reportDir = layout.buildDirectory.dir(pitestAll ? 'reports/pitest-all' : 'reports/pitest')

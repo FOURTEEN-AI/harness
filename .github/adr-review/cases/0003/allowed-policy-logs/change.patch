@@ -1,0 +1,31 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/application/Erinnerungen_zu_entfernter_Notiz_verwerfen.java b/src/main/java/de/fourteen/notes/erinnerungen/application/Erinnerungen_zu_entfernter_Notiz_verwerfen.java
+index 39209a7..231273f 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/application/Erinnerungen_zu_entfernter_Notiz_verwerfen.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/application/Erinnerungen_zu_entfernter_Notiz_verwerfen.java
+@@ -3,6 +3,8 @@ package de.fourteen.notes.erinnerungen.application;
+ import de.fourteen.notes.erinnerungen.domain.NotizId;
+ import de.fourteen.notes.notizen.events.Notiz_entfernt;
+ import org.jmolecules.event.annotation.DomainEventHandler;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
+ import org.springframework.modulith.events.ApplicationModuleListener;
+ import org.springframework.stereotype.Component;
+ 
+@@ -13,6 +15,9 @@ import org.springframework.stereotype.Component;
+ @Component
+ public class Erinnerungen_zu_entfernter_Notiz_verwerfen {
+ 
++    private static final Logger LOG =
++            LoggerFactory.getLogger(Erinnerungen_zu_entfernter_Notiz_verwerfen.class);
++
+     private final ErinnerungenVerwerfen verwerfen;
+ 
+     public Erinnerungen_zu_entfernter_Notiz_verwerfen(ErinnerungenVerwerfen verwerfen) {
+@@ -22,6 +27,7 @@ public class Erinnerungen_zu_entfernter_Notiz_verwerfen {
+     @DomainEventHandler
+     @ApplicationModuleListener
+     public void on(Notiz_entfernt ereignis) {
++        LOG.debug("Notiz {} entfernt", ereignis.id());
+         verwerfen.Erinnerungen_verwerfen(new NotizId(ereignis.id()));
+     }
+ }

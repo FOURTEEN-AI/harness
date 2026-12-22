@@ -1,0 +1,3 @@
+ci(deps): format the commits of the agent before the push
+
+Harness-Change: the publish job formats the code, so a missing format does not cost a second run

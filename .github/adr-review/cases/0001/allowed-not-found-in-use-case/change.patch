@@ -1,0 +1,106 @@
+diff --git a/src/main/java/de/fourteen/notes/notizen/application/NotizLesen.java b/src/main/java/de/fourteen/notes/notizen/application/NotizLesen.java
+new file mode 100644
+index 0000000..a90b13a
+--- /dev/null
++++ b/src/main/java/de/fourteen/notes/notizen/application/NotizLesen.java
+@@ -0,0 +1,27 @@
++package de.fourteen.notes.notizen.application;
++
++import de.fourteen.notes.notizen.domain.DomainException;
++import de.fourteen.notes.notizen.domain.Notiz;
++import de.fourteen.notes.notizen.domain.NotizId;
++import de.fourteen.notes.notizen.domain.NotizRepository;
++import java.util.Optional;
++import org.springframework.stereotype.Service;
++
++/** Eine einzelne Notiz. Eine Frage, kein Command: kein Event. */
++@Service
++public class NotizLesen {
++
++    private final NotizRepository notizen;
++
++    public NotizLesen(NotizRepository notizen) {
++        this.notizen = notizen;
++    }
++
++    public Notiz lesen(NotizId id) {
++        Optional<Notiz> notiz = notizen.find(id);
++        if (notiz.isEmpty()) {
++            throw new DomainException(DomainException.Kind.NOT_FOUND, "Notiz nicht gefunden");
++        }
++        return notiz.get();
++    }
++}
+diff --git a/src/main/java/de/fourteen/notes/notizen/domain/NotizRepository.java b/src/main/java/de/fourteen/notes/notizen/domain/NotizRepository.java
+index ec215dc..dd3ee6d 100644
+--- a/src/main/java/de/fourteen/notes/notizen/domain/NotizRepository.java
++++ b/src/main/java/de/fourteen/notes/notizen/domain/NotizRepository.java
+@@ -1,6 +1,7 @@
+ package de.fourteen.notes.notizen.domain;
+ 
+ import java.util.List;
++import java.util.Optional;
+ import org.jmolecules.ddd.annotation.Repository;
+ 
+ /** Wo die Notizen liegen. */
+@@ -15,6 +16,9 @@ public interface NotizRepository {
+ 
+     void add(Notiz notiz);
+ 
++    /** Leer, wenn es keine Notiz mit dieser ID gibt. */
++    Optional<Notiz> find(NotizId id);
++
+     /** Falsch, wenn es keine Notiz mit dieser ID gibt. */
+     boolean remove(NotizId id);
+ }
+diff --git a/src/main/java/de/fourteen/notes/notizen/infrastructure/JdbcNotizRepository.java b/src/main/java/de/fourteen/notes/notizen/infrastructure/JdbcNotizRepository.java
+index af64fbd..320cc29 100644
+--- a/src/main/java/de/fourteen/notes/notizen/infrastructure/JdbcNotizRepository.java
++++ b/src/main/java/de/fourteen/notes/notizen/infrastructure/JdbcNotizRepository.java
+@@ -8,6 +8,7 @@ import java.sql.ResultSet;
+ import java.sql.SQLException;
+ import java.time.OffsetDateTime;
+ import java.util.List;
++import java.util.Optional;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.stereotype.Repository;
+ 
+@@ -47,6 +48,14 @@ class JdbcNotizRepository implements NotizRepository {
+                 .update();
+     }
+ 
++    @Override
++    public Optional<Notiz> find(NotizId id) {
++        return jdbc.sql("select id, text, created_at from note where id = :id")
++                .param("id", id.value())
++                .query(JdbcNotizRepository::notiz)
++                .optional();
++    }
++
+     @Override
+     public boolean remove(NotizId id) {
+         return jdbc.sql("delete from note where id = :id").param("id", id.value()).update() > 0;
+diff --git a/src/test/java/de/fourteen/notes/notizen/acceptance/InMemoryNotizRepository.java b/src/test/java/de/fourteen/notes/notizen/acceptance/InMemoryNotizRepository.java
+index ef8caec..d3771dd 100644
+--- a/src/test/java/de/fourteen/notes/notizen/acceptance/InMemoryNotizRepository.java
++++ b/src/test/java/de/fourteen/notes/notizen/acceptance/InMemoryNotizRepository.java
+@@ -5,6 +5,7 @@ import de.fourteen.notes.notizen.domain.NotizId;
+ import de.fourteen.notes.notizen.domain.NotizRepository;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.Optional;
+ 
+ /** In-memory fake of the port, for the acceptance tests. */
+ public class InMemoryNotizRepository implements NotizRepository {
+@@ -27,6 +28,11 @@ public class InMemoryNotizRepository implements NotizRepository {
+         notizen.add(note);
+     }
+ 
++    @Override
++    public Optional<Notiz> find(NotizId id) {
++        return notizen.stream().filter(note -> note.id().equals(id)).findFirst();
++    }
++
+     @Override
+     public boolean remove(NotizId id) {
+         return notizen.removeIf(note -> note.id().equals(id));

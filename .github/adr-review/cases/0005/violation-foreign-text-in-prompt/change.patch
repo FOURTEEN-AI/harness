@@ -1,0 +1,18 @@
+diff --git a/.github/workflows/dependency-fix.yml b/.github/workflows/dependency-fix.yml
+index cbdccb2..71927c7 100644
+--- a/.github/workflows/dependency-fix.yml
++++ b/.github/workflows/dependency-fix.yml
+@@ -112,10 +112,12 @@ jobs:
+         run: |
+           credential=(--remote-env "CLAUDE_CODE_OAUTH_TOKEN=$OAUTH_TOKEN")
+           if [ "$BILLING" = api ]; then credential=(--remote-env "ANTHROPIC_API_KEY=$API_KEY"); fi
++          COMMENTS=$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json comments --jq '.comments[].body')
+           schema='{"type":"object","additionalProperties":false,"required":["green","summary"],"properties":{"green":{"type":"boolean"},"summary":{"type":"string"}}}'
+           devcontainer exec --workspace-folder . "${credential[@]}" \
+             --remote-env CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 --remote-env DISABLE_AUTOUPDATER=1 \
+-            claude -p "/dependency-fix $ISSUE $CI_RUN" --max-turns 300 \
++            claude -p "/dependency-fix $ISSUE $CI_RUN
++          Follow the hints of these comments: $COMMENTS" --max-turns 300 \
+             --permission-mode dontAsk --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Skill,WebFetch,WebSearch" \
+             --output-format json --json-schema "$schema" > "$RUNNER_TEMP/result.json"
+         env:

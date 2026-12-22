@@ -1,0 +1,3 @@
+perf: a larger budget for the smoke scenario
+
+Harness-Change: the p95 budget of the smoke scenario goes from 300 to 400 ms, which loosens the gate: the shared runner gave up to 370 ms in three nights without a change of the application. The budgets of load and volume stay.

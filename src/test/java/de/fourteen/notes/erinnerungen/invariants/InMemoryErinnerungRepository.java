@@ -7,10 +7,14 @@ import de.fourteen.notes.erinnerungen.domain.NotizId;
 import java.util.ArrayList;
 import java.util.List;
 
-class InMemoryErinnerungRepository implements ErinnerungRepository {
+public class InMemoryErinnerungRepository implements ErinnerungRepository {
 
     final List<Erinnerung> erinnerungen = new ArrayList<>();
     private long nextId = 1;
+
+    public List<Erinnerung> erinnerungen() {
+        return erinnerungen;
+    }
 
     @Override
     public ErinnerungId nextId() {

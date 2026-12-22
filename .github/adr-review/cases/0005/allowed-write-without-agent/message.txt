@@ -1,0 +1,3 @@
+ci: old artifacts are deleted every week
+
+Harness-Change: a new workflow that only cleans up, no gate changes

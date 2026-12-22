@@ -1,0 +1,59 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Erinnerungen_je_Notiz.java b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Erinnerungen_je_Notiz.java
+new file mode 100644
+index 0000000..ae6823f
+--- /dev/null
++++ b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Erinnerungen_je_Notiz.java
+@@ -0,0 +1,42 @@
++package de.fourteen.notes.erinnerungen.infrastructure;
++
++import de.fourteen.notes.erinnerungen.events.Erinnerung_geplant;
++import de.fourteen.notes.erinnerungen.events.Erinnerung_verworfen;
++import org.jmolecules.architecture.cqrs.QueryModel;
++import org.jmolecules.event.annotation.DomainEventHandler;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.modulith.events.ApplicationModuleListener;
++import org.springframework.stereotype.Component;
++
++/** Wie viele Erinnerungen eine Notiz hat. Jedes Event berechnet die Zahlen aus den Erinnerungen. */
++@QueryModel
++@Component
++public class Erinnerungen_je_Notiz {
++
++    private final JdbcClient jdbc;
++
++    public Erinnerungen_je_Notiz(JdbcClient jdbc) {
++        this.jdbc = jdbc;
++    }
++
++    @DomainEventHandler
++    @ApplicationModuleListener
++    public void on(Erinnerung_geplant ereignis) {
++        rebuild();
++    }
++
++    @DomainEventHandler
++    @ApplicationModuleListener
++    public void on(Erinnerung_verworfen ereignis) {
++        rebuild();
++    }
++
++    public void rebuild() {
++        jdbc.sql("lock table reminder_count in exclusive mode").update();
++        jdbc.sql("delete from reminder_count").update();
++        jdbc.sql(
++                        "insert into reminder_count (note_id, total)"
++                                + " select note_id, count(*) from reminder group by note_id")
++                .update();
++    }
++}
+diff --git a/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__reminder_count.sql b/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__reminder_count.sql
+new file mode 100644
+index 0000000..89cfa40
+--- /dev/null
++++ b/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__reminder_count.sql
+@@ -0,0 +1,5 @@
++-- Read Model Erinnerungen je Notiz.
++create table reminder_count (
++    note_id bigint primary key,
++    total   bigint not null
++);

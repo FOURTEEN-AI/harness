@@ -1,0 +1,22 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+index c76bd66..70ecc11 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+@@ -66,8 +66,8 @@ public class Geplante_Erinnerungen implements GeplanteErinnerungenSicht {
+     @ApplicationModuleListener
+     public void on(Erinnerung_geplant ereignis) {
+         jdbc.sql(
+-                        "insert into planned_reminder (reminder_id, note_id, due_at)"
+-                                + " select id, note_id, due_at from reminder where id = :id"
++                        "insert into planned_reminder (reminder_id, note_id, due_at, planned_at)"
++                                + " select id, note_id, due_at, now() from reminder where id = :id"
+                                 + " on conflict do nothing")
+                 .param("id", ereignis.erinnerungId())
+                 .update();
+diff --git a/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__planned_at.sql b/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__planned_at.sql
+new file mode 100644
+index 0000000..066dd74
+--- /dev/null
++++ b/src/main/resources/de/fourteen/notes/erinnerungen/migration/V20261222_01__planned_at.sql
+@@ -0,0 +1 @@
++alter table planned_reminder add column planned_at timestamptz;
