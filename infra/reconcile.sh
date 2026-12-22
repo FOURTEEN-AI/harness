@@ -24,13 +24,20 @@ fi
 # flyctl deploy allocates them only on the first launch of an app, and only when it has a machine
 # then, so an app built here could otherwise end up without any (the integration test saw it).
 ips=$(flyctl ips list --app "$APP" --json)
-if ! jq -e 'any(.[]; (.Type // .type) == "v6")' <<< "$ips" > /dev/null; then
-  flyctl ips allocate-v6 --app "$APP" > /dev/null
-  changed "allocated an IPv6 address for $APP"
-fi
-if ! jq -e 'any(.[]; (.Type // .type) | test("^(shared_)?v4$"))' <<< "$ips" > /dev/null; then
-  flyctl ips allocate-v4 --shared --app "$APP" > /dev/null
-  changed "allocated a shared IPv4 address for $APP"
+types=$(jq -c '[.[] | (.Type // .type // "")]' <<< "$ips")
+# Addresses whose types this does not know: a changed format of flyctl, not missing addresses. Then
+# nothing is allocated, or every run would add some.
+if jq -e 'length > 0 and all(.[]; test("^(shared_v4|v4|v6|private_v6)$") | not)' <<< "$types" > /dev/null; then
+  changed "could not read the IP addresses of $APP (types: $types)"
+else
+  if ! jq -e 'index("v6")' <<< "$types" > /dev/null; then
+    flyctl ips allocate-v6 --app "$APP" > /dev/null
+    changed "allocated an IPv6 address for $APP"
+  fi
+  if ! jq -e 'any(.[]; test("^(shared_)?v4$"))' <<< "$types" > /dev/null; then
+    flyctl ips allocate-v4 --shared --app "$APP" > /dev/null
+    changed "allocated a shared IPv4 address for $APP"
+  fi
 fi
 
 # 2. The Postgres cluster: one small machine, 1 GB volume, 512 MB RAM, snapshots for 30 days.
