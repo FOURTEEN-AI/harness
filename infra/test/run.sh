@@ -282,6 +282,7 @@ t_restore_refuses_when_two_clusters_are_started() {
 wanted=$(source "$root/infra/lib.sh"; postgres_production_major)
 upgrade_env() {
   export SOURCE=notes-test-db PROXY_TRIES=0 HEALTH_TRIES=2 HEALTH_DELAY=0
+  unset GITHUB_ACTIONS  # CI sets it; the test of the masks sets it itself
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'ssh console --app notes-test-db *postgres --version*' 'postgres (PostgreSQL) 17.2'
   on flyctl 'ssh console*OPERATOR_PASSWORD*' operatorsecret
@@ -315,6 +316,19 @@ public.note 3'
     || { echo "  wrong DATABASE_URL: $(cat "$CALLS.stdin")"; return 1; }
   ! grep -qE 'operatorsecret|[0-9a-f]{48}' <<< "$out$(cat "$CALLS")" || { echo "  a password is in the output or a command line"; return 1; }
   grep -q "upgraded the Postgres of notes-test from PostgreSQL 17 (notes-test-db) to $wanted" "$REPORT" && not_called 'apps destroy'
+}
+t_upgrade_masks_the_passwords_in_ci_and_keeps_them_whole() {
+  upgrade_env; on docker '*step=count*--port 15435*' 'public.flyway_schema_history 2
+public.note 3'
+  out=$(GITHUB_ACTIONS=true upgrade 2>&1) || { echo "$out"; return 1; }
+  grep -qx '::add-mask::operatorsecret' <<< "$out" && grep -qE '^::add-mask::[0-9a-f]{48}$' <<< "$out" \
+    || { echo "  no masks: $out"; return 1; }
+  # Exactly one line, the URL: a mask inside a value would add one.
+  [ "$(wc -l < "$CALLS.stdin")" -eq 1 ] && ! grep -q 'add-mask' "$CALLS.stdin" || { echo "  stdin: $(cat "$CALLS.stdin")"; return 1; }
+  ! grep -q 'add-mask\|operatorsecret' "$CALLS" || { echo "  a password is in a command line"; return 1; }
+  # The tools get the password of the cluster whole, not with a mask in it.
+  [ -s "$CALLS.pgpassword" ] && ! grep -qvx operatorsecret "$CALLS.pgpassword" \
+    || { echo "  passwords of the tools: $(sort -u "$CALLS.pgpassword")"; return 1; }
 }
 t_upgrade_waits_while_fly_has_no_image_of_the_version() {
   upgrade_env; on docker 'manifest inspect*' FAIL

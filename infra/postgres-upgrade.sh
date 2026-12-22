@@ -68,12 +68,12 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
+# Call it after the assignment, never inside $(...): the line would become part of the value.
 mask() { [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$1"; }
 operator_password() {
   local pw
   pw=$(flyctl ssh console --app "$1" --command "sh -c 'echo \$OPERATOR_PASSWORD'" | tr -d '\r' | tail -1)
   [ -n "$pw" ] || { echo "no password of $1" >&2; return 1; }
-  mask "$pw"
   echo "$pw"
 }
 random_password() { od -An -tx1 -N24 /dev/urandom | tr -d ' \n'; }
@@ -128,6 +128,7 @@ flyctl postgres create --name "$TARGET" --org "$FLY_ORG" --region "$REGION" --in
   --image-ref "flyio/postgres-flex:$major" --vm-size shared-cpu-1x --volume-size 1 > /dev/null
 source_pw=$(operator_password "$SOURCE")
 target_pw=$(operator_password "$TARGET")
+mask "$source_pw"; mask "$target_pw"
 proxy "$source_port" "$SOURCE"
 proxy "$target_port" "$TARGET"
 docker pull --quiet "$(postgres_image)" > /dev/null

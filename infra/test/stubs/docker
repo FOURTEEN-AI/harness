@@ -1,2 +1,4 @@
 #!/usr/bin/env bash
+# The password that a call gets from the environment (docker run -e PGPASSWORD), one line per call.
+[ -z "${PGPASSWORD+x}" ] || printf '%s\n' "$PGPASSWORD" | paste -sd'|' >> "$CALLS.pgpassword"
 exec "$(dirname "$0")/common.sh" docker "$@"
