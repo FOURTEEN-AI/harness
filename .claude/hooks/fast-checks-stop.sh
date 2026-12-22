@@ -18,7 +18,8 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 if jq -e '.stop_hook_active == true' > /dev/null 2>&1; then exit 0; fi
 base="${SMELLS_BASE:-origin/main}"
 changed="$({ git diff --name-only "$base" --; git ls-files --others --exclude-standard; } 2> /dev/null | sort -u)"
-# Deleted files have nothing to check.
+[ -n "$changed" ] || exit 0
+# A deleted file cannot be read by the checks that take a list of files, but it still triggers the others.
 existing=()
 while IFS= read -r f; do [ -n "$f" ] && [ -e "$f" ] && existing+=("$f"); done <<< "$changed"
 has() { grep -qE "$1" <<< "$changed"; }
@@ -27,7 +28,6 @@ in_frontend() { (cd frontend && "$@"); }
 java=false ts=false
 has '^(src/.*\.java|build\.gradle)$' && java=true
 has '^frontend/(src/.*|[^/]*\.(js|json|ts|html))$' && ts=true
-[ "${#existing[@]}" -gt 0 ] || exit 0
 
 jobdir="$(mktemp -d)"
 trap 'rm -rf "$jobdir"' EXIT
@@ -97,7 +97,8 @@ fi
 run_typos() {
   if command -v typos > /dev/null; then typos --format brief --force-exclude "${existing[@]}"; else missing typos; fi
 }
-job typos run_typos
+# Without a file, typos would check the whole repository.
+[ "${#existing[@]}" -gt 0 ] && job typos run_typos
 german=()
 for f in "${existing[@]}"; do
   case "$f" in
