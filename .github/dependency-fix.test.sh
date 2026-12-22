@@ -107,9 +107,27 @@ has "another branch does not start it" '^go=false$' "$T/output"
 # --- collect, check, publish ---
 issue "$bot" open "$good" '[]'
 git init -q -b main "$T/origin"
+mkdir -p "$T/origin/.github/workflows"
+cat > "$T/origin/.github/workflows/ci.yml" <<'YAML'
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@1111111111111111111111111111111111111111 # v1
+        with:
+          java-version: 25
+      - if: false
+        run: echo hello
+YAML
 (cd "$T/origin" && echo a > a && git add . && git commit -q -m base)
 git clone -q "$T/origin" "$T/agent"; git clone -q "$T/origin" "$T/publish"
 base=$(git -C "$T/origin" rev-parse HEAD)
+# The URL of GitHub points to a local repository, with the pull request of Dependabot.
+git config --file "$T/gitconfig" "url.$T/.insteadOf" https://github.com/o/
+git clone -q --bare "$T/origin" "$T/r.git"
 green='{"type":"result","subtype":"success","is_error":false,"structured_output":{"green":true,"summary":"All green"}}'
 # collect NAME RESULT [TEXT]: without TEXT a bundle is expected, with it the reason
 collect() {
@@ -121,7 +139,7 @@ collect() {
 }
 # verify NAME CODE [TEXT]: check in the other clone
 verify() {
-  reset; (cd "$T/publish" && REASON_FILE=$T/reason BASE=$base ISSUE=12 "$script" check "$T/dir") > "$T/out" 2>&1; local code=$?
+  reset; (cd "$T/publish" && REASON_FILE=$T/reason BASE=$base ISSUE=12 PR=50 "$script" check "$T/dir") > "$T/out" 2>&1; local code=$?
   if [ "$code" -eq "$2" ] && { [ -z "${3:-}" ] || grep -qF -- "$3" "$T/reason"; }; then check "$1" ok; else check "$1" no; cat "$T/out"; fi
 }
 in_agent() { git -C "$T/agent" "$@"; }
@@ -143,9 +161,7 @@ lacks "without the permission for workflows" 'workflows' "$T/output"
 if [ -z "$(git -C "$T/publish" status --porcelain)" ] && [ ! -e "$T/publish/b" ]; then check "nothing of it is checked out" ok
 else check "nothing of it is checked out" no; fi
 
-# publish, with the URL of GitHub pointing to the local repository
-git config --file "$T/gitconfig" "url.$T/.insteadOf" https://github.com/o/
-git clone -q --bare "$T/origin" "$T/r.git"
+# publish
 echo '{"title":"build(deps): Bump x from 1 to 2"}' > "$T/pull.json"
 publish() { reset; (cd "$T/publish" && ISSUE=12 PR=50 ATTEMPT=$1 "$script" publish "$T/dir") > "$T/out" 2>&1; }
 publish 1
@@ -163,6 +179,34 @@ fresh; mkdir -p "$T/agent/.github/workflows"; echo x > "$T/agent/.github/workflo
 in_agent rm -q .github/workflows/x.yml; in_agent commit -q -m "gone again"
 collect "a workflow in any commit" "$green"; verify "passes" 0
 has "and asks for the permission" '^workflows=write$' "$T/output"
+
+# What the agent may change in a workflow (the rules: policy/agent_workflow_test.rego).
+ci=.github/workflows/ci.yml
+v2=2222222222222222222222222222222222222222
+(cd "$T/origin" && git switch -q -c bot && sed -i "s/@1*/@$v2/" $ci && git commit -q -am bump && git push -q "$T/r.git" HEAD:refs/pull/50/head)
+# workflow NAME CODE TEXT SED...: a commit that changes ci.yml with sed
+workflow() {
+  local name=$1 code=$2 text=$3; shift 3
+  fresh; sed -i "$@" "$T/agent/$ci"; in_agent commit -q -am w
+  collect "$name" "$green" > "$T/collected" || cat "$T/collected"
+  verify "$name" "$code" "$text"
+}
+workflow "the version of Dependabot and a changed input pass" 0 "" -e "s/@1* # v1/@$v2 # v2/" -e 's/java-version: 25/java-version: 26/'
+has "with the permission for workflows" '^workflows=write$' "$T/output"
+workflow "a version of somebody else is refused" 1 "job a, step 1: uses an action or a version" "s/@1*/@3333333333333333333333333333333333333333/"
+workflow "more rights are refused" 1 "ci.yml: more changes than versions and inputs" 's/contents: read/contents: write/'
+lacks "without the permission for workflows" 'workflows' "$T/output"
+workflow "another command is refused" 1 "only a human may make" 's/echo hello/echo bye/'
+workflow "a new expression is refused" 1 "an input has a new expression" 's/java-version: 25/java-version: ${{ secrets.X }}/'
+workflow "a value that GitHub reads as a text is refused" 1 "read differently" 's/if: false/if: no/'
+workflow "a line break that only one parser knows is refused" 1 "read differently" 's/# v1/# v1\xe2\x80\xa8/'
+workflow "a file that is no YAML is refused" 1 "cannot be compared" 's/^jobs:/jobs: [/'
+fresh; cp "$T/agent/$ci" "$T/agent/.github/workflows/new.yml"; in_agent add .; in_agent commit -q -m w
+collect "a new workflow" "$green"; verify "is refused" 1 "add, delete or replace the workflow new.yml"
+fresh; in_agent rm -q "$ci"; in_agent commit -q -m w
+collect "a deleted workflow" "$green"; verify "is refused too" 1 "add, delete or replace the workflow ci.yml"
+fresh; ln -sf ../../a "$T/agent/$ci"; in_agent commit -q -am w
+collect "a workflow that becomes a link" "$green"; verify "is refused as well" 1 "add, delete or replace the workflow ci.yml"
 
 fresh; in_agent switch -q -c side; echo s > "$T/agent/s"; in_agent add .; in_agent commit -q -m s
 in_agent switch -q fix; echo m > "$T/agent/m"; in_agent add .; in_agent commit -q -m m; in_agent merge -q --no-edit side

@@ -15,6 +15,7 @@
 #       After the agent: its commits as a Git bundle, or the reason why there is none, in <dir>.
 #   dependency-fix.sh check <dir>
 #       Before the push: the form of the bundle. Never checks out or runs what is in it.
+#       A changed workflow passes only when policy/agent_workflow.rego allows it (needs Conftest).
 #       Output: workflows=write when a commit changes a workflow.
 #   dependency-fix.sh publish <dir>
 #       Pushes the commits and opens the pull request (GH_TOKEN of the App).
@@ -24,6 +25,7 @@
 # Needs: GH_REPO, GH_TOKEN, and per command the variables named there; GITHUB_OUTPUT for the outputs.
 # Test: .github/dependency-fix.test.sh.
 set -euo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 app='fourteen-harness-author[bot]'
 marker_re='<!-- dependency-fix pr=([0-9]+) dependency="([^"]*)" -->'
@@ -170,7 +172,47 @@ collect() {  # collect <result.json> <dir> <base>
   git bundle create "$dir/fix.bundle" "$base..$bundle_ref"
 }
 
-check() {  # check <dir>; needs BASE, ISSUE
+# The pull request runs the workflows of the commits before anybody has read them. So only a new version
+# from the pull request of Dependabot and changed inputs of an action pass, never more rights.
+check_workflows() {  # needs BASE, PR
+  local d name side ref added findings hint="The commits are in the artifact dependency-fix of the run."
+  d=$(mktemp -d)
+  mkdir "$d/old" "$d/new" "$d/bot"
+  while IFS= read -r -d '' name; do
+    [[ $name =~ ^\.github/workflows/[A-Za-z0-9._-]+\.ya?ml$ ]] || fail "The commits add or change a file in .github/workflows that is no workflow. $hint"
+    for side in old new; do
+      ref=$BASE; [ "$side" = old ] || ref=$bundle_ref
+      [[ $(git ls-tree "$ref" -- "$name") == "100644 blob "* ]] || fail "The commits add, delete or replace the workflow ${name##*/}. $hint"
+      git show "$ref:$name" > "$d/$side/${name##*/}"
+    done
+  done < <(git diff -z --no-renames --name-only "$BASE" "$bundle_ref" -- .github/workflows)
+  [ -n "$(ls "$d/new")" ] || return 0 # changed and changed back
+
+  # Conftest reads YAML 1.1 and GitHub YAML 1.2: `no` is false for the one and a text for the other, and
+  # they do not agree on every line break. What they could read differently does not pass.
+  added=$(git diff --no-renames --no-ext-diff --no-textconv --text -U0 "$BASE" "$bundle_ref" -- .github/workflows | sed -n '/^+++ /d; s/^+//p')
+  if LC_ALL=C grep -qE '[^ -~]|!!' <<< "$added" \
+    || grep -qiE '(^|[][{},:[:space:]-])(y|n|yes|no|on|off|~|0[0-9box][0-9a-f_]*)[[:space:]]*($|[],}#])' <<< "$added"; then
+    fail "A changed line of a workflow has a value or a character that YAML parsers read differently. $hint"
+  fi
+
+  git fetch -q --no-tags "https://github.com/$GH_REPO.git" "+refs/pull/$PR/head:refs/dependency-fix/bot" \
+    || fail "The pull request #$PR of Dependabot cannot be read."
+  while IFS= read -r name; do
+    [[ $name =~ ^\.github/workflows/[A-Za-z0-9._-]+\.ya?ml$ ]] || continue
+    git show "refs/dependency-fix/bot:$name" > "$d/bot/${name##*/}"
+  done < <(git ls-tree --name-only refs/dependency-fix/bot .github/workflows/)
+
+  # Everything but a clean result counts as a finding, also a file that is no YAML.
+  if ! findings=$(cd "$d" && conftest test --combine --no-color --policy "$root/policy" --namespace agent_workflow \
+    --output json old new bot 2>&1); then
+    findings=$(jq -r '.[].failures[]?.msg | "- " + .' <<< "$findings" 2> /dev/null) || findings=""
+    fail "The update needs a change of a workflow that only a human may make. $hint
+${findings:-- the workflows cannot be compared}"
+  fi
+}
+
+check() {  # check <dir>; needs BASE, ISSUE, PR
   local dir=$1
   if [ -s "$dir/reason.md" ]; then fail "$(cat "$dir/reason.md")"; fi
   [ -s "$dir/fix.bundle" ] || fail "The agent delivered nothing (timeout or crash)."
@@ -183,6 +225,7 @@ check() {  # check <dir>; needs BASE, ISSUE
   [ -z "$(git rev-list --merges "$BASE..$bundle_ref")" ] || fail "The bundle has a merge commit."
   # GitHub refuses a push that touches a workflow without this permission. Every commit counts.
   if [ -n "$(git log --format= --name-only "$BASE..$bundle_ref" -- .github/workflows)" ]; then
+    check_workflows
     output workflows write
   fi
 }
