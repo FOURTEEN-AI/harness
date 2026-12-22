@@ -143,7 +143,9 @@ of its own update: the workflow opens an issue for it, one per pull request, as 
 That issue starts `dependency-fix.yml`. Claude Code takes over the update in the devcontainer, with the skill
 `dependency-fix` and a read-only token; its commits leave the job as a Git bundle. A second job without an LLM
 checks the form of the bundle, pushes it to `agent/dependency-<issue>` and opens a pull request, which a
-human reviews and merges. When its CI is red, the agent runs once more. After that, or when a run gives nothing,
+human reviews and merges. Because a pull request runs its own workflows before anybody has read them, that job
+pushes a changed workflow only when it gets no more rights: a version of an action from the pull request of
+Dependabot, or other inputs of an action (`policy/agent_workflow.rego`). Any other change of a workflow goes to a human. When its CI is red, the agent runs once more. After that, or when a run gives nothing,
 the issue gets a comment and the label `needs-human`. The deterministic part is `.github/dependency-fix.sh`.
 
 ### Review of the decisions

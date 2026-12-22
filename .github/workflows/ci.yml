@@ -95,7 +95,6 @@ jobs:
       - run: .github/links.test.sh
       - run: .github/pre-push.test.sh
       - run: .github/release.test.sh
-      - run: .github/dependency-fix.test.sh
       - run: .github/adr-review.test.sh
       - run: .github/adr-check.test.sh
       - run: .github/ui-prose.test.sh
@@ -366,6 +365,8 @@ jobs:
       - name: Install Conftest
         run: .devcontainer/install-conftest.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: .github/policy.sh
+      # Here and not in `gradle`, because it needs Conftest.
+      - run: .github/dependency-fix.test.sh
       - name: Install actionlint
         run: .devcontainer/install-actionlint.sh "$RUNNER_TEMP/bin"
       - run: .github/actionlint.sh
