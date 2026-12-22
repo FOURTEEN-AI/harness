@@ -148,6 +148,14 @@ pushes a changed workflow only when it gets no more rights: a version of an acti
 Dependabot, or other inputs of an action (`policy/agent_workflow.rego`). Any other change of a workflow goes to a human. When its CI is red, the agent runs once more. After that, or when a run gives nothing,
 the issue gets a comment and the label `needs-human`. The deterministic part is `.github/dependency-fix.sh`.
 
+### Review of the decisions
+
+`adr-review.yml` checks every pull request against the [decisions](docs/adr/README.md) after a green CI. A script
+selects the ADRs that apply; without one the check `adr-review` is green at once. Otherwise Claude Code judges the
+change, one call per ADR, with nothing but read access to a copy of the files. A job without an LLM
+(`.github/adr-check.sh`) closes the check as the GitHub App `fourteen-harness-reviewer` and comments on a finding.
+A review that fails does not block: the check says "not checked". The check is not required yet.
+
 ## Infrastructure
 
 Production is built and kept by `.github/workflows/infra.yml` (`infra/reconcile.sh`): on a push

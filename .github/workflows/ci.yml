@@ -95,6 +95,8 @@ jobs:
       - run: .github/links.test.sh
       - run: .github/pre-push.test.sh
       - run: .github/release.test.sh
+      - run: .github/adr-review.test.sh
+      - run: .github/adr-check.test.sh
       - run: .github/ui-prose.test.sh
       - run: .github/iast.test.sh
       - run: .github/links.sh offline

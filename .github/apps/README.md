@@ -33,7 +33,7 @@ The same for both:
 - **Credential of Claude:** stays in the environment `agent`. The job that runs the review agent never
   has the key of the App.
 
-No workflow uses the App yet.
+`adr-review.yml` uses the App: it sets the check `adr-review` and comments on a finding.
 
 ## Creating an App
 

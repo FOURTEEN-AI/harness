@@ -1,0 +1,153 @@
+name: ADR review
+
+# An agent checks every pull request against the decisions of docs/adr that no gate can check in full.
+# The GitHub App fourteen-harness-reviewer publishes the result as the check `adr-review`. It runs after
+# a green CI, from `main`: the workflow, the scripts, the prompt and the ADRs are never those of the pull
+# request, whose commits are only read, never checked out or run.
+#
+#   start    decides without an LLM which ADRs apply and opens the check. None: green, and nothing else runs
+#   review   one Claude call per ADR (.github/adr-review.sh). Read-only token, no key of the App. Its result
+#            leaves the job as JSON
+#   publish  checks the form of the result, closes the check and comments. No LLM, never an approval
+#
+# A review that fails (limit, network) does not block: the check says "not checked".
+# The logic of start and publish is in .github/adr-check.sh (with a test).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+# A new commit cancels the review of the one before.
+concurrency:
+  group: adr-review-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: review
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      go: ${{ steps.start.outputs.go }}
+      check: ${{ steps.start.outputs.check }}
+      pr: ${{ steps.start.outputs.pr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the commits of the pull request
+        run: git fetch -q --no-tags origin "$SHA"
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+      - name: Token of the App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.REVIEWER_APP_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_KEY }}
+          permission-checks: write
+          permission-pull-requests: write
+      - name: Select the ADRs and open the check
+        id: start
+        run: .github/adr-check.sh start
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BASE: ${{ github.sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  review:
+    needs: start
+    if: needs.start.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: agent
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the commits of the pull request
+        run: git fetch -q --no-tags origin "$SHA"
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+      # Without a secret: npm runs the install script of the package.
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.355
+      # The agent can only read a copy of the files: no shell, no web, and nothing outside that copy. The
+      # subscription goes first; the key of the API counts only without it. The step fails when an ADR was
+      # not checked, so that "Re-run failed jobs" tries again; the result says which one.
+      - name: Review
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then unset ANTHROPIC_API_KEY; fi
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then unset CLAUDE_CODE_OAUTH_TOKEN; fi
+          .github/adr-review.sh review "$BASE" "$SHA" > "$RUNNER_TEMP/result.json"
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BASE: ${{ github.sha }}
+          DISABLE_AUTOUPDATER: 1
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: adr-review
+          path: ${{ runner.temp }}/result.json
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    needs: [start, review]
+    # Also when the review failed: then the check says "not checked".
+    if: ${{ !cancelled() && needs.start.outputs.go == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: review
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the commits of the pull request
+        run: git fetch -q --no-tags origin "$SHA"
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: adr-review
+          path: ${{ runner.temp }}/out
+      - name: Token of the App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.REVIEWER_APP_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_KEY }}
+          permission-checks: write
+          permission-pull-requests: write
+      - name: Close the check and comment
+        run: .github/adr-check.sh publish "$RUNNER_TEMP/out/result.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BASE: ${{ github.sha }}
+          PR: ${{ needs.start.outputs.pr }}
+          CHECK: ${{ needs.start.outputs.check }}
