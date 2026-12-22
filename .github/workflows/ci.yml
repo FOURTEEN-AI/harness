@@ -99,6 +99,9 @@ jobs:
       - run: .github/links.sh offline
       - run: .github/na-premises.test.sh
       - run: .github/na-premises.sh
+      # The PostgreSQL version of infra/postgres/production must exist on Fly: the merge upgrades production to it.
+      - run: .github/postgres-fly-image.test.sh
+      - run: .github/postgres-fly-image.sh
       # The SBOM that Spring Boot embeds (CycloneDX) must be in the jar: it is what `attest` signs.
       - name: SBOM in the jar
         run: unzip -p build/libs/notes.jar META-INF/sbom/application.cdx.json | jq -e '.components | length > 0'
