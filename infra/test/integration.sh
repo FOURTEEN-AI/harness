@@ -107,6 +107,11 @@ echo "== 6. a deploy shows the app"
 if [ -f build/libs/notes.jar ]; then
   # Step 4 made the table as postgres; the app has its own user and creates its table itself.
   psql_in "drop table if exists note" > /dev/null
+  # The machine that step 3 left is nginx, older than the one of the deploy: step 5 of reconcile.sh
+  # keeps the oldest and would destroy the app in step 7. So the deploy makes the only machine.
+  for id in $(flyctl machines list --app "$APP" --json | jq -r '.[].id'); do
+    flyctl machines destroy "$id" --app "$APP" --force > /dev/null
+  done
   flyctl deploy --app "$APP" --remote-only --ha=false
   ok=
   for _ in $(seq 20); do
