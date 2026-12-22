@@ -16,8 +16,8 @@ default `GH_TOKEN` for everything it can do (push, pull requests, reading).
 
 ## Harness Wheel
 
-Commit the source (`docs/Harness Wheel.html`) on `main` only, never edit `gh-pages` by hand, and push
-only when asked: a push to `main` also starts the deploy to Fly. The skill `harness-wheel` has the rest.
+The source is `docs/Harness Wheel.html`. Never edit `gh-pages` by hand, and push to `main` only when
+asked: that also starts the deploy to Fly. The skill `harness-wheel` has the rest.
 
 ## Rules of the harness
 

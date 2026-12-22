@@ -152,6 +152,11 @@ t_reconcile_adds_the_certificate() {
   called 'certs add notes.example.com --app notes-test'
 }
 
+# checks_right [jq]: the required checks as they should be, changed by a jq filter.
+checks_right() {
+  on gh 'api repos/*required_status_checks' "$(jq -cn '["smells","analyze (javascript-typescript)","analyze (java-kotlin)","build","secret-scan","policy","license-scan","image-scan","harness-integrity","iast","dast","commit-messages"]
+    | {strict: false, checks: (map({context: ., app_id: 15368}) + [{context: "adr-review", app_id: 6349923}])} | '"${1:-.}")"
+}
 environment_right() {
   on gh "api repos/r/r/environments/$1" '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
   on gh "api repos/r/r/environments/$1/deployment-branch-policies" '{"branch_policies":[{"id":1,"name":"main","type":"branch"}]}'
@@ -159,7 +164,7 @@ environment_right() {
 
 t_github_sets_a_missing_required_check_and_keeps_strict() {
   export GH_TOKEN=t GH_REPO=r/r
-  on gh 'api repos/*required_status_checks' '{"strict":true,"contexts":["build"]}'
+  on gh 'api repos/*required_status_checks' '{"strict":true,"checks":[{"context":"build","app_id":15368}]}'
   environment_right agent; environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
   called 'api -X PATCH repos/r/r/branches/main/protection/required_status_checks --input -' && grep -q '"strict":true' "$CALLS.stdin" \
@@ -168,15 +173,25 @@ t_github_sets_a_missing_required_check_and_keeps_strict() {
 
 t_github_changes_nothing_when_the_checks_are_right() {
   export GH_TOKEN=t GH_REPO=r/r
-  on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"analyze (javascript-typescript)\",\"analyze (java-kotlin)\",\"smells\",\"build\",\"secret-scan\",\"policy\",\"license-scan\",\"image-scan\",\"harness-integrity\",\"iast\",\"dast\",\"commit-messages\"]}"
+  checks_right
   environment_right agent; environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
   not_called 'PATCH' && [ -z "$out" ]
 }
 
+t_github_binds_each_check_to_its_app() {
+  export GH_TOKEN=t GH_REPO=r/r
+  # Any App may set a check without an app_id, so a pull request could set it itself.
+  checks_right '(.checks[] | select(.context == "adr-review")).app_id = null'
+  environment_right agent; environment_right production; environment_right review
+  out=$("$root/infra/github.sh") || return 1
+  called 'api -X PATCH repos/r/r/branches/main/protection/required_status_checks --input -' \
+    && grep -q '{"context":"adr-review","app_id":6349923}' "$CALLS.stdin" && grep -q '{"context":"build","app_id":15368}' "$CALLS.stdin"
+}
+
 t_github_makes_the_environment_of_the_agents_only_for_main() {
   export GH_TOKEN=t GH_REPO=r/r
-  on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"analyze (javascript-typescript)\",\"analyze (java-kotlin)\",\"smells\",\"build\",\"secret-scan\",\"policy\",\"license-scan\",\"image-scan\",\"harness-integrity\",\"iast\",\"dast\",\"commit-messages\"]}"
+  checks_right
   on gh 'api repos/r/r/environments/agent' FAIL
   on gh 'api repos/r/r/environments/agent/deployment-branch-policies' '{"branch_policies":[{"id":5,"name":"feature/*","type":"branch"}]}'
   environment_right production; environment_right review
@@ -189,7 +204,7 @@ t_github_makes_the_environment_of_the_agents_only_for_main() {
 
 t_github_makes_the_environment_production_only_for_main() {
   export GH_TOKEN=t GH_REPO=r/r
-  on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"analyze (javascript-typescript)\",\"analyze (java-kotlin)\",\"smells\",\"build\",\"secret-scan\",\"policy\",\"license-scan\",\"image-scan\",\"harness-integrity\",\"iast\",\"dast\",\"commit-messages\"]}"
+  checks_right
   on gh 'api repos/r/r/environments/production' FAIL
   on gh 'api repos/r/r/environments/production/deployment-branch-policies' '{"branch_policies":[{"id":5,"name":"feature/*","type":"branch"}]}'
   environment_right agent; environment_right review

@@ -112,7 +112,7 @@ To tick: add `checked` to the `<input>` and update `impl` and `when` to the new 
 
 ## Publishing
 
-- Commit the source on `main` only. `gh-pages` holds a generated copy of it (`pages.yml` copies
+- The source can change on a branch, with the change that it describes. `gh-pages` holds a generated copy of it (`pages.yml` copies
   the file when a push to `main` changes it); never edit `gh-pages` by hand.
 - A push to `main` also starts the deploy to Fly. Push only when the user asks.
 - Keep the change to what was asked: one tick is one entry, not a rewrite of the neighbours.
