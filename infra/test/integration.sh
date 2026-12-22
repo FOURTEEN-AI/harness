@@ -130,8 +130,16 @@ if [ -f build/libs/notes.jar ]; then
   [ "$(active_db_app "$APP")" = "$APP-db-$target_major" ] || fail "the cluster in use is $(active_db_app "$APP" || true)"
   [ "$(db_major "$APP-db-$target_major")" = "$target_major" ] || fail "the new cluster does not run PostgreSQL $target_major"
   [ "$(rows "$APP-db-$target_major")" = "$before" ] || fail "the rows of flyway_schema_history differ after the upgrade"
-  code=$(curl -s -o /dev/null -w '%{http_code}' -u "$LOGIN_NAME:$LOGIN_PASSWORD" "https://$APP.fly.dev/api/notes" || true)
-  [ "$code" = 200 ] || fail "the copy does not answer /api/notes after the upgrade (status $code)"
+  # The app may be stopped (auto_stop_machines) and start on this request, as in step 6.
+  ok=
+  for _ in $(seq 20); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -u "$LOGIN_NAME:$LOGIN_PASSWORD" "https://$APP.fly.dev/api/notes" || true)
+    [ "$code" = 200 ] && { ok=1; break; }
+    sleep 6
+  done
+  [ -n "$ok" ] || fail "the copy does not answer /api/notes after the upgrade (last status $code)"
+  # The upgrade made the new cluster as reconcile.sh wants it: the next run changes nothing, and so
+  # nothing restarts the database right after the switch.
   reconcile
   [ ! -s "$REPORT" ] || fail "the run after the upgrade changed something"
 else
