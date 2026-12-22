@@ -24,9 +24,9 @@ contract-tests() {
   f=$(files '*package.json' | grep -v '^frontend/package\.json$')
   if [ -n "$f" ]; then echo "contract-tests: another Node package, so there may be a second consumer: $f"; bad=1; fi
   # One deployable: one Dockerfile, which copies the jar and nothing else. infra/postgres/Dockerfile
-  # is no deployable: it is the one place of the PostgreSQL image (a FROM line). Neither is
-  # .github/iast/Dockerfile: the receiver of the IAST scan, which runs only in CI.
-  f=$(files '*Dockerfile*' | grep -vxE '(infra/postgres|\.github/iast)/Dockerfile')
+  # is no deployable: it is the one place of the PostgreSQL image (a FROM line). Neither are
+  # the images of the DAST and the IAST scan (.github/dast, .github/iast), which run only in CI.
+  f=$(files '*Dockerfile*' | grep -vxE '(infra/postgres|\.github/dast|\.github/iast)/Dockerfile')
   if [ "$f" != "Dockerfile" ]; then echo "contract-tests: more than the one Dockerfile: $f"; bad=1; fi
   if [ "$(grep -cE '^COPY ' Dockerfile)" -ne 1 ] || ! grep -qE '^COPY build/libs/notes\.jar ' Dockerfile; then
     echo "contract-tests: the Dockerfile copies more than build/libs/notes.jar"; bad=1

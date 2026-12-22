@@ -80,7 +80,7 @@ run_policy() {
     echo "pre-commit: conftest is not installed, skipping (run .devcontainer/install-conftest.sh); CI checks anyway." >&2
   fi
 }
-changed '^(policy/|\.github/(workflows/|policy\.sh|iast/Dockerfile$)|Dockerfile$|fly\.toml$)' && job policy run_policy
+changed '^(policy/|\.github/(workflows/|policy\.sh|(dast|iast)/Dockerfile$)|Dockerfile$|fly\.toml$)' && job policy run_policy
 
 # The workflows against actionlint (.github/actionlint.sh, as the `policy` job of CI).
 run_actionlint() {
