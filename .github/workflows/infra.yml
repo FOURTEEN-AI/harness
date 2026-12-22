@@ -30,10 +30,36 @@ jobs:
     secrets:
       FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
 
+  # The GitHub App of the agents is as .github/apps/author.json says (infra/github-app.sh). A job of
+  # its own: the key of the App (environment agent, only for main) is never on the runner that holds
+  # the org token of Fly. Only reports; the issue of the job infra gets the lines.
+  github-app:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: agent
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.check.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compare the App with its manifest
+        id: check
+        run: |
+          report=$(infra/github-app.sh)
+          { echo "report<<EOF"; echo "$report"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+        env:
+          APP_ID: ${{ secrets.AUTHOR_APP_ID }}
+          APP_KEY: ${{ secrets.AUTHOR_APP_KEY }}
+          GH_REPO: ${{ github.repository }}
+
   infra:
-    needs: restore
+    needs: [restore, github-app]
     # workflow_dispatch can start any branch, and this job holds the org token and the admin token.
-    # It runs whatever became of the restore, which is skipped on most runs.
+    # It runs whatever became of the restore, which is skipped on most runs, and of the check of the App.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -67,6 +93,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
       - name: Open, update or close the issue
         if: always()
+        env:
+          APP_REPORT: ${{ needs.github-app.outputs.report }}
         run: |
           number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
             --jq "[.[] | select(.title == \"$TITLE\")] | first | .number // empty")
@@ -77,6 +105,10 @@ jobs:
           if [ "${{ needs.restore.result }}" = failure ]; then
             echo "- the restore of the latest snapshot, or the migrations on the copy, failed: $run" >> "$REPORT"
           fi
+          if [ "${{ needs.github-app.result }}" != success ]; then
+            echo "- the check of the GitHub App of the agents failed: $run" >> "$REPORT"
+          fi
+          [ -z "$APP_REPORT" ] || echo "$APP_REPORT" >> "$REPORT"
           if [ -s "$REPORT" ]; then
             { echo "Run $run:"; echo; cat "$REPORT"; } > "$RUNNER_TEMP/body.md"
             if [ -n "$number" ]; then gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"

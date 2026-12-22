@@ -1,6 +1,6 @@
 # Dependabot-Agent: Plan
 
-Stand: 2026-12-22. Ergebnis eines Interviews. Der Upgrade-Mechanismus für PostgreSQL (Schritt 1) ist mit PR #49 umgesetzt. Offene Punkte stehen am Ende.
+Stand: 2026-12-22. Ergebnis eines Interviews. Schritt 1 (Upgrade von PostgreSQL, PR #49) und Schritt 2 (GitHub App) sind umgesetzt. Offene Punkte stehen am Ende.
 
 ## Ziel
 
@@ -22,6 +22,7 @@ Wheel-Eintrag: `agentic-dependabot-prs`. Seine Beschreibung sagt noch, dass der 
 - **Rechte:**
   - Job `agent`: nur Leserechte, kein App-Token. Das Ergebnis gibt er als Git-Bundle weiter.
   - Job `publish`: deterministisch, mit App-Token. Er prüft nur die Form des Bundles (die Commits setzen auf `main` auf), pusht und öffnet die PR mit `Closes #n`.
+  - Das App-Token gibt es nur über das Environment `agent`, also nur für Jobs auf `main`. Jeder Job fordert mit `actions/create-github-app-token` nur die Rechte an, die er braucht: Der Job, der Issues anlegt, bekommt `issues: write`, `publish` bekommt `contents`, `pull-requests` und, wenn nötig, `workflows`.
 - **Abbruch:**
   - Ist die CI der Agent-PR rot, startet der Agent genau einmal neu, mit den roten Checks als Eingabe. Danach bekommt das Issue `needs-human`.
   - Wird der Agent schon lokal nicht grün, begrenzen Job-Timeout und `--max-turns` den Lauf. Es entsteht keine PR, sondern ein Kommentar im Issue und `needs-human`.
@@ -57,23 +58,13 @@ Review und Merge durch einen Menschen; Dependabot schließt seine PR
 
 Den Beweis gegen echtes Fly liefert erst Schritt 7 von `infra/test/integration.sh` (`infra-test.yml`) nach dem Merge.
 
-### 2. GitHub App und Secrets
+### 2. GitHub App und Secrets (erledigt)
 
-GitHub erlaubt nicht, eine App per Token anzulegen oder zu installieren.
-
-Ein Mensch macht:
-1. Die App über den Manifest-Flow anlegen, mit einem Klick auf „Create GitHub App“.
-   - Rechte: Issues, Contents und Pull Requests jeweils Lesen und Schreiben, Metadata Lesen.
-   - Keine Webhooks.
-2. Die App in der Org nur für `FOURTEEN-AI/harness` installieren.
-3. `claude setup-token` ausführen und das Token als Secret `CLAUDE_CODE_OAUTH_TOKEN` setzen. Wahlweise oder zusätzlich `ANTHROPIC_API_KEY` aus der Claude Console.
-4. Das Ablaufdatum des OAuth-Tokens als Repository-Variable setzen.
-
-Claude macht:
-- das Manifest und eine lokale Seite, die es an GitHub schickt
-- den Umtausch des Codes gegen App-ID und privaten Schlüssel
-- die Secrets per `gh secret set`
-- eine Prüfung mit einem Installations-Token
+- **App:** `fourteen-harness-author` (ID 6344782), angelegt über den Manifest-Flow aus `.github/apps/author.json`. Installiert nur für `FOURTEEN-AI/harness`.
+- **Rechte:** Issues, Contents, Pull Requests und Workflows schreiben, Metadata lesen. Workflows braucht sie, weil Fixes für `github-actions`-Updates Dateien in `.github/workflows/` ändern.
+- **Environment `agent`:** nur für `main`. Darin liegen `AUTHOR_APP_ID`, `AUTHOR_APP_KEY` und `CLAUDE_CODE_OAUTH_TOKEN`. `infra/github.sh` hält das Environment als IaC.
+- **Check:** `infra/github-app.sh` vergleicht nachts in einem eigenen Job von `infra.yml` die echte App mit dem Manifest: Rechte, Ereignisse, Installation, sichtbare Repositorys. Abweichungen kommen ins Issue „Infrastructure drift“.
+- **Offen:** das Ablaufdatum des OAuth-Tokens als Repository-Variable, für die Warnung aus Schritt 3.
 
 ### 3. Agent bauen
 
@@ -103,6 +94,9 @@ Die Branch Protection von `main` verlangt heute 0 Freigaben. Eine grüne Agent-P
 ## Offen
 
 - **Review erzwingen (Schritt 4):** Wie? Zum Beispiel 1 Freigabe für PRs, die nicht von Dependabot kommen, oder für PRs mit dem Label des Agenten. `dependency-updates.yml` merged weiter nur PRs, deren Autor Dependabot ist.
-- **Name der App:** Vorschlag `fourteen-harness-agent`.
+- **Review-Agenten:** Sie bekommen eine zweite App mit eigenem Environment, weil sie die PRs der Autoren-App prüfen und dieselbe App ihre eigene PR nicht reviewen kann. Rechte: Pull Requests schreiben, Contents nur lesen.
+  - Auslöser ist `workflow_run` nach der CI der PR, nicht `pull_request`. Nur so laufen die Jobs auf `main` und bekommen das Environment, und `pull_request_target` ist in öffentlichen Repositorys gesperrt.
+  - Der Agent liest die PR ohne Token. Ein deterministischer Job postet seine Anmerkungen als `COMMENT`, nie als `APPROVE`.
+  - Offen ist, ob der Agent auch PRs aus Forks reviewt.
 - **Abgebrochener Lauf des Upgrades:** Wird der Lauf mitten im Upgrade abgebrochen, bleiben beide Cluster gestartet und die alte Datenbank auf nur lesen. `reconcile.sh` meldet das und ändert nichts. Lohnt sich ein automatischer Ausweg?
 - **Issue-Agent:** Der Wheel-Eintrag `agentic-issues` ist getrennt. Skill und Workflow sollten so gebaut sein, dass er später das Gate „nur Issues der App“ um Issues mit einem Label von Maintainern erweitern kann.
