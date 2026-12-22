@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 # DAST: attacks the running application from the outside with OWASP ZAP. Starts the production
-# image (compose.yaml: the jar plus a Postgres, like on Fly) and runs two scans against it, logged
-# in with the dev login of compose.yaml:
+# image (compose.yaml: the jar plus a Postgres, like on Fly) and runs three scans against it at the
+# same time, logged in with the dev login of compose.yaml:
 #   - the API scan: ZAP reads the API description that OpenApiSpecTest writes
 #     (build/openapi/openapi.json) and attacks every operation actively (injection, XSS, ...);
 #   - the baseline scan: ZAP crawls the page and judges what it sees passively (headers, cookies,
-#     leaked information). No attack.
+#     leaked information). No attack;
+#   - the DOM XSS scan (.github/dast/dom-xss.yaml): ZAP attacks the script of the page in a browser. A
+#     scan of its own, because the rule is slow and has nothing to find in the JSON of the API. It
+#     opens only /: a further page with an address of its own has to be added here.
 # Every finding fails, unless .github/zap-rules.tsv ignores its rule with a reason. Needs Docker, the
 # jar (./gradlew bootJar) and the API description (./gradlew test). Reports: build/zap/.
-#   dast.sh                   the two scans
+#   dast.sh                   the three scans
 #   RULES=<file> dast.sh      another rules file (for dast.test.sh)
+#   DOM_PAGE=<file> dast.sh   the DOM XSS scan attacks this HTML file, not the application (for dast.test.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 zap=$(sed -n 's/^FROM //p' .github/dast/Dockerfile)
 [ -n "$zap" ] || { echo "dast: no FROM line in .github/dast/Dockerfile" >&2; exit 1; }
 project=dast
+label=de.fourteen.dast
 out=build/zap
 rules=${RULES:-.github/zap-rules.tsv}
 for f in build/libs/notes.jar build/openapi/openapi.json "$rules"; do
@@ -26,6 +31,9 @@ rm -rf "$out"
 mkdir -p "$out"
 cp build/openapi/openapi.json "$out/"
 cp "$rules" "$out/rules.tsv"
+# With a rules file the API scan runs every active rule of ZAP, also the one of the DOM XSS scan.
+{ cat "$rules"; printf '40026\tIGNORE\tDOM XSS, which has a scan of its own\n'; } > "$out/api-rules.tsv"
+cp .github/dast/dom-xss.yaml "$out/"
 # The scan runs as the user zap (1000) and writes its reports into this directory.
 chmod 777 "$out"
 
@@ -34,6 +42,7 @@ chmod 777 "$out"
 printf 'services:\n  app:\n    ports: !reset []\n' > "$out/compose.override.yaml"
 compose=(docker compose -p "$project" -f compose.yaml -f "$out/compose.override.yaml")
 cleanup() {
+  docker ps -aq --filter "label=$label" | xargs -r docker rm -f > /dev/null 2>&1 || true
   "${compose[@]}" logs app > "$out/app.log" 2>&1 || true
   "${compose[@]}" down -v > /dev/null 2>&1 || true
 }
@@ -41,7 +50,7 @@ trap cleanup EXIT
 "${compose[@]}" up -d --build
 
 network="${project}_default"
-zap_run() { docker run --rm --network "$network" -v "$PWD/$out:/zap/wrk:rw" "$@"; }
+zap_run() { docker run --rm --label "$label" --network "$network" -v "$PWD/$out:/zap/wrk:rw" "$@"; }
 
 echo "dast: waiting for the application"
 for _ in $(seq 60); do
@@ -68,14 +77,57 @@ zap_options=$(printf "'%s' " "${zap_config[@]}")
 
 # ZAP exits with 0 (no finding), 1 (a FAIL rule), 2 (a WARN finding) or 3 (the scan itself failed).
 # Every rule counts as a failure (the rules file lists only exceptions), so 2 fails like 1.
-status=0
-scan() { # name, command and arguments
-  local name=$1 code=0
-  shift
-  zap_run "$zap" "$@" -c rules.tsv -r "$name.html" -J "$name.json" -z "$zap_options" || code=$?
+scan() { # name, rules file, command and arguments
+  local name=$1 rules=$2 code=0
+  shift 2
+  zap_run "$zap" "$@" -c "$rules" -r "$name.html" -J "$name.json" -z "$zap_options" || code=$?
   echo "dast: $name scan exit status $code"
-  [ "$code" -eq 0 ] || status=1
+  [ "$code" -eq 0 ]
 }
-scan api zap-api-scan.py -t openapi.json -f openapi -O http://app:8080
-scan baseline zap-baseline.py -t http://app:8080/
+
+# ZAP skips the rule and still reports success if the browser does not start, so the log must show
+# that the rule ran. -silent: no update of the add-ons, the rule is the one of the pinned image.
+dom_xss() { # address of the page
+  local code=0 log=$out/dom-xss.log
+  # shellcheck disable=SC2016 # expanded in the container
+  zap_run -e TARGET="$1" --entrypoint sh "$zap" -c \
+    'code=0; "$@" || code=$?; cp /home/zap/.ZAP/zap.log /zap/wrk/dom-xss.log; exit "$code"' _ \
+    zap.sh -cmd -silent -autorun /zap/wrk/dom-xss.yaml "${zap_config[@]}" || code=$?
+  echo "dast: dom-xss scan exit status $code"
+  [ "$code" -eq 0 ] || return 1
+  if grep 'failed to start browser' "$log" || ! grep -q 'completed host/plugin .*DomXssScanRule .* with [1-9]' "$log"; then
+    echo "dast: the DOM XSS rule did not run"
+    return 1
+  fi
+  jq -e '[.site[].alerts[] | select(.pluginid == "40026")] == []' "$out/dom-xss.json" > /dev/null || {
+    echo "FAIL-NEW: Cross Site Scripting (DOM Based) [40026]"
+    jq -r '.site[].alerts[] | select(.pluginid == "40026") | .instances[] | "\t\(.uri) \(.attack)"' "$out/dom-xss.json"
+    return 1
+  }
+  echo "PASS: Cross Site Scripting (DOM Based) [40026]"
+}
+
+page=http://app:8080/
+if [ -n "${DOM_PAGE:-}" ]; then
+  mkdir "$out/page"
+  cp "$DOM_PAGE" "$out/page/index.html"
+  zap_run -d --network-alias page --entrypoint python3 "$zap" -m http.server 8000 -d /zap/wrk/page > /dev/null
+  page=http://page:8000/
+fi
+
+# The scans run at the same time; the output of each is printed in one piece.
+scan api api-rules.tsv zap-api-scan.py -t openapi.json -f openapi -O http://app:8080 > "$out/api.out" 2>&1 &
+api=$!
+scan baseline rules.tsv zap-baseline.py -t http://app:8080/ > "$out/baseline.out" 2>&1 &
+baseline=$!
+dom_xss "$page" > "$out/dom-xss.out" 2>&1 &
+dom=$!
+
+status=0
+wait "$dom" || status=1
+cat "$out/dom-xss.out"
+wait "$baseline" || status=1
+cat "$out/baseline.out"
+wait "$api" || status=1
+cat "$out/api.out"
 exit "$status"

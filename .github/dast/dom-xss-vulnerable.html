@@ -1,0 +1,8 @@
+<!doctype html>
+<!-- Vulnerable on purpose: .github/dast.test.sh proves with it that the DOM XSS scan finds a hole. -->
+<html lang="en">
+  <title>DOM XSS</title>
+  <script>
+    document.write(decodeURIComponent(location.hash));
+  </script>
+</html>

@@ -2,6 +2,7 @@
 # Test of the rules file of .github/dast.sh: a rule in the file lets its finding pass, and only that
 # finding. The scan runs once with a rules file that ignores a single rule; it must still fail
 # because of the other findings, and its report must show the ignored rule as IGNORE, not as FAIL.
+# In the same run the DOM XSS scan attacks a page that is vulnerable on purpose and must find the hole.
 # Needs Docker, the jar and the API description (see dast.sh); takes as long as the scan.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,7 +17,7 @@ check() { # name, ok|fail
 }
 
 printf '%s\tIGNORE\tonly this rule\n' "$ignored" > "$T/rules.tsv"
-RULES="$T/rules.tsv" "$root/.github/dast.sh" > "$T/out" 2>&1
+RULES="$T/rules.tsv" DOM_PAGE="$root/.github/dast/dom-xss-vulnerable.html" "$root/.github/dast.sh" > "$T/out" 2>&1
 code=$?
 
 name="a finding of a rule that is not in the file fails the scan"
@@ -28,4 +29,8 @@ grep -q "^\(FAIL\|WARN\)-NEW: .*\[$other\]" "$T/out" && check "$name" ok || chec
 name="a rule in the file is ignored, not failed"
 grep -q "^IGNORE: .*\[$ignored\]" "$T/out" && ! grep -q "^\(FAIL\|WARN\)-NEW: .*\[$ignored\]" "$T/out" && check "$name" ok || check "$name" fail
 
+name="the DOM XSS scan finds the hole of a vulnerable page"
+grep -q "^FAIL-NEW: .*\[40026\]" "$T/out" && check "$name" ok || check "$name" fail
+
+[ "$failed" -eq 0 ] || cat "$T/out"
 exit $failed
