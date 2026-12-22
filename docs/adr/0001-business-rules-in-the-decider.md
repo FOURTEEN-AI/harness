@@ -5,7 +5,7 @@ except: '(\.test\.tsx?|api\.d\.ts|test-helpers\.ts)$'
 
 # 0001: Business rules live in the decider
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

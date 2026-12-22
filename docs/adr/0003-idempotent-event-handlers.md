@@ -4,7 +4,7 @@ paths: '^(src/main/java/.+/(application|infrastructure|domain)/.+\.java|src/test
 
 # 0003: Policies and read models are idempotent
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

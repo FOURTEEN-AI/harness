@@ -4,7 +4,7 @@ paths: '^(src/main/java/.+/infrastructure/.+\.java|src/main/resources/.+/migrati
 
 # 0002: Read models are rebuilt from state, not from events
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

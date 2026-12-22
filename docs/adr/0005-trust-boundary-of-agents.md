@@ -4,7 +4,7 @@ paths: '^(\.github/(workflows/.+|apps/.+|[^/]+\.sh)|\.claude/.+|infra/.+)$'
 
 # 0005: An agent holds no write access and trusts no foreign text
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

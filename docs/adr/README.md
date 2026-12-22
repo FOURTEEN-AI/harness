@@ -6,11 +6,11 @@ gate.
 
 | ADR | Decision | Status |
 |-----|----------|--------|
-| [0001](0001-business-rules-in-the-decider.md) | Business rules live in the decider | Proposed |
-| [0002](0002-read-models-from-state.md) | Read models are rebuilt from state, not from events | Proposed |
-| [0003](0003-idempotent-event-handlers.md) | Policies and read models are idempotent | Proposed |
-| [0004](0004-exceptions-carry-the-real-reason.md) | An exception to a gate carries its real reason | Proposed |
-| [0005](0005-trust-boundary-of-agents.md) | An agent holds no write access and trusts no foreign text | Proposed |
+| [0001](0001-business-rules-in-the-decider.md) | Business rules live in the decider | Accepted |
+| [0002](0002-read-models-from-state.md) | Read models are rebuilt from state, not from events | Accepted |
+| [0003](0003-idempotent-event-handlers.md) | Policies and read models are idempotent | Accepted |
+| [0004](0004-exceptions-carry-the-real-reason.md) | An exception to a gate carries its real reason | Accepted |
+| [0005](0005-trust-boundary-of-agents.md) | An agent holds no write access and trusts no foreign text | Accepted |
 
 ## Rules for a record
 

@@ -4,7 +4,7 @@ commits: '^(Harness|Schema)-Change:'
 
 # 0004: An exception to a gate carries its real reason
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context
