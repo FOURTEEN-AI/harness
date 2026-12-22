@@ -723,7 +723,10 @@ jobs:
   # notes. No version is released for docs, test, build or ci commits only.
   release:
     needs: deploy
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    # With !cancelled(), or GitHub skips it because a job before `deploy` was skipped (migrate-copy mostly is).
+    if: >-
+      ${{ !cancelled() && needs.deploy.result == 'success'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     concurrency: release
     permissions:
