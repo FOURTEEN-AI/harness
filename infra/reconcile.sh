@@ -20,6 +20,19 @@ if ! app_exists "$APP"; then
   changed "created app $APP"
 fi
 
+# The public addresses: an IPv6 (dedicated, free) and an IPv4 (shared, free; a dedicated one costs).
+# flyctl deploy allocates them only on the first launch of an app, and only when it has a machine
+# then, so an app built here could otherwise end up without any (the integration test saw it).
+ips=$(flyctl ips list --app "$APP" --json)
+if ! jq -e 'any(.[]; (.Type // .type) == "v6")' <<< "$ips" > /dev/null; then
+  flyctl ips allocate-v6 --app "$APP" > /dev/null
+  changed "allocated an IPv6 address for $APP"
+fi
+if ! jq -e 'any(.[]; (.Type // .type) | test("^(shared_)?v4$"))' <<< "$ips" > /dev/null; then
+  flyctl ips allocate-v4 --shared --app "$APP" > /dev/null
+  changed "allocated a shared IPv4 address for $APP"
+fi
+
 # 2. The Postgres cluster: one small machine, 1 GB volume, 512 MB RAM, snapshots for 30 days.
 # The output holds credentials, so it is dropped; the app gets its own user in step 3. The cluster in
 # use is the one whose machine is started (db_clusters in lib.sh): <app>-db, or <app>-db-<major>

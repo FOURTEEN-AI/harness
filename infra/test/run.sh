@@ -20,6 +20,7 @@ writes='apps create|postgres create|machine update|machines destroy|postgres att
 
 # A production that is as it should be.
 healthy() {
+  on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"66.0.0.1","Type":"shared_v4"}]'
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
@@ -54,6 +55,7 @@ t_reconcile_reports_a_newer_postgres_version_than_the_file_says_and_does_not_dow
 }
 
 t_reconcile_repairs_memory_and_extra_machine() {
+  on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"66.0.0.1","Type":"shared_v4"}]'
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":256}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
@@ -66,6 +68,7 @@ t_reconcile_repairs_memory_and_extra_machine() {
 }
 
 t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
+  on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"66.0.0.1","Type":"shared_v4"}]'
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
@@ -93,6 +96,20 @@ t_reconcile_builds_from_nothing_and_does_not_print_the_database_url() {
   ! grep -q 'secret' <<< "$out" || { echo "  the output holds a secret: $out"; return 1; }
 }
 
+t_reconcile_allocates_the_missing_addresses_and_no_dedicated_ipv4() {
+  on flyctl 'ips list --app notes-test *' '[{"Address":"fdaa::1","Type":"private_v6"}]'
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  called 'ips allocate-v6 --app notes-test' && called 'ips allocate-v4 --shared --app notes-test' \
+    && grep -q 'allocated an IPv6 address for notes-test' "$REPORT" && grep -q 'allocated a shared IPv4 address' "$REPORT" \
+    && [ "$(wc -l < "$REPORT")" -eq 2 ] || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
+t_reconcile_keeps_a_dedicated_ipv4() {
+  on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"1.2.3.4","Type":"v4"}]'
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  not_called 'ips allocate' && [ ! -s "$REPORT" ]
+}
 t_reconcile_stops_when_flyctl_fails_instead_of_creating() {
   on flyctl 'apps list*' FAIL
   "$root/infra/reconcile.sh" > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
@@ -100,6 +117,7 @@ t_reconcile_stops_when_flyctl_fails_instead_of_creating() {
 }
 
 t_reconcile_removes_an_old_scratch_and_leaves_a_running_one() {
+  on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"66.0.0.1","Type":"shared_v4"}]'
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"},{"Name":"notes-test-restore-1-1"},{"Name":"notes-test-restore-2-1"},{"Name":"notes-test-restore-3-1"},{"Name":"notes-test-restorex"}]'
   on flyctl 'machines list --app notes-test-restore-1-1 *' '[{"id":"s1","created_at":"2026-01-01T00:00:00.123Z"}]'
   on flyctl 'machines list --app notes-test-restore-2-1 *' "[{\"id\":\"s2\",\"created_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"

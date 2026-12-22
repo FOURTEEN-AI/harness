@@ -146,7 +146,7 @@ this order:
 
 | Script | What it ensures |
 |--------|-----------------|
-| `infra/reconcile.sh` | the Fly app `harness-fourteen-it`, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
+| `infra/reconcile.sh` | the Fly app `harness-fourteen-it` with a public IPv6 and a shared IPv4 address, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
 | `infra/dns.sh` | `harness` is a `CNAME` to `harness-fourteen-it.fly.dev` at IONOS; every other record is left alone |
 | `infra/github.sh` | the required checks of `main`, the Dependabot security updates, and the environment `agent` (only for `main`; it holds the key of the GitHub App of the agents). A new required check is added here, in the commit that adds it |
 | `infra/github-app.sh` | reports only, in a job of its own with the environment `agent`: the GitHub App of the agents has the permissions and events of `.github/apps/author.json`, is installed once in the organization for selected repositories with the same permissions, and its token sees this repository only. The permissions of an App can only be changed in the settings of the organization |
