@@ -162,7 +162,7 @@ environment_right() {
   on gh "api repos/r/r/environments/$1/deployment-branch-policies" '{"branch_policies":[{"id":1,"name":"main","type":"branch"}]}'
 }
 
-repository_right() { on gh 'api repos/r/r' '{"allow_merge_commit":false,"allow_squash_merge":false,"allow_rebase_merge":true}'; }
+repository_right() { on gh 'api repos/r/r' '{"allow_merge_commit":false,"allow_squash_merge":false,"allow_rebase_merge":true,"allow_auto_merge":true}'; }
 
 t_github_sets_a_missing_required_check_and_keeps_strict() {
   export GH_TOKEN=t GH_REPO=r/r
@@ -196,12 +196,22 @@ t_github_binds_each_check_to_its_app() {
 
 t_github_allows_only_rebase_as_merge_method() {
   export GH_TOKEN=t GH_REPO=r/r
-  on gh 'api repos/r/r' '{"allow_merge_commit":true,"allow_squash_merge":true,"allow_rebase_merge":true}'
+  on gh 'api repos/r/r' '{"allow_merge_commit":true,"allow_squash_merge":true,"allow_rebase_merge":true,"allow_auto_merge":true}'
   checks_right
   environment_right agent; environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
   called 'api -X PATCH repos/r/r -F allow_merge_commit=false -F allow_squash_merge=false -F allow_rebase_merge=true' \
     && [ "$out" = 'changed: pull requests can only be merged by rebase' ] || { echo "  out: $out"; return 1; }
+}
+
+t_github_allows_auto_merge() {
+  export GH_TOKEN=t GH_REPO=r/r
+  on gh 'api repos/r/r' '{"allow_merge_commit":false,"allow_squash_merge":false,"allow_rebase_merge":true,"allow_auto_merge":false}'
+  checks_right
+  environment_right agent; environment_right production; environment_right review
+  out=$("$root/infra/github.sh") || return 1
+  called 'api -X PATCH repos/r/r -F allow_auto_merge=true' \
+    && [ "$out" = 'changed: auto-merge is allowed' ] || { echo "  out: $out"; return 1; }
 }
 
 t_github_makes_the_environment_of_the_agents_only_for_main() {

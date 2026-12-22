@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The required checks of the branch protection of main, the merge method of pull requests (only
-# rebase) and the Dependabot security updates, from the lists below. A new check is added here,
+# rebase), auto-merge and the Dependabot security updates, from the lists below. A new check is added here,
 # in the commit that adds it. Each check counts only from the App that sets it: a workflow of a pull
 # request can set a check of any name with its GITHUB_TOKEN. The environments `agent` (the keys of the
 # agents), `review` (the key of the App of the review agents, .github/apps/README.md) and `production`
@@ -30,6 +30,11 @@ methods=$(jq -c '[.allow_merge_commit, .allow_squash_merge, .allow_rebase_merge]
 if [ "$methods" != '[false,false,true]' ]; then
   gh api -X PATCH "repos/$GH_REPO" -F allow_merge_commit=false -F allow_squash_merge=false -F allow_rebase_merge=true > /dev/null
   echo "changed: pull requests can only be merged by rebase"
+fi
+# Auto-merge is allowed: a pull request on which somebody turns it on merges once the required checks pass.
+if [ "$(jq '.allow_auto_merge' <<< "$repo")" != true ]; then
+  gh api -X PATCH "repos/$GH_REPO" -F allow_auto_merge=true > /dev/null
+  echo "changed: auto-merge is allowed"
 fi
 # Both calls do nothing when the setting is already on.
 gh api -X PUT "repos/$GH_REPO/vulnerability-alerts" > /dev/null
