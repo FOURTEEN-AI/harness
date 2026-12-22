@@ -162,8 +162,11 @@ environment_right() {
   on gh "api repos/r/r/environments/$1/deployment-branch-policies" '{"branch_policies":[{"id":1,"name":"main","type":"branch"}]}'
 }
 
+repository_right() { on gh 'api repos/r/r' '{"allow_merge_commit":false,"allow_squash_merge":false,"allow_rebase_merge":true}'; }
+
 t_github_sets_a_missing_required_check_and_keeps_strict() {
   export GH_TOKEN=t GH_REPO=r/r
+  repository_right
   on gh 'api repos/*required_status_checks' '{"strict":true,"checks":[{"context":"build","app_id":15368}]}'
   environment_right agent; environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
@@ -173,6 +176,7 @@ t_github_sets_a_missing_required_check_and_keeps_strict() {
 
 t_github_changes_nothing_when_the_checks_are_right() {
   export GH_TOKEN=t GH_REPO=r/r
+  repository_right
   checks_right
   environment_right agent; environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
@@ -181,6 +185,7 @@ t_github_changes_nothing_when_the_checks_are_right() {
 
 t_github_binds_each_check_to_its_app() {
   export GH_TOKEN=t GH_REPO=r/r
+  repository_right
   # Any App may set a check without an app_id, so a pull request could set it itself.
   checks_right '(.checks[] | select(.context == "adr-review")).app_id = null'
   environment_right agent; environment_right production; environment_right review
@@ -189,8 +194,19 @@ t_github_binds_each_check_to_its_app() {
     && grep -q '{"context":"adr-review","app_id":6349923}' "$CALLS.stdin" && grep -q '{"context":"build","app_id":15368}' "$CALLS.stdin"
 }
 
+t_github_allows_only_rebase_as_merge_method() {
+  export GH_TOKEN=t GH_REPO=r/r
+  on gh 'api repos/r/r' '{"allow_merge_commit":true,"allow_squash_merge":true,"allow_rebase_merge":true}'
+  checks_right
+  environment_right agent; environment_right production; environment_right review
+  out=$("$root/infra/github.sh") || return 1
+  called 'api -X PATCH repos/r/r -F allow_merge_commit=false -F allow_squash_merge=false -F allow_rebase_merge=true' \
+    && [ "$out" = 'changed: pull requests can only be merged by rebase' ] || { echo "  out: $out"; return 1; }
+}
+
 t_github_makes_the_environment_of_the_agents_only_for_main() {
   export GH_TOKEN=t GH_REPO=r/r
+  repository_right
   checks_right
   on gh 'api repos/r/r/environments/agent' FAIL
   on gh 'api repos/r/r/environments/agent/deployment-branch-policies' '{"branch_policies":[{"id":5,"name":"feature/*","type":"branch"}]}'
@@ -204,6 +220,7 @@ t_github_makes_the_environment_of_the_agents_only_for_main() {
 
 t_github_makes_the_environment_production_only_for_main() {
   export GH_TOKEN=t GH_REPO=r/r
+  repository_right
   checks_right
   on gh 'api repos/r/r/environments/production' FAIL
   on gh 'api repos/r/r/environments/production/deployment-branch-policies' '{"branch_policies":[{"id":5,"name":"feature/*","type":"branch"}]}'
