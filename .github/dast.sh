@@ -13,7 +13,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-zap=ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c # stable
+zap=$(sed -n 's/^FROM //p' .github/dast/Dockerfile)
+[ -n "$zap" ] || { echo "dast: no FROM line in .github/dast/Dockerfile" >&2; exit 1; }
 project=dast
 out=build/zap
 rules=${RULES:-.github/zap-rules.tsv}
