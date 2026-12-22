@@ -212,7 +212,7 @@ for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.
   infra/postgres/Dockerfile infra/postgres/production src/test/java/de/fourteen/notes/PostgresImage.java src/test/java/de/fourteen/notes/PostgresVersionTest.java \
   src/test/java/de/fourteen/notes/SchemaDiffTest.java src/test/java/de/fourteen/notes/MigrationDryRunTest.java \
   src/test/java/de/fourteen/notes/MigrationOnProductionCopyTest.java src/test/java/de/fourteen/notes/SchemaSnapshot.java src/test/java/de/fourteen/notes/TestDatabase.java \
-  .github/schema-compat.sh .github/schema-compat.test.sh .github/postgres-fly-image.sh .github/postgres-fly-image.test.sh .github/apps/author.json \
+  .github/schema-compat.sh .github/schema-compat.test.sh .github/postgres-fly-image.sh .github/postgres-fly-image.test.sh .github/apps/author.json .github/apps/reviewer.json \
   .github/dast.sh .github/dast/Dockerfile .github/iast.sh .github/iast-findings.sh .github/iast.test.sh .github/iast-accepted.tsv .github/iast/Dockerfile \
   src/iast/java/de/fourteen/notes/iastprobe/IastProbeController.java \
   .shellcheckrc .github/shellcheck.sh .github/shellcheck.test.sh .devcontainer/install-shellcheck.sh \

@@ -95,7 +95,7 @@ Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real
 | `image-scan` | yes | builds the image from the jar and scans it with Trivy (`.github/image-scan.sh`): OS packages with a fixable HIGH or CRITICAL vulnerability, and the Dockerfile. Accepted findings go into `.trivyignore` with a reason and an expiry |
 | `dast` | | OWASP ZAP attacks the running production image with a Postgres from the outside (`.github/dast.sh`): an active scan of every operation of the API description that the tests write, and a passive scan of the page (headers, cookies). Every finding fails unless `.github/zap-rules.tsv` ignores its rule with a reason. The reports are an artifact. Locally: `./gradlew bootJar test`, then `.github/dast.sh` (needs Docker). `.github/dast.test.sh` tests the scan itself (an ignored rule passes, every other finding still fails); CI runs it only when the scan, its rules, `compose.yaml`, the `Dockerfile` or `SecurityConfiguration` changed |
 | `iast` | yes | the Java agent of Datadog watches the running application from the inside (`.github/iast.sh`) while every operation of the API description is called once, and reports input that reaches SQL, a file or a command. No account and no secret: the findings go to a receiver in the same Docker network. Every finding fails unless `.github/iast-accepted.tsv` accepts it with a reason; so does an operation that the script does not call. Each run tests itself: the routes of `src/iast` are vulnerable on purpose (only in the jar of the scan) and the agent must report them. Locally: `./gradlew bootJar iastFiles test`, then `.github/iast.sh` (needs Docker) |
-| `policy` | yes | OPA policies (`policy/*.rego`, run by Conftest in `.github/policy.sh`) over the workflows (permissions stated, no `pull_request_target`, actions pinned to a commit), the Dockerfile (base image by digest, not root) and `fly.toml` (HTTPS only, health check). The policies have tests of their own (`policy/*_test.rego`). A change of a policy is a change of the harness (`harness-integrity`) |
+| `policy` | yes | OPA policies (`policy/*.rego`, run by Conftest in `.github/policy.sh`) over the workflows (permissions stated, no `pull_request_target`, actions pinned to a commit, a secret only in a job with an environment), the Dockerfile (base image by digest, not root) and `fly.toml` (HTTPS only, health check). The policies have tests of their own (`policy/*_test.rego`). A change of a policy is a change of the harness (`harness-integrity`) |
 | `harness-integrity` | yes | `.github/harness-integrity.sh` (script and list of files from `main`) compares the files of the gates (CI, hooks, policies, check configuration, Vale rules, glossaries, thresholds, baselines) with `main`. Every change needs `Harness-Change: <reason>` in a commit message, and so does every suppression that is added in the code (`@SuppressWarnings`, `eslint-disable`, ...); the review checks the reason. The exception lists (`.github/fossa-accepted.tsv`, `.trivyignore`) are guarded like the other files. The script has a test of its own. Skipped for Dependabot |
 | `license-scan` | yes | FOSSA (`.fossa.yml`): analyzes the Gradle and pnpm dependencies and fails on a violation of the license policy. Needs the secret `FOSSA_API_KEY`, also as Dependabot secret. An accepted finding is listed in `.github/fossa-accepted.tsv` with a reason, and `.github/fossa-ignore.sh` ignores it in FOSSA before the test, also for a new version of the package with the same licence; a new licence or package fails until it is listed |
 | `commit-messages` | | every commit of a pull request is a Conventional Commit (`.github/release.sh lint`). Skipped for Dependabot |
@@ -156,9 +156,9 @@ this order:
 |--------|-----------------|
 | `infra/reconcile.sh` | the Fly app `harness-fourteen-it` with a public IPv6 and a shared IPv4 address, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
 | `infra/dns.sh` | `harness` is a `CNAME` to `harness-fourteen-it.fly.dev` at IONOS; every other record is left alone |
-| `infra/github.sh` | the required checks of `main`, the Dependabot security updates, and the environment `agent` (only for `main`; it holds the key of the GitHub App of the agents). A new required check is added here, in the commit that adds it |
-| `infra/github-app.sh` | reports only, in a job of its own with the environment `agent`: the GitHub App of the agents has the permissions and events of `.github/apps/author.json`, is installed once in the organization for selected repositories with the same permissions, and its token sees this repository only. The permissions of an App can only be changed in the settings of the organization |
-| `infra/agent-token.sh` | reports only, in the same job: the OAuth token of Claude Code expires within 30 days, or its date is missing |
+| `infra/github.sh` | the required checks of `main`, the Dependabot security updates, and the environments `agent`, `review` and `production` (only for `main`; they hold the secrets). A new required check is added here, in the commit that adds it |
+| `infra/github-app.sh` | reports only, in a job per App with the environment of its key: each GitHub App of the agents has the permissions and events of its manifest ([`.github/apps/`](.github/apps/README.md)), is private, is installed once in the organization for selected repositories with the same permissions, and its token sees this repository only. The permissions of an App can only be changed in the settings of the organization |
+| `infra/agent-token.sh` | reports only, in the job of the author App: the OAuth token of Claude Code expires within 30 days, or its date is missing |
 | `infra/restore-check.sh` | Monday night and on request (`migrate-copy.yml`, called by `infra.yml`): restores the latest snapshot into a scratch Postgres, counts the notes, dumps the copy and removes it; `infra/migrate-check.sh` then runs the Flyway migrations of `main` on the dump in a local Postgres, in a step without a token of Fly. Fails if the restore does not work, there are no notes, a migration fails or removes rows, or the schema of the copy differs from `src/test/resources/schema/schema.txt`. Before `deploy`, `ci.yml` runs the same (without the note count) when the migrations differ from those of the last successful deploy |
 
 Every change a run makes, and a failed run, is written to the issue "Infrastructure drift"; a run
@@ -170,16 +170,22 @@ Tests: `infra/test/run.sh` (in `build`) runs the scripts against fake `flyctl`, 
 and repairs a DNS record of the copy, deploys the jar to the copy and calls its API, and removes
 it all.
 
+A workflow of a pull request runs before anybody has read it. So a secret lives in the environment `production`,
+`agent` or `review`, which only jobs of `main` may use, and not in the repository (`gh secret set <name> --env production`).
+Only `FOSSA_API_KEY` is a secret of the repository, because the scan runs on pull requests.
+
 A human provides these once, as GitHub secrets (and the variables `FLY_ORG` and `CLAUDE_CODE_OAUTH_TOKEN_EXPIRES`), and nothing else:
 
 | Name | What |
 | --- | --- |
-| `FLY_ORG_TOKEN` | Fly org token (`fly tokens create org`), for `infra.yml` and `infra-test.yml` |
-| `FLY_API_TOKEN` | Fly deploy token of the app, for `ci.yml` (`fly tokens create deploy --app harness-fourteen-it`, after the first run of `infra.yml`) |
-| `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD` | the one login of the app |
-| `IONOS_API_KEY` | key of the IONOS hosting DNS API (`<prefix>.<secret>`) |
-| `INFRA_GITHUB_TOKEN` | GitHub token with administration rights on this repository, for `infra/github.sh` |
+| `FLY_ORG_TOKEN` | in the environment `production`: Fly org token (`fly tokens create org`), for `infra.yml` and `infra-test.yml` |
+| `FLY_API_TOKEN` | in the environment `production`: Fly deploy token of the app, for `ci.yml` (`fly tokens create deploy --app harness-fourteen-it`, after the first run of `infra.yml`) |
+| `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD` | in the environment `production`: the one login of the app |
+| `IONOS_API_KEY` | in the environment `production`: key of the IONOS hosting DNS API (`<prefix>.<secret>`) |
+| `INFRA_GITHUB_TOKEN` | in the environment `production`: GitHub token with administration rights on this repository, for `infra/github.sh` |
 | `AUTHOR_APP_ID`, `AUTHOR_APP_KEY` | in the environment `agent`: id and private key of the GitHub App `fourteen-harness-author` (`.github/apps/author.json`), which opens the issues and pull requests of the agents |
+| `REVIEWER_APP_ID`, `REVIEWER_APP_KEY` | in the environment `review`: id and private key of the GitHub App `fourteen-harness-reviewer` (`.github/apps/reviewer.json`), which publishes the results of the review agents. How to create it: [`.github/apps/README.md`](.github/apps/README.md) |
+| `DEPENDABOT_REBASE_TOKEN` | in the environment `agent`: fine-grained token of a user who may push, for the comment that Dependabot obeys (`dependabot-rebase.yml`) |
 | `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` | in the environment `agent`: pays for the agent. The OAuth token (`claude setup-token`) uses the subscription and goes first; the workflow never changes to the key on its own when the token fails |
 | `CLAUDE_CODE_OAUTH_TOKEN_EXPIRES` | a repository variable, no secret: the day the OAuth token expires (`YYYY-MM-DD`), to be set with every new token |
 

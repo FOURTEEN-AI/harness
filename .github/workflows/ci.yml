@@ -576,14 +576,15 @@ jobs:
     uses: ./.github/workflows/migrate-copy.yml
     with:
       count-notes: false
-    secrets:
-      FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+    # Its job is in the environment production; without `inherit` it would not get the secrets of it.
+    secrets: inherit
 
   deploy:
     needs: [build, image-scan, dast, iast, policy, attest, pending-migrations, migrate-copy]
     # migrate-copy is skipped when no migration changed; a skipped job is no failure.
     if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    environment: production
     concurrency: deploy
     permissions:
       contents: read

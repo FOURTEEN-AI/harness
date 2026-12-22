@@ -152,11 +152,15 @@ t_reconcile_adds_the_certificate() {
   called 'certs add notes.example.com --app notes-test'
 }
 
+environment_right() {
+  on gh "api repos/r/r/environments/$1" '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+  on gh "api repos/r/r/environments/$1/deployment-branch-policies" '{"branch_policies":[{"id":1,"name":"main","type":"branch"}]}'
+}
+
 t_github_sets_a_missing_required_check_and_keeps_strict() {
   export GH_TOKEN=t GH_REPO=r/r
   on gh 'api repos/*required_status_checks' '{"strict":true,"contexts":["build"]}'
-  on gh 'api repos/r/r/environments/agent' '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
-  on gh 'api repos/r/r/environments/agent/deployment-branch-policies' '{"branch_policies":[{"id":1,"name":"main","type":"branch"}]}'
+  environment_right agent; environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
   called 'api -X PATCH repos/r/r/branches/main/protection/required_status_checks --input -' && grep -q '"strict":true' "$CALLS.stdin" \
     && grep -q '"smells"' "$CALLS.stdin" && grep -q '^changed:' <<< "$out"
@@ -165,8 +169,7 @@ t_github_sets_a_missing_required_check_and_keeps_strict() {
 t_github_changes_nothing_when_the_checks_are_right() {
   export GH_TOKEN=t GH_REPO=r/r
   on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"analyze (javascript-typescript)\",\"analyze (java-kotlin)\",\"smells\",\"build\",\"secret-scan\",\"policy\",\"license-scan\",\"image-scan\",\"harness-integrity\",\"iast\",\"dast\",\"commit-messages\"]}"
-  on gh 'api repos/r/r/environments/agent' '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
-  on gh 'api repos/r/r/environments/agent/deployment-branch-policies' '{"branch_policies":[{"id":1,"name":"main","type":"branch"}]}'
+  environment_right agent; environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
   not_called 'PATCH' && [ -z "$out" ]
 }
@@ -176,10 +179,24 @@ t_github_makes_the_environment_of_the_agents_only_for_main() {
   on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"analyze (javascript-typescript)\",\"analyze (java-kotlin)\",\"smells\",\"build\",\"secret-scan\",\"policy\",\"license-scan\",\"image-scan\",\"harness-integrity\",\"iast\",\"dast\",\"commit-messages\"]}"
   on gh 'api repos/r/r/environments/agent' FAIL
   on gh 'api repos/r/r/environments/agent/deployment-branch-policies' '{"branch_policies":[{"id":5,"name":"feature/*","type":"branch"}]}'
+  environment_right production; environment_right review
   out=$("$root/infra/github.sh") || return 1
   called 'api -X PUT repos/r/r/environments/agent --input -' && grep -q '"custom_branch_policies":true' "$CALLS.stdin" \
     && called 'api -X DELETE repos/r/r/environments/agent/deployment-branch-policies/5' \
     && called 'api -X POST repos/r/r/environments/agent/deployment-branch-policies -f name=main -f type=branch' \
+    && [ "$(grep -c '^changed:' <<< "$out")" -eq 3 ] || { echo "  out: $out"; return 1; }
+}
+
+t_github_makes_the_environment_production_only_for_main() {
+  export GH_TOKEN=t GH_REPO=r/r
+  on gh 'api repos/*required_status_checks' "{\"strict\":false,\"contexts\":[\"analyze (javascript-typescript)\",\"analyze (java-kotlin)\",\"smells\",\"build\",\"secret-scan\",\"policy\",\"license-scan\",\"image-scan\",\"harness-integrity\",\"iast\",\"dast\",\"commit-messages\"]}"
+  on gh 'api repos/r/r/environments/production' FAIL
+  on gh 'api repos/r/r/environments/production/deployment-branch-policies' '{"branch_policies":[{"id":5,"name":"feature/*","type":"branch"}]}'
+  environment_right agent; environment_right review
+  out=$("$root/infra/github.sh") || return 1
+  called 'api -X PUT repos/r/r/environments/production --input -' && grep -q '"custom_branch_policies":true' "$CALLS.stdin" \
+    && called 'api -X DELETE repos/r/r/environments/production/deployment-branch-policies/5' \
+    && called 'api -X POST repos/r/r/environments/production/deployment-branch-policies -f name=main -f type=branch' \
     && [ "$(grep -c '^changed:' <<< "$out")" -eq 3 ] || { echo "  out: $out"; return 1; }
 }
 
@@ -454,6 +471,7 @@ app_env() {
   export APP_ID=123 GH_REPO=o/r MANIFEST=$T/app.json
   APP_KEY=$(openssl genrsa 2048 2> /dev/null); export APP_KEY
   printf '%s' '{"name":"a","default_permissions":{"issues":"write","metadata":"read"},"default_events":[]}' > "$MANIFEST"
+  on curl '*/apps/a' FAIL
   on curl '*/app' '{"slug":"a","owner":{"login":"o"},"permissions":{"metadata":"read","issues":"write"},"events":[]}'
   on curl '*/app/installations' '[{"id":7,"account":{"login":"o"},"repository_selection":"selected","permissions":{"issues":"write","metadata":"read"}}]'
   on curl '*/app/installations/7/access_tokens' '{"token":"insttoken"}'
@@ -472,7 +490,7 @@ t_github_app_reports_nothing_when_the_app_is_as_the_manifest_says() {
   ! grep -q 'BEGIN' "$CALLS" || { echo "  the key is in a command line"; return 1; }
 }
 t_github_app_reports_other_permissions_of_the_app_and_of_its_installation() {
-  app_env; : > "$RESPONSES"
+  app_env; : > "$RESPONSES"; on curl '*/apps/a' FAIL
   on curl '*/app' '{"slug":"a","owner":{"login":"o"},"permissions":{"metadata":"read","issues":"write","administration":"write"},"events":["push"]}'
   on curl '*/app/installations' '[{"id":7,"account":{"login":"o"},"repository_selection":"all","permissions":{"issues":"read","metadata":"read"}}]'
   on curl '*/app/installations/7/access_tokens' '{"token":"insttoken"}'
@@ -484,20 +502,41 @@ t_github_app_reports_other_permissions_of_the_app_and_of_its_installation() {
     || { echo "  report: $out"; return 1; }
 }
 t_github_app_reports_a_missing_installation() {
-  app_env; : > "$RESPONSES"
+  app_env; : > "$RESPONSES"; on curl '*/apps/a' FAIL
   on curl '*/app' '{"slug":"a","owner":{"login":"o"},"permissions":{"metadata":"read","issues":"write"},"events":[]}'
   on curl '*/app/installations' '[]'
   out=$(app_check) || return 1
   grep -q 'it is installed 0 times' <<< "$out" && not_called 'access_tokens'
 }
 t_github_app_fails_when_it_cannot_be_asked() {
-  app_env; : > "$RESPONSES"; on curl '*/app' FAIL
+  app_env; : > "$RESPONSES"; on curl '*/apps/a' FAIL; on curl '*/app' FAIL
   app_check > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
   not_called 'installations'
 }
-t_github_app_the_manifest_of_the_repository_is_valid() {
-  jq -e '(.name | length > 0) and (.default_permissions | type == "object") and (.default_events | type == "array") and .public == false and .hook_attributes.active == false' \
-    "$root/.github/apps/author.json" > /dev/null || { echo "  .github/apps/author.json is not a valid manifest"; return 1; }
+t_github_app_reports_an_app_that_is_not_set_up() {
+  app_env
+  out=$(APP_KEY='' app_check) || return 1
+  grep -q '^- the GitHub App a: it is not set up' <<< "$out" && not_called 'curl' || { echo "  report: $out"; return 1; }
+}
+t_github_app_reports_a_public_app() {
+  app_env; : > "$RESPONSES"; on curl '*/apps/a' '{"slug":"a"}'; on curl '*/app' FAIL
+  grep -q 'it is public' <<< "$(app_check 2> /dev/null)"
+}
+t_github_app_prints_the_link_with_the_settings_of_the_manifest() {
+  out=$(APP_ID='' APP_KEY='' GH_REPO=o/r MANIFEST=$root/.github/apps/reviewer.json "$root/infra/github-app.sh" link) || return 1
+  [[ $out == 'https://github.com/organizations/o/settings/apps/new?name=fourteen-harness-reviewer&description=Publishes%20'* ]] \
+    && [[ $out == *'&public=false&webhook_active=false&'* && $out == *'&checks=write'* && $out == *'&pull_requests=write'* && $out == *'&contents=read'* ]] \
+    && [ "$(wc -l <<< "$out")" -eq 1 ] && not_called 'curl' || { echo "  link: $out"; return 1; }
+}
+t_github_app_the_manifests_of_the_repository_are_valid() {
+  for manifest in "$root"/.github/apps/*.json; do
+    jq -e '(.name | length > 0 and length <= 34) and (.default_permissions | type == "object") and (.default_events | type == "array") and .public == false and .hook_attributes.active == false' \
+      "$manifest" > /dev/null || { echo "  $manifest is not a valid manifest"; return 1; }
+  done
+}
+# Who judges a change must not be able to write it.
+t_github_app_the_reviewer_writes_only_checks_and_pull_requests() {
+  [ "$(jq -c '[.default_permissions | to_entries[] | select(.value != "read") | .key] | sort' "$root/.github/apps/reviewer.json")" = '["checks","pull_requests"]' ]
 }
 
 # The date of the OAuth token of the agents (agent-token.sh).

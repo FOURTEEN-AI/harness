@@ -1,24 +1,36 @@
 #!/usr/bin/env bash
-# The GitHub App of the agents is as .github/apps/<name>.json says. The permissions of an App can only
+# A GitHub App of the agents is as .github/apps/<name>.json says. The permissions of an App can only
 # be changed in the settings of the organization, so this only reports: one line "- ..." per
 # difference on stdout, nothing when all is right.
 #   - the permissions and events of the App are those of the manifest
 #   - it is installed once, in the organization of the repository, for selected repositories, with
 #     the same permissions (an installation keeps the old ones until the organization accepts new ones)
 #   - its token sees this repository and no other
+#   - it is private: nobody can see it without its key
 # A private App is visible only to itself, so the calls go with a JWT of its key and a token of its
 # installation, which is revoked at the end.
+# Without APP_ID or APP_KEY it reports that the App is not set up.
+# `github-app.sh link` only prints the link with which an owner of the organization creates the App from the
+# manifest (.github/apps/README.md); it needs no key.
 # Needs: APP_ID, APP_KEY (the private key, PEM), GH_REPO. Parameter: MANIFEST.
 # Exit 1 when the App cannot be asked.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${APP_ID:?}" "${APP_KEY:?}" "${GH_REPO:?}"
+: "${GH_REPO:?}"
 MANIFEST=${MANIFEST:-.github/apps/author.json}
 API=${GITHUB_API:-https://api.github.com}
 owner=${GH_REPO%%/*}
 name=$(jq -r .name "$MANIFEST")
 wanted_permissions=$(jq -cS .default_permissions "$MANIFEST")
 wanted_events=$(jq -c '.default_events | sort' "$MANIFEST")
+
+if [ "${1:-}" = link ]; then
+  jq -r --arg owner "$owner" '
+    ({name, description, url, public, webhook_active: .hook_attributes.active} + .default_permissions
+      | to_entries | map("\(.key)=\(.value | tostring | @uri)")) + [.default_events[] | "events[]=\(.)"]
+    | "https://github.com/organizations/\($owner)/settings/apps/new?" + join("&")' "$MANIFEST"
+  exit 0
+fi
 
 b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 jwt() {
@@ -34,6 +46,12 @@ api() {  # api <token> <method> <path>
   curl -fsS -X "$2" -H "Authorization: Bearer $1" -H "Accept: application/vnd.github+json" "$API$3"
 }
 drift() { echo "- the GitHub App $name: $*"; }
+
+if [ -z "${APP_ID:-}" ] || [ -z "${APP_KEY:-}" ]; then
+  drift "it is not set up, the secrets with its id and key are missing (.github/apps/README.md)"
+  exit 0
+fi
+if curl -fsS "$API/apps/$name" > /dev/null 2>&1; then drift "it is public"; fi
 
 token=$(jwt)
 app=$(api "$token" GET /app) || { echo "the GitHub App $APP_ID cannot be asked (key or id wrong?)" >&2; exit 1; }

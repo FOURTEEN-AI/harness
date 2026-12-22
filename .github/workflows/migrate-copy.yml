@@ -14,14 +14,13 @@ on:
         description: Fail when the copy has no notes (not for the deploy, an empty database is fine there)
         type: boolean
         default: true
-    secrets:
-      FLY_ORG_TOKEN:
-        required: true
 
 jobs:
   migrate-copy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Holds FLY_ORG_TOKEN, only for main. The caller needs `secrets: inherit`.
+    environment: production
     # No concurrency group: the scratch database of each run has a name of its own (SCRATCH). A
     # group would keep only one waiting job and cancel the other, so the job of an older run could
     # cancel the one of a newer push, and that push would not be deployed.
