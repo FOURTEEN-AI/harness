@@ -7,7 +7,8 @@ name: Dependency fix
 #   start    decides without an LLM: only an issue of the App with the marker (the repository is public)
 #   agent    Claude Code in the devcontainer with the skill dependency-fix. Read-only token, no key of the
 #            App. Its commits leave the job as a Git bundle
-#   publish  never runs what is in the bundle: checks its form, pushes, opens the pull request
+#   publish  never runs what is in the bundle: checks its form and that a changed workflow gets no more rights,
+#            pushes, opens the pull request
 #
 # When the CI of that pull request is red, the agent runs once more, on its branch. After that, and
 # whenever a run gives nothing, the issue gets a comment and the label needs-human.
@@ -166,6 +167,9 @@ jobs:
         with:
           name: dependency-fix
           path: ${{ runner.temp }}/out
+      # For the workflows that the agent changed (policy/agent_workflow.rego).
+      - name: Install Conftest
+        run: .devcontainer/install-conftest.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Check the form of the bundle
         id: check
         run: |
@@ -174,6 +178,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ needs.start.outputs.base }}
+          PR: ${{ needs.start.outputs.pr }}
       - name: Token of the App
         id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
