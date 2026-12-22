@@ -122,10 +122,11 @@ healthy() {
 running=$(db_major "$SOURCE")
 echo "upgrading $SOURCE (PostgreSQL ${running:-?}) to $TARGET (PostgreSQL $major)"
 
-# 2. The new cluster, as reconcile.sh builds one (it sets memory and snapshots on its next run).
+# 2. The new cluster, as reconcile.sh builds one, with its memory from the start: a change of the
+# memory restarts the machine, which right after the switch would take the database away again.
 created=1  # before the call: a create that fails half-way leaves the app behind
 flyctl postgres create --name "$TARGET" --org "$FLY_ORG" --region "$REGION" --initial-cluster-size 1 \
-  --image-ref "flyio/postgres-flex:$major" --vm-size shared-cpu-1x --volume-size 1 > /dev/null
+  --image-ref "flyio/postgres-flex:$major" --vm-size shared-cpu-1x --vm-memory 512 --volume-size 1 > /dev/null
 source_pw=$(operator_password "$SOURCE")
 target_pw=$(operator_password "$TARGET")
 mask "$source_pw"; mask "$target_pw"

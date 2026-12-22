@@ -87,7 +87,7 @@ t_reconcile_builds_from_nothing_and_does_not_print_the_database_url() {
   on flyctl 'postgres attach*' 'DATABASE_URL=postgres://user:secret@host:5432/db'
   on flyctl 'postgres create*' 'Username: postgres Password: secret'
   out=$("$root/infra/reconcile.sh" 2>&1) || { echo "$out"; return 1; }
-  called 'apps create notes-test --org o' && called 'postgres create --name notes-test-db' && called 'postgres attach notes-test-db --app notes-test' \
+  called 'apps create notes-test --org o' && called 'postgres create --name notes-test-db .*--vm-memory 512' && called 'postgres attach notes-test-db --app notes-test' \
     && called 'machine update m1' && called 'volumes update vol1 --app notes-test-db --scheduled-snapshots --snapshot-retention 30' \
     && called 'secrets set --app notes-test --stage' || return 1
   ! grep -q 'secret' <<< "$out" || { echo "  the output holds a secret: $out"; return 1; }
@@ -303,7 +303,7 @@ t_upgrade_moves_to_a_new_cluster_and_switches_the_app() {
 public.note 3'
   out=$(upgrade 2>&1) || { echo "$out"; return 1; }
   called "docker manifest inspect flyio/postgres-flex:$wanted" \
-    && called "postgres create --name notes-test-db-$wanted .*--image-ref flyio/postgres-flex:$wanted" \
+    && called "postgres create --name notes-test-db-$wanted .*--image-ref flyio/postgres-flex:$wanted .*--vm-memory 512" \
     && called 'step=readonly .*--port 15434' && called 'step=create .*--port 15435' \
     && called 'pg_dump --format custom --dbname notes_test .*--port 15434' \
     && called 'pg_restore --no-owner --no-privileges --role notes_test --exit-on-error --dbname notes_test .*--port 15435' \

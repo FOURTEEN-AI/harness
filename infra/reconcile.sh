@@ -28,7 +28,7 @@ fi
 if [ -z "$(db_clusters "$APP")" ]; then
   flyctl postgres create --name "$DB_APP" --org "$FLY_ORG" --region "$REGION" \
     --initial-cluster-size 1 --image-ref "flyio/postgres-flex:$(postgres_production_major)" \
-    --vm-size shared-cpu-1x --volume-size 1 > /dev/null
+    --vm-size shared-cpu-1x --vm-memory 512 --volume-size 1 > /dev/null
   changed "created Postgres $DB_APP"
   status=0; active=$DB_APP
 else
