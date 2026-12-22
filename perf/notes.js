@@ -49,8 +49,9 @@ const profiles = {
     },
   },
   volume: {
-    // Seeding through the API runs at about 30 notes/s on the 512 MB database.
-    setupTimeout: "10m",
+    // Seeding through the API runs at about 8 notes/s on the CI runner (5000 notes: about 10 minutes,
+    // the run of 2026-12-22 timed out with 10m at about 4800); the limit leaves room to double that.
+    setupTimeout: "20m",
     scenarios: {
       read: { executor: "constant-vus", vus: 5, duration: "1m", exec: "read" },
     },
