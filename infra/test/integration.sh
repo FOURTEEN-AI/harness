@@ -107,12 +107,13 @@ echo "== 6. a deploy shows the app"
 if [ -f build/libs/notes.jar ]; then
   # Step 4 made the table as postgres; the app has its own user and creates its table itself.
   psql_in "drop table if exists note" > /dev/null
+  flyctl deploy --app "$APP" --remote-only --ha=false
   # The machine that step 3 left is nginx, older than the one of the deploy: step 5 of reconcile.sh
-  # keeps the oldest and would destroy the app in step 7. So the deploy makes the only machine.
-  for id in $(flyctl machines list --app "$APP" --json | jq -r '.[].id'); do
+  # keeps the oldest and would destroy the app in step 7. It goes after the deploy, not before: with
+  # no machine at all, flyctl deploy allocates no IP address and the copy cannot be reached.
+  for id in $(flyctl machines list --app "$APP" --json | jq -r '.[] | select(.config.metadata.fly_process_group != "app") | .id'); do
     flyctl machines destroy "$id" --app "$APP" --force > /dev/null
   done
-  flyctl deploy --app "$APP" --remote-only --ha=false
   ok=
   for _ in $(seq 20); do
     code=$(curl -s -o /dev/null -w '%{http_code}' -u "$LOGIN_NAME:$LOGIN_PASSWORD" "https://$APP.fly.dev/api/notes" || true)
