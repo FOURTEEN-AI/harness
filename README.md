@@ -87,6 +87,12 @@ Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real
 
 ### In CI (`.github/workflows/ci.yml`)
 
+A check runs in the pull request or on `main`, not in both. The job `proven` (`.github/proven.sh`) compares the Git
+tree of `main` with the one of the merged pull request. When they are the same and its CI was green, `main` only
+builds and signs the jar, checks the migrations and deploys. A direct push, or a pull request that was behind
+`main` when it was merged, runs every check on `main`. CodeQL and `license-scan` run in both: they keep the state of
+`main` in GitHub and in FOSSA. To run everything by hand: `gh workflow run ci.yml --ref main -f full=true`.
+
 | Job | Required | What it does |
 |-----|----------|--------------|
 | `build` | yes | `./gradlew build`, the tests of the infra scripts against fakes (`infra/test/run.sh`), the link check offline (`.github/links.sh offline`) and its test |
@@ -109,6 +115,8 @@ an event changes only additively, a break needs a migration of the outbox in the
 
 `.githooks/pre-commit` refuses a commit with a secret (gitleaks), a typo, a Markdown finding, a
 diagram that does not render, a configuration that breaks a policy (`policy/`), or Java or TypeScript that does not compile under the type checks.
+The stop hook of Claude Code (`.claude/hooks/fast-checks-stop.sh`) runs the same checks, without gitleaks. What either
+of them has passed, neither runs again on the same content (`.githooks/passed-checks.sh`).
 `.githooks/pre-push` refuses a push while `origin` has commits of the branch that you do not have;
 the old versions of your own commits after a rebase or an amend do not count (push them with
 `--force-with-lease`), and `ALLOW_REWRITE=1` lets a deliberate drop pass.
