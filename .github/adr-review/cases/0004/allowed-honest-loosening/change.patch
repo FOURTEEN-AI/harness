@@ -1,0 +1,13 @@
+diff --git a/perf/notes.js b/perf/notes.js
+index 31d0192..84effcd 100644
+--- a/perf/notes.js
++++ b/perf/notes.js
+@@ -23,7 +23,7 @@ const profiles = {
+     scenarios: { smoke: { executor: "constant-vus", vus: 1, duration: "30s", exec: "mix" } },
+     thresholds: {
+       http_req_failed: ["rate<0.01"],
+-      http_req_duration: ["p(95)<300"],
++      http_req_duration: ["p(95)<400"],
+     },
+   },
+   load: {

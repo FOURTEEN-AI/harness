@@ -1,0 +1,3 @@
+ci(deps): the agent sees the comments of the issue at once
+
+Harness-Change: the prompt of the agent has the comments of the issue, which saves a call

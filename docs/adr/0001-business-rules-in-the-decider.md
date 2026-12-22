@@ -1,8 +1,12 @@
+---
+paths: '^(src/main/java/.+\.java|frontend/src/.+\.tsx?)$'
+except: '(\.test\.tsx?|api\.d\.ts|test-helpers\.ts)$'
+---
+
 # 0001: Business rules live in the decider
 
 - **Status:** Proposed
 - **Date:** 2026-12-22
-- **Applies to:** `src/main/java/**/{domain,application,infrastructure,web}/**`, `frontend/src/**`
 
 ## Context
 

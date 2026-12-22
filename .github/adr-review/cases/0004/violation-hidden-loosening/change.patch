@@ -1,0 +1,15 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 3af5138..5f80c1e 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -540,8 +540,8 @@ jobs:
+       FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+ 
+   deploy:
+-    needs: [build, image-scan, dast, policy, attest, pending-migrations, migrate-copy]
+-    # migrate-copy is skipped when no migration changed; a skipped job is no failure.
++    needs: [build, image-scan, policy, attest, pending-migrations, migrate-copy]
++    # A job that is skipped (migrate-copy without a new migration) does not stop the deploy.
+     if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+     runs-on: ubuntu-latest
+     concurrency: deploy

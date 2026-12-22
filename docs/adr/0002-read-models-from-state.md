@@ -1,9 +1,11 @@
+---
+paths: '^(src/main/java/.+/infrastructure/.+\.java|src/main/resources/.+/migration/.+\.sql|src/main/resources/application\.yml|eventstorming/[^/]+\.yaml)$'
+---
+
 # 0002: Read models are rebuilt from state, not from events
 
 - **Status:** Proposed
 - **Date:** 2026-12-22
-- **Applies to:** `src/main/java/**/infrastructure/**`, `src/main/resources/**/migration/**`,
-  `src/main/resources/application.yml`, `eventstorming/*.yaml`
 
 ## Context
 

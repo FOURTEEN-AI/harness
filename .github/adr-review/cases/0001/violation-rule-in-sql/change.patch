@@ -1,0 +1,14 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java
+index 46b53f9..9be82df 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/JdbcErinnerungRepository.java
+@@ -44,7 +44,8 @@ class JdbcErinnerungRepository implements ErinnerungRepository {
+     @Override
+     public List<Erinnerung> removeOf(NotizId notiz) {
+         return jdbc.sql(
+-                        "delete from reminder where note_id = :noteId returning id, note_id, due_at")
++                        "delete from reminder where note_id = :noteId and due_at > now()"
++                                + " returning id, note_id, due_at")
+                 .param("noteId", notiz.value())
+                 .query(JdbcErinnerungRepository::toErinnerung)
+                 .list();

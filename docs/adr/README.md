@@ -15,10 +15,18 @@ gate.
 ## Rules for a record
 
 - **Admission:** only a decision that needs judgement. When a gate can check it, write the gate.
-- **Applies to:** the paths whose change can break the decision.
+- **Head:** which changes the record applies to, read by `.github/adr-review.sh`. One match is enough:
+  `paths` (without those of `except`) for the changed files, `commits` for the lines of the commit
+  messages. Each is an extended regular expression on one line, in single quotes.
 - **Violations** and **Allowed:** examples from both sides of the line, so that two reviewers come to
   the same result.
 - **Gates:** what is checked already, so that a review does not repeat it.
 - **Change:** an accepted record is not rewritten. A new record replaces it, and the old one gets the
   status "Superseded by" with a link. When a gate takes over a decision, its record is superseded by
   that gate.
+
+## Checking a change
+
+`.github/adr-review.sh review` checks the commits of the current branch against the records that apply,
+with one Claude call per record. It runs by hand; no workflow uses it yet. After a change of a record or
+of the prompt, `.github/adr-review/eval.sh` measures the judgement on changes with a known answer.

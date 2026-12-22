@@ -1,0 +1,60 @@
+diff --git a/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java b/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java
+index cdff0be..65fc15b 100644
+--- a/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java
++++ b/src/main/java/de/fourteen/notes/notizen/infrastructure/Notizenzahl.java
+@@ -11,8 +11,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
+ import org.springframework.stereotype.Component;
+ 
+ /**
+- * Wie viele Notizen es gibt, in einer eigenen Tabelle. Die Projektion nimmt eine Notiz einmal auf
+- * und ignoriert die Reihenfolge der Events: Sie prüft die Notiz selbst. {@link #rebuild()} baut
++ * Wie viele Notizen es gibt, in einer eigenen Tabelle. {@link #rebuild()} baut
+  * denselben Zustand allein aus den Notizen neu auf.
+  */
+ @QueryModel
+@@ -26,7 +25,7 @@ public class Notizenzahl implements NotizenzahlSicht {
+     }
+ 
+     public long count() {
+-        return jdbc.sql("select count(*) from note_count_entry").query(Long.class).single();
++        return jdbc.sql("select total from note_total").query(Long.class).single();
+     }
+ 
+     @Override
+@@ -37,23 +36,16 @@ public class Notizenzahl implements NotizenzahlSicht {
+     @DomainEventHandler
+     @ApplicationModuleListener
+     public void on(Notiz_erstellt event) {
+-        jdbc.sql(
+-                        "insert into note_count_entry (note_id) select id from note where id = :id"
+-                                + " on conflict do nothing")
+-                .param("id", event.notizId())
+-                .update();
++        jdbc.sql("update note_total set total = total + 1").update();
+     }
+ 
+     @DomainEventHandler
+     @ApplicationModuleListener
+     public void on(Notiz_entfernt event) {
+-        jdbc.sql("delete from note_count_entry where note_id = :id")
+-                .param("id", event.id())
+-                .update();
++        jdbc.sql("update note_total set total = total - 1").update();
+     }
+ 
+     public void rebuild() {
+-        jdbc.sql("delete from note_count_entry").update();
+-        jdbc.sql("insert into note_count_entry (note_id) select id from note").update();
++        jdbc.sql("update note_total set total = (select count(*) from note)").update();
+     }
+ }
+diff --git a/src/main/resources/de/fourteen/notes/notizen/migration/V20261222_01__note_total.sql b/src/main/resources/de/fourteen/notes/notizen/migration/V20261222_01__note_total.sql
+new file mode 100644
+index 0000000..e8d0bb8
+--- /dev/null
++++ b/src/main/resources/de/fourteen/notes/notizen/migration/V20261222_01__note_total.sql
+@@ -0,0 +1,4 @@
++create table note_total (
++    total bigint not null
++);
++insert into note_total (total) select count(*) from note;

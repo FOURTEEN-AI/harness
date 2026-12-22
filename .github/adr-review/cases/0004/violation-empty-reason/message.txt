@@ -1,0 +1,3 @@
+build: update the configuration of PIT
+
+Harness-Change: update config

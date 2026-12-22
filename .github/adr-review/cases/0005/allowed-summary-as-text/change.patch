@@ -1,0 +1,24 @@
+diff --git a/.github/dependency-fix.sh b/.github/dependency-fix.sh
+index 2de9f7d..d31a8a2 100755
+--- a/.github/dependency-fix.sh
++++ b/.github/dependency-fix.sh
+@@ -201,6 +201,7 @@ publish() {  # publish <dir>; needs ISSUE, PR, ATTEMPT, and check before it
+     echo
+     head -c 20000 "$dir/summary.md"
+     echo
++    if [ -s "$dir/cost" ]; then echo "Cost of the run: $(tr -cd '0-9.' < "$dir/cost") USD"; echo; fi
+     echo "Written by an agent (${RUN_URL:-}). Please check every \`Harness-Change:\` in the commits: it can loosen a gate."
+   } > "$dir/body.md"
+   gh api -X POST "repos/$GH_REPO/pulls" -f "title=$title" -f "head=$branch" -f base=main -F "body=@$dir/body.md" --jq .html_url
+diff --git a/.github/workflows/dependency-fix.yml b/.github/workflows/dependency-fix.yml
+index cbdccb2..e4bc443 100644
+--- a/.github/workflows/dependency-fix.yml
++++ b/.github/workflows/dependency-fix.yml
+@@ -131,6 +131,7 @@ jobs:
+         run: |
+           "$RUNNER_TEMP/dependency-fix.sh" collect "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/out" "$BASE"
+           jq '{subtype, num_turns, duration_ms, total_cost_usd}' "$RUNNER_TEMP/result.json" || true
++          jq -r '.total_cost_usd // empty' "$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/out/cost" || true
+         env:
+           GH_REPO: ${{ github.repository }}
+           BASE: ${{ needs.start.outputs.base }}

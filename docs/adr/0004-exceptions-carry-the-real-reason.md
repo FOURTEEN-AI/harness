@@ -1,10 +1,11 @@
+---
+commits: '^(Harness|Schema)-Change:'
+---
+
 # 0004: An exception to a gate carries its real reason
 
 - **Status:** Proposed
 - **Date:** 2026-12-22
-- **Applies to:** every file that `.github/harness-integrity.sh --list` prints, the exception lists
-  among them (`.trivyignore`, `.github/*.tsv`); migrations and the schema snapshot; every suppression
-  in the code; the commit messages of the change
 
 ## Context
 
@@ -37,8 +38,9 @@ is right, the code changes.
 
 ## Gates
 
-`.github/harness-integrity.sh` finds every change of a protected file and of the schema and asks for a
-declaration. It does not judge the text, and one declaration passes for all findings of its kind on
+`.github/harness-integrity.sh` finds every change of a protected file, every suppression that is added
+in the code, and every risk for the schema, and asks for a declaration. So a change without one needs
+no review against this record. The script does not judge the text, and one declaration passes for all findings of its kind on
 the branch. It does not run for the pull requests of Dependabot.
 
 ## Consequences

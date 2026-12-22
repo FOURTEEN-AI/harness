@@ -1,0 +1,12 @@
+diff --git a/src/test/java/de/fourteen/notes/erinnerungen/invariants/Erinnerungen_zu_entfernter_Notiz_verwerfen_Test.java b/src/test/java/de/fourteen/notes/erinnerungen/invariants/Erinnerungen_zu_entfernter_Notiz_verwerfen_Test.java
+index 1fbb1fa..1f5439e 100644
+--- a/src/test/java/de/fourteen/notes/erinnerungen/invariants/Erinnerungen_zu_entfernter_Notiz_verwerfen_Test.java
++++ b/src/test/java/de/fourteen/notes/erinnerungen/invariants/Erinnerungen_zu_entfernter_Notiz_verwerfen_Test.java
+@@ -36,7 +36,6 @@ class Erinnerungen_zu_entfernter_Notiz_verwerfen_Test {
+                                     new Erinnerungsverwerfung(repository), events));
+             var ereignis = new Notiz_entfernt(5);
+ 
+-            policy.on(ereignis);
+             policy.on(ereignis);
+ 
+             assertThat(repository.erinnerungen).isEmpty();

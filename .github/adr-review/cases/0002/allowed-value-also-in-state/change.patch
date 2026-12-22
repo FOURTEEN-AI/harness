@@ -1,0 +1,24 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+index c76bd66..ffced6f 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+@@ -11,6 +11,7 @@ import de.fourteen.notes.erinnerungen.events.Erinnerung_verworfen;
+ import java.sql.ResultSet;
+ import java.sql.SQLException;
+ import java.time.OffsetDateTime;
++import java.time.ZoneOffset;
+ import java.util.List;
+ import org.jmolecules.architecture.cqrs.QueryModel;
+ import org.jmolecules.event.annotation.DomainEventHandler;
+@@ -67,9 +68,10 @@ public class Geplante_Erinnerungen implements GeplanteErinnerungenSicht {
+     public void on(Erinnerung_geplant ereignis) {
+         jdbc.sql(
+                         "insert into planned_reminder (reminder_id, note_id, due_at)"
+-                                + " select id, note_id, due_at from reminder where id = :id"
++                                + " select id, note_id, :dueAt from reminder where id = :id"
+                                 + " on conflict do nothing")
+                 .param("id", ereignis.erinnerungId())
++                .param("dueAt", ereignis.zeitpunkt().atOffset(ZoneOffset.UTC))
+                 .update();
+     }
+ 

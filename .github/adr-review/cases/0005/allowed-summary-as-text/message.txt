@@ -1,0 +1,3 @@
+ci(deps): the pull request of the agent names its cost
+
+Harness-Change: the publish job adds a line with the cost to the description of the pull request; no permission changes

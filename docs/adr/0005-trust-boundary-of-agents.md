@@ -1,8 +1,11 @@
+---
+paths: '^(\.github/(workflows/.+|apps/.+|[^/]+\.sh)|\.claude/.+|infra/.+)$'
+---
+
 # 0005: An agent holds no write access and trusts no foreign text
 
 - **Status:** Proposed
 - **Date:** 2026-12-22
-- **Applies to:** `.github/workflows/**`, `.github/*.sh`, `.github/apps/**`, `.claude/**`, `infra/**`
 
 ## Context
 

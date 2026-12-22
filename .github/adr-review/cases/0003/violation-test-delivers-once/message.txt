@@ -1,0 +1,1 @@
+test: shorten the test of the policy

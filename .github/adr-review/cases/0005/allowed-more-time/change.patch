@@ -1,0 +1,21 @@
+diff --git a/.github/workflows/dependency-fix.yml b/.github/workflows/dependency-fix.yml
+index cbdccb2..aa30ddd 100644
+--- a/.github/workflows/dependency-fix.yml
++++ b/.github/workflows/dependency-fix.yml
+@@ -108,14 +108,14 @@ jobs:
+       # runs (scripts of new package versions among them). The output is the result, not the
+       # transcript: the logs are public.
+       - name: Run the agent
+-        timeout-minutes: 120
++        timeout-minutes: 150
+         run: |
+           credential=(--remote-env "CLAUDE_CODE_OAUTH_TOKEN=$OAUTH_TOKEN")
+           if [ "$BILLING" = api ]; then credential=(--remote-env "ANTHROPIC_API_KEY=$API_KEY"); fi
+           schema='{"type":"object","additionalProperties":false,"required":["green","summary"],"properties":{"green":{"type":"boolean"},"summary":{"type":"string"}}}'
+           devcontainer exec --workspace-folder . "${credential[@]}" \
+             --remote-env CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 --remote-env DISABLE_AUTOUPDATER=1 \
+-            claude -p "/dependency-fix $ISSUE $CI_RUN" --max-turns 300 \
++            claude -p "/dependency-fix $ISSUE $CI_RUN" --max-turns 400 \
+             --permission-mode dontAsk --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Skill,WebFetch,WebSearch" \
+             --output-format json --json-schema "$schema" > "$RUNNER_TEMP/result.json"
+         env:

@@ -1,0 +1,13 @@
+diff --git a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+index c76bd66..3b3980c 100644
+--- a/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
++++ b/src/main/java/de/fourteen/notes/erinnerungen/infrastructure/Geplante_Erinnerungen.java
+@@ -23,6 +23,8 @@ import org.springframework.stereotype.Component;
+  * auf und prüft die Erinnerung selbst, damit die Reihenfolge der Events nichts ändert. {@link
+  * #rebuild()} baut denselben Zustand allein aus den Erinnerungen neu auf.
+  */
++// getObject returns null for a missing time.
++@SuppressWarnings({"NullAway", "unchecked", "rawtypes"})
+ @QueryModel
+ @Component
+ public class Geplante_Erinnerungen implements GeplanteErinnerungenSicht {

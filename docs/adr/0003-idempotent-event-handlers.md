@@ -1,9 +1,11 @@
+---
+paths: '^(src/main/java/.+/(application|infrastructure|domain)/.+\.java|src/test/java/.+/invariants/.+\.java|eventstorming/[^/]+\.yaml)$'
+---
+
 # 0003: Policies and read models are idempotent
 
 - **Status:** Proposed
 - **Date:** 2026-12-22
-- **Applies to:** `src/main/java/**/{application,infrastructure,domain}/**`,
-  `src/test/java/**/invariants/**`, `eventstorming/*.yaml`
 
 ## Context
 
