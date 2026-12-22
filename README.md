@@ -131,12 +131,18 @@ release with generated notes. `version` in `build.gradle` stays a development pl
 
 Dependabot (`.github/dependabot.yml`) opens pull requests for outdated and vulnerable dependencies
 of Gradle, pnpm, the base image and the GitHub Actions. `dependency-updates.yml` merges one when
-the required checks are green and starts the deploy; a red one gets a comment and waits for a
-human.
+the required checks are green and starts the deploy; a red one gets a comment and is not merged.
 `dependabot-rebase.yml` asks Dependabot to rebase a red pull request that is behind `main` and was based on a
 commit of `main` without green CI, once the CI of `main` has passed, so that a fix of `main` reaches the pull
-requests without a human. A pull request that is red on a green base fails because of its own update and waits for
-a human.
+requests without a human. It runs every night as well. A pull request that is red on a green base fails because
+of its own update: the workflow opens an issue for it, one per pull request, as the GitHub App
+`fourteen-harness-author`.
+
+That issue starts `dependency-fix.yml`. Claude Code takes over the update in the devcontainer, with the skill
+`dependency-fix` and a read-only token; its commits leave the job as a Git bundle. A second job without an LLM
+checks the form of the bundle, pushes it to `agent/dependency-<issue>` and opens a pull request, which a
+human reviews and merges. When its CI is red, the agent runs once more. After that, or when a run gives nothing,
+the issue gets a comment and the label `needs-human`. The deterministic part is `.github/dependency-fix.sh`.
 
 ## Infrastructure
 
@@ -150,6 +156,7 @@ this order:
 | `infra/dns.sh` | `harness` is a `CNAME` to `harness-fourteen-it.fly.dev` at IONOS; every other record is left alone |
 | `infra/github.sh` | the required checks of `main`, the Dependabot security updates, and the environment `agent` (only for `main`; it holds the key of the GitHub App of the agents). A new required check is added here, in the commit that adds it |
 | `infra/github-app.sh` | reports only, in a job of its own with the environment `agent`: the GitHub App of the agents has the permissions and events of `.github/apps/author.json`, is installed once in the organization for selected repositories with the same permissions, and its token sees this repository only. The permissions of an App can only be changed in the settings of the organization |
+| `infra/agent-token.sh` | reports only, in the same job: the OAuth token of Claude Code expires within 30 days, or its date is missing |
 | `infra/restore-check.sh` | Monday night and on request (`migrate-copy.yml`, called by `infra.yml`): restores the latest snapshot into a scratch Postgres, counts the notes, dumps the copy and removes it; `infra/migrate-check.sh` then runs the Flyway migrations of `main` on the dump in a local Postgres, in a step without a token of Fly. Fails if the restore does not work, there are no notes, a migration fails or removes rows, or the schema of the copy differs from `src/test/resources/schema/schema.txt`. Before `deploy`, `ci.yml` runs the same (without the note count) when the migrations differ from those of the last successful deploy |
 
 Every change a run makes, and a failed run, is written to the issue "Infrastructure drift"; a run
@@ -161,7 +168,7 @@ Tests: `infra/test/run.sh` (in `build`) runs the scripts against fake `flyctl`, 
 and repairs a DNS record of the copy, deploys the jar to the copy and calls its API, and removes
 it all.
 
-A human provides these once, as GitHub secrets (and the variable `FLY_ORG`), and nothing else:
+A human provides these once, as GitHub secrets (and the variables `FLY_ORG` and `CLAUDE_CODE_OAUTH_TOKEN_EXPIRES`), and nothing else:
 
 | Name | What |
 | --- | --- |
@@ -171,6 +178,8 @@ A human provides these once, as GitHub secrets (and the variable `FLY_ORG`), and
 | `IONOS_API_KEY` | key of the IONOS hosting DNS API (`<prefix>.<secret>`) |
 | `INFRA_GITHUB_TOKEN` | GitHub token with administration rights on this repository, for `infra/github.sh` |
 | `AUTHOR_APP_ID`, `AUTHOR_APP_KEY` | in the environment `agent`: id and private key of the GitHub App `fourteen-harness-author` (`.github/apps/author.json`), which opens the issues and pull requests of the agents |
+| `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` | in the environment `agent`: pays for the agent. The OAuth token (`claude setup-token`) uses the subscription and goes first; the workflow never changes to the key on its own when the token fails |
+| `CLAUDE_CODE_OAUTH_TOKEN_EXPIRES` | a repository variable, no secret: the day the OAuth token expires (`YYYY-MM-DD`), to be set with every new token |
 
 A rotated secret takes effect with the next run of `infra.yml` and the next deploy.
 

@@ -1,12 +1,12 @@
 # Dependabot-Agent: Plan
 
-Stand: 2026-12-22. Ergebnis eines Interviews. Schritt 1 (Upgrade von PostgreSQL, PR #49) und Schritt 2 (GitHub App) sind umgesetzt. Offene Punkte stehen am Ende.
+Stand: 2026-12-22. Ergebnis eines Interviews. Schritt 1 (Upgrade von PostgreSQL, PR #49) und Schritt 2 (GitHub App) sind umgesetzt, Schritt 3 (Agent) ist gebaut, aber noch nicht echt gelaufen. Offene Punkte stehen am Ende.
 
 ## Ziel
 
 Eine Dependabot-PR, die ein Rebase nicht repariert, bekommt einen Fix, ohne dass ein Mensch ihn schreiben muss. Ein Agent passt den Code an. Die CI und ein menschliches Review beurteilen das Ergebnis wie jede andere Änderung.
 
-Wheel-Eintrag: `agentic-dependabot-prs`. Seine Beschreibung sagt noch, dass der Agent auf den Dependabot-Branch pusht. Sie wird beim Umsetzen angepasst.
+Wheel-Eintrag: `agentic-dependabot-prs`. Er ist abgehakt, der erste echte Lauf steht noch aus.
 
 ## Entscheidungen
 
@@ -64,9 +64,16 @@ Den Beweis gegen echtes Fly liefert erst Schritt 7 von `infra/test/integration.s
 - **Rechte:** Issues, Contents, Pull Requests und Workflows schreiben, Metadata lesen. Workflows braucht sie, weil Fixes für `github-actions`-Updates Dateien in `.github/workflows/` ändern.
 - **Environment `agent`:** nur für `main`. Darin liegen `AUTHOR_APP_ID`, `AUTHOR_APP_KEY` und `CLAUDE_CODE_OAUTH_TOKEN`. `infra/github.sh` hält das Environment als IaC.
 - **Check:** `infra/github-app.sh` vergleicht nachts in einem eigenen Job von `infra.yml` die echte App mit dem Manifest: Rechte, Ereignisse, Installation, sichtbare Repositorys. Abweichungen kommen ins Issue „Infrastructure drift“.
-- **Offen:** das Ablaufdatum des OAuth-Tokens als Repository-Variable, für die Warnung aus Schritt 3.
+- **Ablaufdatum des OAuth-Tokens:** steht in der Repository-Variable `CLAUDE_CODE_OAUTH_TOKEN_EXPIRES` (`YYYY-MM-DD`) und wird mit jedem neuen Token neu gesetzt.
 
-### 3. Agent bauen
+### 3. Agent bauen (gebaut, erster echter Lauf offen)
+
+Die deterministischen Teile stehen in `.github/dependency-fix.sh` (Test: `.github/dependency-fix.test.sh`), der Ablauf-Check in `infra/agent-token.sh`. Abweichungen von der Planung unten:
+
+- **Kein `claude-code-action`:** Die Action läuft auf dem Runner, nicht im Devcontainer. Der Job startet den Devcontainer mit der Devcontainer-CLI und ruft darin `claude -p` auf.
+- **Erlaubte Tools statt Freibrief:** Der Agent läuft mit `dontAsk` und einer Liste von Tools. Mit den Edit-Tools kann er deshalb nicht in geschützte Ordner wie `.devcontainer/` und `.claude/` schreiben. Braucht ein Update das (zum Beispiel PMD), endet es bei `needs-human`.
+- **Nächtlicher Lauf:** `dependabot-rebase.yml` läuft auch nachts und prüft auch PRs, die nicht hinter `main` liegen. Sonst bliebe eine rote PR liegen, solange auf `main` nichts passiert.
+- **Zweiter Lauf nur nach dem Workflow CI:** Ist nur CodeQL rot, startet er nicht.
 
 1. **Skill `.claude/skills/dependency-fix`:**
    - Vorgehen: Issue lesen, Logs und Changelog holen, Update übernehmen, Code anpassen.
@@ -83,7 +90,7 @@ Den Beweis gegen echtes Fly liefert erst Schritt 7 von `infra/test/integration.s
    - **Job `publish`:** App-Token; Form des Bundles prüfen, Push auf `agent/dependency-<n>`, PR mit `Closes #n`. Wird der Agent nicht grün: Kommentar und `needs-human`.
    - **Zweiter Versuch:** `workflow_run` auf die CI der Branches `agent/*`. Ist sie rot und gab es noch keinen zweiten Lauf (Label), startet der Agent mit den roten Checks neu.
 4. **Check für den Token-Ablauf:** warnt 30 Tage vorher, zum Beispiel im nächtlichen Abgleich von `infra.yml`.
-5. **Harness Wheel:** `agentic-dependabot-prs` auf die Lösung mit Issues umschreiben, abhaken, sobald ein echter Lauf durch ist (Skill `harness-wheel`).
+5. **Harness Wheel:** `agentic-dependabot-prs` auf die Lösung mit Issues umschreiben und abhaken (Skill `harness-wheel`).
 
 Alle Dateien aus Schritt 3 sind Gate-Dateien. Ihre Commits brauchen `Harness-Change:`, neue Checks laufen über den Skill `new-check`.
 

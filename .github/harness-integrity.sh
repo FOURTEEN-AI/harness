@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Harness integrity: a change of the harness itself is never silent. The files that make up the
 # gates (CI, hooks, policies, check configuration, thresholds, baselines, the check configuration of
-# habit-hooks and Conftest, the rules of Vale, the glossaries of the ubiquitous language and the test that reads them) are listed in $protected. Against `origin/main` (override with
+# habit-hooks and Conftest, the rules of Vale, the glossaries of the ubiquitous language and the test that reads them, the skill of the agent that
+# runs without a human) are listed in $protected. Against `origin/main` (override with
 # HARNESS_BASE) every change of such a file is a finding: an added, deleted or renamed file, a
 # changed file mode, an added, removed or changed line. Whether a change loosens a gate is not
 # decided here (an added `exclude` or `if:` can do that as well as a removed step); the reviewer
@@ -21,7 +22,7 @@
 # Exit 0: nothing found, or every finding is declared. 1: an undeclared finding. 2: no base.
 set -uo pipefail
 
-protected='^(\.github/(workflows/[^/]+|apps/[^/]+|[^/]+\.(sh|tsv|yml))|\.githooks/[^/]+|\.shellcheckrc|\.claude/(settings\.json|harness\.md|hooks/[^/]+)|\.devcontainer/.+|policy/[^/]+|perf/.+|build\.gradle|settings\.gradle|pitest-all-baseline\.txt|_typos\.toml|\.gitleaks\.toml|\.lychee\.toml|\.markdownlint(-cli2)?\.jsonc|\.spectral\.yaml|\.trivyignore|\.fossa\.yml|\.habit-hooks/config\.toml|\.vale(-ui)?\.ini|\.vale/.+|src/test/resources/glossar/.+|src/test/java/de/fourteen/architecture/(UbiquitousLanguageTest|Glossary|NameViolations)\.java|infra/postgres/.+|src/test/java/de/fourteen/notes/(PostgresImage|PostgresVersionTest|SchemaDiffTest|MigrationDryRunTest|MigrationOnProductionCopyTest|SchemaSnapshot|TestDatabase)\.java|frontend/(\.habit-hooks/config\.toml|eslint\.config\.js|playwright\.config\.ts|vite\.config\.ts|tsconfig\.json|knip\.json|cspell\.json|\.prettierrc\.json))$'
+protected='^(\.github/(workflows/[^/]+|apps/[^/]+|[^/]+\.(sh|tsv|yml))|\.githooks/[^/]+|\.shellcheckrc|\.claude/(settings\.json|harness\.md|hooks/[^/]+|skills/dependency-fix/.+)|\.devcontainer/.+|policy/[^/]+|perf/.+|build\.gradle|settings\.gradle|pitest-all-baseline\.txt|_typos\.toml|\.gitleaks\.toml|\.lychee\.toml|\.markdownlint(-cli2)?\.jsonc|\.spectral\.yaml|\.trivyignore|\.fossa\.yml|\.habit-hooks/config\.toml|\.vale(-ui)?\.ini|\.vale/.+|src/test/resources/glossar/.+|src/test/java/de/fourteen/architecture/(UbiquitousLanguageTest|Glossary|NameViolations)\.java|infra/postgres/.+|src/test/java/de/fourteen/notes/(PostgresImage|PostgresVersionTest|SchemaDiffTest|MigrationDryRunTest|MigrationOnProductionCopyTest|SchemaSnapshot|TestDatabase)\.java|frontend/(\.habit-hooks/config\.toml|eslint\.config\.js|playwright\.config\.ts|vite\.config\.ts|tsconfig\.json|knip\.json|cspell\.json|\.prettierrc\.json))$'
 root="$(git rev-parse --show-toplevel)"
 cd "$root" || exit 2
 
