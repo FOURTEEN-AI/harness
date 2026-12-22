@@ -43,6 +43,14 @@ updates:
     commit-message:
       prefix: build
       include: scope
+  # The receiver of the IAST scan (.github/iast.sh). Its agent is in build.gradle.
+  - package-ecosystem: docker
+    directory: /.github/iast
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: build
+      include: scope
   - package-ecosystem: github-actions
     directory: /
     schedule:

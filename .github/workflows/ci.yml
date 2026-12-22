@@ -47,7 +47,7 @@ jobs:
 
   # The build runs in parallel jobs (gradle, pitest, pitest-all, e2e); `build` at the end is the one
   # that branch protection requires and that the later jobs wait for: it fails when one of them does.
-  # image-scan, dast and attest need only the jar, so they wait for `gradle` alone.
+  # image-scan, dast, iast and attest need only the jar, so they wait for `gradle` alone.
   #
   # Not ubuntu-latest in the jobs that install browsers or tools of the build: that is Ubuntu 26.04
   # now, and Playwright cannot install its browsers there.
@@ -97,6 +97,7 @@ jobs:
       - run: .github/release.test.sh
       - run: .github/dependency-fix.test.sh
       - run: .github/ui-prose.test.sh
+      - run: .github/iast.test.sh
       - run: .github/links.sh offline
       - run: .github/na-premises.test.sh
       - run: .github/na-premises.sh
@@ -123,6 +124,13 @@ jobs:
         with:
           name: openapi
           path: build/openapi/openapi.json
+          retention-days: 1
+      # The agent and the jar with the vulnerable routes for the IAST scan; never deployed.
+      - run: ./gradlew iastFiles
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: iast-files
+          path: build/iast
           retention-days: 1
 
   # Mutation testing of the domain core: every mutant must be killed (100 %).
@@ -433,6 +441,38 @@ jobs:
           fi
           .github/dast.test.sh
 
+  # IAST: the Java agent of Datadog watches the running application from the inside while every
+  # operation is called once (.github/iast.sh). No account and no secret.
+  iast:
+    needs: gradle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: notes-jar
+          path: build/libs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: openapi
+          path: build/openapi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: iast-files
+          path: build/iast
+      - run: .github/iast.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: iast-results
+          path: |
+            build/iast/traces.json
+            build/iast/app.log
+          retention-days: 7
+
   # Licenses of the dependencies (Gradle and pnpm) against the policy in FOSSA: analyzes the
   # project, uploads the dependency list and fails on a policy violation. Needs the secret
   # FOSSA_API_KEY (a full access API token of FOSSA), also as a Dependabot secret, which is the only
@@ -540,7 +580,7 @@ jobs:
       FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
 
   deploy:
-    needs: [build, image-scan, dast, policy, attest, pending-migrations, migrate-copy]
+    needs: [build, image-scan, dast, iast, policy, attest, pending-migrations, migrate-copy]
     # migrate-copy is skipped when no migration changed; a skipped job is no failure.
     if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest

@@ -42,6 +42,8 @@ fixture; echo "include 'api'" >> settings.gradle; change; expect "subproject" 1 
 fixture; echo '{}' > other.package.json; mkdir x; echo '{}' > x/package.json; change; expect "second Node package" 1 "another Node package"
 fixture; echo 'COPY other /x' >> Dockerfile; change; expect "second COPY" 1 "copies more than"
 fixture; echo 'FROM y' > Dockerfile.worker; change; expect "second Dockerfile" 1 "more than the one Dockerfile"
+fixture; mkdir -p .github/iast infra/postgres; echo 'FROM y' | tee .github/iast/Dockerfile > infra/postgres/Dockerfile; change
+expect "Dockerfiles that are not deployed" 0
 fixture; echo '' > build.gradle; change; expect "frontend not in the jar" 1 "no longer puts the frontend"
 fixture; echo "fetch('/api/notes')" > mobile.js; change; expect "another caller of /api/" 1 "another file calls /api/"
 fixture; echo 'int main(){}' > main.c; change; expect "C code" 1 "C, C++ or Rust"

@@ -1,0 +1,16 @@
+# Accepted findings of the IAST scan (.github/iast.sh). Every other finding fails the job. One line
+# per finding, tab-separated: type, detail (as .github/iast-findings.sh prints it), a comment. The
+# reason goes into a comment line above.
+# Types: https://docs.datadoghq.com/security/code_security/iast/#code-level-vulnerabilities-list
+
+# The login is HTTP Basic (SecurityConfiguration). In the scan it goes over plain HTTP inside the
+# Docker network; in production Fly forces HTTPS (fly.toml, checked by policy/fly.rego).
+INSECURE_AUTH_PROTOCOL	Authorization : Basic	HTTP Basic
+
+# The script of the page reads the CSRF token and sends it back in a header (frontend/src/csrf.ts), so
+# the cookie cannot be HttpOnly. It holds no session.
+NO_HTTPONLY_COOKIE	XSRF-TOKEN	CSRF token for the script
+
+# The CSRF token protects by the comparison with the header, which another site cannot set. It does
+# not depend on SameSite.
+NO_SAMESITE_COOKIE	XSRF-TOKEN	CSRF token for the script
