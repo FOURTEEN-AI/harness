@@ -11,6 +11,7 @@ app: a notes app (write a note, see all notes, newest first, delete a note) behi
    tactical DDD (jMolecules). Generated; look at its diff first when you review a pull request.
 - [EventStorming](eventstorming/README.md): the specification of a bounded context as a YAML file that the
    build checks against the code. The [board](docs/eventstorming/Notizen.md) is generated from it.
+- [Decisions](docs/adr/README.md): the architecture decision records, for what no gate can check in full.
 - [Harness Wheel](https://fourteen-ai.github.io/harness/): which layers of the harness this project
    runs, and how. Published from the `gh-pages` branch; the source is
    [docs/Harness Wheel.html](docs/Harness%20Wheel.html).
