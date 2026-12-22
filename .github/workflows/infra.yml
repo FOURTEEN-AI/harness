@@ -27,8 +27,7 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/migrate-copy.yml
-    secrets:
-      FLY_ORG_TOKEN: ${{ secrets.FLY_ORG_TOKEN }}
+    secrets: inherit
 
   # The GitHub App of the agents is as .github/apps/author.json says (infra/github-app.sh). A job of
   # its own: the key of the App (environment agent, only for main) is never on the runner that holds
@@ -68,6 +67,7 @@ jobs:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: production
     # The group of the deploy: no reconcile during a deploy, no deploy during a reconcile.
     concurrency: deploy
     permissions:

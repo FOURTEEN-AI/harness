@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The required checks of the branch protection of main and the Dependabot security updates, from
-# the list below. A new check is added here, in the commit that adds it. The environment `agent`,
-# which holds the key of the GitHub App of the agents (infra/github-app.sh), only for jobs of main.
+# the list below. A new check is added here, in the commit that adds it. The environments `agent`
+# (the keys of the agents, infra/github-app.sh) and `production` (Fly, DNS, login, repository settings),
+# only for jobs of main.
 # Needs: GH_TOKEN (administration: write), GH_REPO. Prints "changed: ..." per change.
 set -euo pipefail
 : "${GH_TOKEN:?}" "${GH_REPO:?}"
@@ -17,20 +18,24 @@ fi
 gh api -X PUT "repos/$GH_REPO/vulnerability-alerts" > /dev/null
 gh api -X PUT "repos/$GH_REPO/automated-security-fixes" > /dev/null
 
-# The environment of the agents: a workflow of another branch must not get the key of the App.
+# The environments that hold secrets, only for jobs of main: a workflow of another branch runs before
+# anybody has read it and must not get them. GitHub makes an environment without a rule when a job names
+# one that does not exist, so the rule is checked on every run.
 policy='{"protected_branches":false,"custom_branch_policies":true}'
-env=$(gh api "repos/$GH_REPO/environments/agent" 2> /dev/null || echo '{}')
-if [ "$(jq -cS '.deployment_branch_policy // {} | {custom_branch_policies, protected_branches}' <<< "$env")" != "$(jq -cS . <<< "$policy")" ]; then
-  jq -cn --argjson p "$policy" '{deployment_branch_policy: $p}' \
-    | gh api -X PUT "repos/$GH_REPO/environments/agent" --input - > /dev/null
-  echo "changed: the environment agent is only for the branches of its list"
-fi
-branches=$(gh api "repos/$GH_REPO/environments/agent/deployment-branch-policies")
-for id in $(jq -r '.branch_policies[] | select(.type != "branch" or .name != "main") | .id' <<< "$branches"); do
-  gh api -X DELETE "repos/$GH_REPO/environments/agent/deployment-branch-policies/$id" > /dev/null
-  echo "changed: removed the branch rule $id from the environment agent"
+for name in agent production; do
+  path="repos/$GH_REPO/environments/$name"
+  env=$(gh api "$path" 2> /dev/null || echo '{}')
+  if [ "$(jq -cS '.deployment_branch_policy // {} | {custom_branch_policies, protected_branches}' <<< "$env")" != "$(jq -cS . <<< "$policy")" ]; then
+    jq -cn --argjson p "$policy" '{deployment_branch_policy: $p}' | gh api -X PUT "$path" --input - > /dev/null
+    echo "changed: the environment $name is only for the branches of its list"
+  fi
+  branches=$(gh api "$path/deployment-branch-policies")
+  for id in $(jq -r '.branch_policies[] | select(.type != "branch" or .name != "main") | .id' <<< "$branches"); do
+    gh api -X DELETE "$path/deployment-branch-policies/$id" > /dev/null
+    echo "changed: removed the branch rule $id from the environment $name"
+  done
+  if ! jq -e 'any(.branch_policies[]; .type == "branch" and .name == "main")' <<< "$branches" > /dev/null; then
+    gh api -X POST "$path/deployment-branch-policies" -f name=main -f type=branch > /dev/null
+    echo "changed: the environment $name is for main"
+  fi
 done
-if ! jq -e 'any(.branch_policies[]; .type == "branch" and .name == "main")' <<< "$branches" > /dev/null; then
-  gh api -X POST "repos/$GH_REPO/environments/agent/deployment-branch-policies" -f name=main -f type=branch > /dev/null
-  echo "changed: the environment agent is for main"
-fi
