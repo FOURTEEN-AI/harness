@@ -25,4 +25,7 @@ spring:
           enabled: true
 
 server:
+  # Fly ends HTTPS and says so in X-Forwarded-Proto. Without this the cookies have no Secure flag and
+  # the browser gets no Strict-Transport-Security (ProxyHeadersTest).
+  forward-headers-strategy: native
   shutdown: graceful
