@@ -213,7 +213,7 @@ for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.
   src/test/java/de/fourteen/notes/SchemaDiffTest.java src/test/java/de/fourteen/notes/MigrationDryRunTest.java \
   src/test/java/de/fourteen/notes/MigrationOnProductionCopyTest.java src/test/java/de/fourteen/notes/SchemaSnapshot.java src/test/java/de/fourteen/notes/TestDatabase.java \
   .github/schema-compat.sh .github/schema-compat.test.sh .github/postgres-fly-image.sh .github/postgres-fly-image.test.sh .github/apps/author.json .github/apps/reviewer.json \
-  .github/dast.sh .github/dast/Dockerfile .github/iast.sh .github/iast-findings.sh .github/iast.test.sh .github/iast-accepted.tsv .github/iast/Dockerfile \
+  .github/dast.sh .github/dast/Dockerfile .github/dast/dom-xss.yaml .github/dast/dom-xss-vulnerable.html .github/iast.sh .github/iast-findings.sh .github/iast.test.sh .github/iast-accepted.tsv .github/iast/Dockerfile \
   src/iast/java/de/fourteen/notes/iastprobe/IastProbeController.java \
   .shellcheckrc .github/shellcheck.sh .github/shellcheck.test.sh .devcontainer/install-shellcheck.sh \
   .github/dependency-fix.sh .github/dependency-fix.test.sh .github/dependabot-sweep.sh .github/dependabot-sweep.test.sh .github/workflows/dependabot-rebase.yml .github/adr-review.test.sh .github/adr-check.sh .github/adr-check.test.sh .github/workflows/adr-review.yml .github/workflows/dependency-fix.yml .claude/skills/dependency-fix/SKILL.md \
