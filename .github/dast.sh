@@ -39,7 +39,22 @@ chmod 777 "$out"
 
 # The scan reaches the application through the Docker network, so the published port 8080 is not
 # needed (and may be taken on a workstation).
-printf 'services:\n  app:\n    ports: !reset []\n' > "$out/compose.override.yaml"
+# The DOM XSS scan clicks every button, also the one that deletes a note, and takes longer the more
+# notes there are. So it has an application and a database of its own (dom-app, dom-db).
+cat > "$out/compose.override.yaml" <<EOF
+services:
+  app:
+    ports: !reset []
+  dom-db:
+    extends: {file: $PWD/compose.yaml, service: db}
+  dom-app:
+    extends: {file: $PWD/compose.yaml, service: app}
+    ports: !reset []
+    depends_on: !override
+      dom-db: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgres://postgres:pw@dom-db:5432/postgres?sslmode=disable
+EOF
 compose=(docker compose -p "$project" -f compose.yaml -f "$out/compose.override.yaml")
 cleanup() {
   docker ps -aq --filter "label=$label" | xargs -r docker rm -f > /dev/null 2>&1 || true
@@ -53,11 +68,13 @@ network="${project}_default"
 zap_run() { docker run --rm --label "$label" --network "$network" -v "$PWD/$out:/zap/wrk:rw" "$@"; }
 
 echo "dast: waiting for the application"
-for _ in $(seq 60); do
-  zap_run --entrypoint curl "$zap" -fsS -o /dev/null http://app:8080/actuator/health 2> /dev/null && break
-  sleep 2
+for host in app dom-app; do
+  for _ in $(seq 60); do
+    zap_run --entrypoint curl "$zap" -fsS -o /dev/null "http://$host:8080/actuator/health" 2> /dev/null && break
+    sleep 2
+  done
+  zap_run --entrypoint curl "$zap" -fsS -o /dev/null "http://$host:8080/actuator/health"
 done
-zap_run --entrypoint curl "$zap" -fsS -o /dev/null http://app:8080/actuator/health
 
 # Login and CSRF for every request of ZAP. The login is HTTP Basic (dev:dev, compose.yaml). A write
 # needs the CSRF cookie XSRF-TOKEN and the same value in the header X-XSRF-TOKEN
@@ -87,12 +104,14 @@ scan() { # name, rules file, command and arguments
 
 # ZAP skips the rule and still reports success if the browser does not start, so the log must show
 # that the rule ran. -silent: no update of the add-ons, the rule is the one of the pinned image.
+# The add-on client is removed: it waits more than 10 s for an extension of the browser that the rule
+# does not need.
 dom_xss() { # address of the page
   local code=0 log=$out/dom-xss.log
   # shellcheck disable=SC2016 # expanded in the container
   zap_run -e TARGET="$1" --entrypoint sh "$zap" -c \
     'code=0; "$@" || code=$?; cp /home/zap/.ZAP/zap.log /zap/wrk/dom-xss.log; exit "$code"' _ \
-    zap.sh -cmd -silent -autorun /zap/wrk/dom-xss.yaml "${zap_config[@]}" || code=$?
+    zap.sh -cmd -silent -autorun /zap/wrk/dom-xss.yaml -addonuninstall client "${zap_config[@]}" || code=$?
   echo "dast: dom-xss scan exit status $code"
   [ "$code" -eq 0 ] || return 1
   if grep 'failed to start browser' "$log" || ! grep -q 'completed host/plugin .*DomXssScanRule .* with [1-9]' "$log"; then
@@ -107,7 +126,10 @@ dom_xss() { # address of the page
   echo "PASS: Cross Site Scripting (DOM Based) [40026]"
 }
 
-page=http://app:8080/
+# One note, so that the page also shows what it draws for a note.
+page=http://dom-app:8080/
+zap_run --entrypoint curl "$zap" -fsS -o /dev/null -u dev:dev -b XSRF-TOKEN=dast -H 'X-XSRF-TOKEN: dast' \
+  --json '{"text":"dast"}' "${page}api/notes"
 if [ -n "${DOM_PAGE:-}" ]; then
   mkdir "$out/page"
   cp "$DOM_PAGE" "$out/page/index.html"
