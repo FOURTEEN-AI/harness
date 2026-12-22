@@ -137,9 +137,11 @@ A context is named once, and the rest follows from the name; the gate checks bot
   rings `events`, `domain`, `application` and `infrastructure` below it (check `Package`). Gate and tests of
   the gate are no context and live in `de.fourteen.eventstorming`.
 
-A model without code is a draft: it lives in `eventstorming/entwurf/` until the code exists, because
-the build reads every file of `eventstorming/` and wants the code of its context. When the gate is
-green the file moves to `eventstorming/`, as the model of Erinnerungen did.
+A model without code is a draft: it lives in `eventstorming/entwurf/` until the code exists. The
+gate, the board and the structure of the code read only the `.yaml` files directly in
+`eventstorming/`, and each of them needs the package of its context. A draft is not checked, not even
+against the schema. When the code exists and the gate is green, the file moves to `eventstorming/`
+in the same commit as the code.
 
 `EventStormingGateTest` runs for every package below `de.fourteen.notes` and needs no change for a new
 context: the model is `eventstorming/<Context>.yaml`, the neighbors are the contexts named in
