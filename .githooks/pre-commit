@@ -8,6 +8,8 @@
 # habit-hooks (.github/smells.sh, as in CI), a broken premise of an n/a entry of the Harness Wheel
 # (.github/na-premises.sh), a workflow that actionlint rejects (.github/actionlint.sh), a shell script that shellcheck rejects (.github/shellcheck.sh), unformatted code (Spotless, Prettier), an ESLint or
 # knip finding, and a failing fast test (domain, acceptance, infrastructure, architecture, configuration).
+# A check that the stop hook of Claude Code has passed on the same content does not run again
+# (.githooks/passed-checks.sh).
 # Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
 # Timing: every step prints how long it took (stderr) and the hook the total, so it is always
 # visible where the time goes. A failing step is timed too; its exit code is kept.
@@ -34,12 +36,24 @@ trap finish EXIT
 # CI checks anyway. Steps that change the index (git add) and gitleaks, which must see the result, run
 # after the jobs.
 jobdir="$(mktemp -d)"
+# shellcheck source=.githooks/passed-checks.sh
+. "$(git rev-parse --show-toplevel)/.githooks/passed-checks.sh"
+passed_start
 names=()
 pids=()
+proves=()
+# job <name> <command...>. What a pass proves is the name, or the lines in $entries (set for one job).
+entries=""
 job() {
-  local name=$1
+  local name=$1 proof="${entries:-$1}"
   shift
+  entries=""
+  if passed "$proof"; then
+    echo "pre-commit: $name: passed already on this content" >&2
+    return
+  fi
   names+=("$name")
+  proves+=("$proof")
   timed "$name" "$@" > "$jobdir/${#names[@]}.log" 2>&1 &
   pids+=($!)
 }
@@ -69,8 +83,14 @@ run_cspell() {
     echo "pre-commit: cspell is not installed (pnpm install in frontend/), skipping; CI checks anyway." >&2
   fi
 }
-[ "${#staged[@]}" -gt 0 ] && job typos run_typos
-[ "${#german[@]}" -gt 0 ] && job cspell run_cspell
+if [ "${#staged[@]}" -gt 0 ]; then
+  entries="$(passed_entries typos "${staged[@]}")"
+  job typos run_typos
+fi
+if [ "${#german[@]}" -gt 0 ]; then
+  entries="$(passed_entries cspell "${german[@]}")"
+  job cspell run_cspell
+fi
 
 # Configuration against the OPA policies (policy/, as the `policy` job of CI).
 run_policy() {
@@ -127,6 +147,7 @@ changed '^(README\.md|CLAUDE\.md|\.claude/harness\.md|eventstorming/README\.md|\
 if changed '\.md$'; then
   mapfile -t md < <(grep '\.md$' <<< "$staged_changes")
   [ -x frontend/node_modules/.bin/markdownlint-cli2 ] && job markdownlint frontend/node_modules/.bin/markdownlint-cli2
+  entries="$(passed_entries diagrams "${md[@]}")"
   job diagrams .github/diagrams.sh "${md[@]}"
 fi
 
@@ -157,6 +178,7 @@ update_board=0
 changed '^(src/main/java/de/fourteen/notes/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/DomainModel|build\.gradle$)' && update_model=1
 changed '^(eventstorming/|src/main/java/de/fourteen/notes/[^/]+/(domain|application)/|src/test/java/de/fourteen/eventstorming/Board|build\.gradle$)' && update_board=1
 gradle_args=()
+gradle_entries=$'gradle\ngradle-generators'
 # The configuration tests (LoginConfigurationCheckTest, ApplicationYamlTest, ComposeFileTest) read
 # application.yml, compose.yaml and the Compose schema, so a change of those starts this step too.
 if changed '^(src/.*\.java|build\.gradle|compose\.yaml|src/main/resources/application\.yml|src/test/resources/schemas/.*)$'; then
@@ -171,9 +193,12 @@ if changed '^(src/.*\.java|build\.gradle|compose\.yaml|src/main/resources/applic
   # the test reads (the list is repeated in its Javadoc).
   if ! changed '(\.md|^frontend/package\.json|^(build|settings)\.gradle|^eventstorming/schema\.json|^src/test/java/de/fourteen/eventstorming/.*)$'; then
     gradle_args+=(-PskipDocsSnippets)
+  else
+    gradle_entries+=$'\ngradle-docs'
   fi
 elif [ "$update_model" = 1 ] || [ "$update_board" = 1 ]; then
   gradle_args=(test -q --tests 'de.fourteen.eventstorming.DomainModelTest' --tests 'de.fourteen.eventstorming.BoardTest')
+  gradle_entries=gradle-generators
 fi
 # The generating tests must run even when Gradle finds nothing changed (the variables are no input).
 { [ "$update_model" = 1 ] || [ "$update_board" = 1 ]; } && gradle_args+=(--rerun)
@@ -183,7 +208,10 @@ run_gradle() {
   ./gradlew "${gradle_args[@]}" \
     || { echo "pre-commit: a Gradle step failed (compile, Spotless or a test); unformatted Java: ./gradlew format" >&2; return 1; }
 }
-[ "${#gradle_args[@]}" -gt 0 ] && job gradle run_gradle
+if [ "${#gradle_args[@]}" -gt 0 ]; then
+  entries="$gradle_entries"
+  job gradle run_gradle
+fi
 
 # Smells (habit-hooks), as the `smells` job of CI: only enforced findings in production code block.
 # Suggestions are printed, not blocking.
@@ -208,10 +236,16 @@ changed '\.(java|tsx?)$' && job smells run_smells
 
 # Wait for all jobs, show their logs in the order they were started.
 failed=()
+proven=""
 for i in "${!pids[@]}"; do
-  wait "${pids[$i]}" || failed+=("${names[$i]}")
+  if ! wait "${pids[$i]}"; then
+    failed+=("${names[$i]}")
+  elif passed_log "$jobdir/$((i + 1)).log"; then
+    proven+="${proves[$i]}"$'\n'
+  fi
   cat "$jobdir/$((i + 1)).log" >&2
 done
+passed_end "$proven"
 if [ "${#failed[@]}" -gt 0 ]; then
   echo "pre-commit: failed: ${failed[*]}" >&2
   exit 1
