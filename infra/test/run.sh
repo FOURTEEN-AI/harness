@@ -104,6 +104,13 @@ t_reconcile_allocates_the_missing_addresses_and_no_dedicated_ipv4() {
     && grep -q 'allocated an IPv6 address for notes-test' "$REPORT" && grep -q 'allocated a shared IPv4 address' "$REPORT" \
     && [ "$(wc -l < "$REPORT")" -eq 2 ] || { echo "  report: $(cat "$REPORT")"; return 1; }
 }
+t_reconcile_allocates_nothing_when_it_does_not_know_the_types_of_the_addresses() {
+  on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Kind":"public"},{"Address":"66.0.0.1","Kind":"shared"}]'
+  healthy
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  not_called 'ips allocate' && grep -q 'could not read the IP addresses of notes-test' "$REPORT" && [ "$(wc -l < "$REPORT")" -eq 1 ] \
+    || { echo "  report: $(cat "$REPORT")"; return 1; }
+}
 t_reconcile_keeps_a_dedicated_ipv4() {
   on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"1.2.3.4","Type":"v4"}]'
   healthy
