@@ -17,3 +17,10 @@ A change of the database schema that can break the running version, or lose data
 migration), a line removed or changed in the schema snapshot `src/test/resources/schema/schema.txt`, or
 a risky statement that a new migration accepts with `-- schema-diff: <reason>`. Other added migrations
 and added lines need none.
+
+## Decisions
+
+`docs/adr` holds the decisions that no gate can check in full; `.github/adr-review.sh review` checks the
+commits of the branch against them, and the check `adr-review` does so for a pull request. Fix a finding.
+`ADR-Exception: <number> <reason>` in a commit message lets it pass, but only a human decides that: never
+write the line on your own.
