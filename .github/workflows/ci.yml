@@ -95,6 +95,7 @@ jobs:
       - run: .github/links.test.sh
       - run: .github/pre-push.test.sh
       - run: .github/release.test.sh
+      - run: .github/dependency-fix.test.sh
       - run: .github/ui-prose.test.sh
       - run: .github/links.sh offline
       - run: .github/na-premises.test.sh

@@ -32,7 +32,8 @@ jobs:
 
   # The GitHub App of the agents is as .github/apps/author.json says (infra/github-app.sh). A job of
   # its own: the key of the App (environment agent, only for main) is never on the runner that holds
-  # the org token of Fly. Only reports; the issue of the job infra gets the lines.
+  # the org token of Fly. It also warns before the OAuth token of the agents expires
+  # (infra/agent-token.sh). Only reports; the issue of the job infra gets the lines.
   github-app:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -46,15 +47,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Compare the App with its manifest
+      - name: Compare the App with its manifest, and the date of the OAuth token
         id: check
         run: |
-          report=$(infra/github-app.sh)
+          token=$(infra/agent-token.sh)
+          app=$(infra/github-app.sh)
+          report=$(printf '%s\n%s\n' "$app" "$token" | sed '/^$/d')
           { echo "report<<EOF"; echo "$report"; echo "EOF"; } >> "$GITHUB_OUTPUT"
         env:
           APP_ID: ${{ secrets.AUTHOR_APP_ID }}
           APP_KEY: ${{ secrets.AUTHOR_APP_KEY }}
           GH_REPO: ${{ github.repository }}
+          HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          EXPIRES: ${{ vars.CLAUDE_CODE_OAUTH_TOKEN_EXPIRES }}
 
   infra:
     needs: [restore, github-app]

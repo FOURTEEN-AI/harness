@@ -500,6 +500,22 @@ t_github_app_the_manifest_of_the_repository_is_valid() {
     "$root/.github/apps/author.json" > /dev/null || { echo "  .github/apps/author.json is not a valid manifest"; return 1; }
 }
 
+# The date of the OAuth token of the agents (agent-token.sh).
+token_check() { HAS_TOKEN=$1 EXPIRES=$2 TODAY=2027-01-01 "$root/infra/agent-token.sh"; }
+t_agent_token_reports_nothing_when_there_is_time_or_no_token() {
+  out=$(token_check true 2027-02-01 && token_check false '') || return 1
+  [ -z "$out" ] || { echo "  report: $out"; return 1; }
+}
+t_agent_token_warns_from_30_days_before() {
+  grep -q '^- .* expires in 30 days, on 2027-01-31' <<< "$(token_check true 2027-01-31)" \
+    && grep -q '^- .* expired on 2027-01-01' <<< "$(token_check true 2027-01-01)"
+}
+t_agent_token_reports_a_missing_date_and_one_that_is_none() {
+  grep -q '^- .* is not set' <<< "$(token_check true '')" \
+    && grep -q '^- .* is no date' <<< "$(token_check true 2027-02-31)" \
+    && grep -q '^- .* is no date' <<< "$(token_check true tomorrow)"
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do
   setup
   if out=$( ( "$t" ) 2>&1 ); then echo "ok    $t"; else echo "FAIL  $t"; [ -z "$out" ] || sed 's/^/      /' <<< "$out"; failed=$((failed + 1)); fi

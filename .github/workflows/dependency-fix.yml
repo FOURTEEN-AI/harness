@@ -1,0 +1,200 @@
+name: Dependency fix
+
+# An agent takes over a Dependabot pull request that no rebase repairs. dependabot-rebase.yml opens
+# an issue for it as the GitHub App of the agents; that issue starts this workflow. The result is a
+# pull request of its own, judged by the CI and merged by a human.
+#
+#   start    decides without an LLM: only an issue of the App with the marker (the repository is public)
+#   agent    Claude Code in the devcontainer with the skill dependency-fix. Read-only token, no key of the
+#            App. Its commits leave the job as a Git bundle
+#   publish  never runs what is in the bundle: checks its form, pushes, opens the pull request
+#
+# When the CI of that pull request is red, the agent runs once more, on its branch. After that, and
+# whenever a run gives nothing, the issue gets a comment and the label needs-human.
+# The logic is in .github/dependency-fix.sh (with a test).
+
+on:
+  issues:
+    types: [opened]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['agent/dependency-*']
+
+permissions: {}
+
+concurrency:
+  group: dependency-fix-${{ github.event.issue.number || github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  start:
+    # The branch name alone proves nothing: a fork can have such a branch too.
+    if: >-
+      (github.event_name == 'issues'
+      && github.event.issue.user.login == 'fourteen-harness-author[bot]'
+      && startsWith(github.event.issue.body, '<!-- dependency-fix '))
+      || (github.event_name == 'workflow_run'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.actor.login == 'fourteen-harness-author[bot]'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: agent
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      go: ${{ steps.start.outputs.go }}
+      issue: ${{ steps.start.outputs.issue }}
+      pr: ${{ steps.start.outputs.pr }}
+      attempt: ${{ steps.start.outputs.attempt }}
+      base: ${{ steps.start.outputs.base }}
+      billing: ${{ steps.start.outputs.billing }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Decide whether the agent runs
+        id: start
+        run: .github/dependency-fix.sh start
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ISSUE: ${{ github.event.issue.number }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          CI_URL: ${{ github.event.workflow_run.html_url }}
+          HAS_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+
+  agent:
+    needs: start
+    if: needs.start.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: agent
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.start.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: false
+      # The script as it is now, before the agent can change it.
+      - name: Prepare the branch
+        run: |
+          cp .github/dependency-fix.sh "$RUNNER_TEMP/dependency-fix.sh"
+          git switch -c "agent/dependency-$ISSUE"
+          git config user.name 'fourteen-harness-author[bot]'
+          git config user.email '372317820+fourteen-harness-author[bot]@users.noreply.github.com'
+        env:
+          ISSUE: ${{ needs.start.outputs.issue }}
+      # Without a secret: post-create.sh runs installers from the internet.
+      - name: Start the devcontainer
+        timeout-minutes: 40
+        run: |
+          npm install -g @devcontainers/cli@0.93.0
+          devcontainer up --workspace-folder .
+      # The allowed tools are listed; nobody is there to answer a question, so every other one is denied.
+      # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB keeps the credential of Claude out of the commands that the agent
+      # runs (scripts of new package versions among them). The output is the result, not the
+      # transcript: the logs are public.
+      - name: Run the agent
+        timeout-minutes: 120
+        run: |
+          credential=(--remote-env "CLAUDE_CODE_OAUTH_TOKEN=$OAUTH_TOKEN")
+          if [ "$BILLING" = api ]; then credential=(--remote-env "ANTHROPIC_API_KEY=$API_KEY"); fi
+          schema='{"type":"object","additionalProperties":false,"required":["green","summary"],"properties":{"green":{"type":"boolean"},"summary":{"type":"string"}}}'
+          devcontainer exec --workspace-folder . "${credential[@]}" \
+            --remote-env CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 --remote-env DISABLE_AUTOUPDATER=1 \
+            claude -p "/dependency-fix $ISSUE $CI_RUN" --max-turns 300 \
+            --permission-mode dontAsk --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Skill,WebFetch,WebSearch" \
+            --output-format json --json-schema "$schema" > "$RUNNER_TEMP/result.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.start.outputs.issue }}
+          CI_RUN: ${{ github.event.workflow_run.id }}
+          BILLING: ${{ needs.start.outputs.billing }}
+          OAUTH_TOKEN: ${{ needs.start.outputs.billing == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          API_KEY: ${{ needs.start.outputs.billing == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
+      # Also after a failed run: the result says why (limit reached, token expired).
+      - name: Collect the commits or the reason
+        if: ${{ !cancelled() }}
+        run: |
+          "$RUNNER_TEMP/dependency-fix.sh" collect "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/out" "$BASE"
+          jq '{subtype, num_turns, duration_ms, total_cost_usd}' "$RUNNER_TEMP/result.json" || true
+        env:
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ needs.start.outputs.base }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: dependency-fix
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  publish:
+    needs: [start, agent]
+    # Also when the agent failed: then the issue gets the reason.
+    if: ${{ !cancelled() && needs.start.outputs.go == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: agent
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      ISSUE: ${{ needs.start.outputs.issue }}
+    steps:
+      # The code of main, also in the second run; the commits of the agent are only fetched, never checked out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: dependency-fix
+          path: ${{ runner.temp }}/out
+      - name: Check the form of the bundle
+        id: check
+        run: |
+          echo "REASON_FILE=$RUNNER_TEMP/reason.md" >> "$GITHUB_ENV"
+          REASON_FILE="$RUNNER_TEMP/reason.md" .github/dependency-fix.sh check "$RUNNER_TEMP/out"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.start.outputs.base }}
+      - name: Token of the App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.AUTHOR_APP_ID }}
+          private-key: ${{ secrets.AUTHOR_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # Empty, so not asked for, unless a commit changes a workflow.
+          permission-workflows: ${{ steps.check.outputs.workflows }}
+      - name: Push and open the pull request
+        run: .github/dependency-fix.sh publish "$RUNNER_TEMP/out"
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ needs.start.outputs.pr }}
+          ATTEMPT: ${{ needs.start.outputs.attempt }}
+      - name: Hand over to a human
+        if: failure()
+        run: |
+          reason="The result of the agent could not be published, see the run."
+          if [ -s "$REASON_FILE" ]; then reason=$(cat "$REASON_FILE"); fi
+          .github/dependency-fix.sh give-up "$ISSUE" "$reason"
+        env:
+          GH_TOKEN: ${{ github.token }}
