@@ -83,7 +83,7 @@ jobs:
       - name: Merge one green update and deploy
         run: |
           for update in $READY; do
-            if gh pr merge "${update%@*}" --squash --match-head-commit "${update#*@}"; then
+            if gh pr merge "${update%@*}" --rebase --match-head-commit "${update#*@}"; then
               gh workflow run ci.yml --ref main
               exit 0
             fi
