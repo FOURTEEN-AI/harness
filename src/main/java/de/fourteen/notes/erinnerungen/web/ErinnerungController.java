@@ -60,8 +60,6 @@ class ErinnerungController {
         return geplanteErinnerungenAuflisten.all().stream().map(ErinnerungResponse::of).toList();
     }
 
-    // JSON only: a cross-site form cannot send it, which is the CSRF protection (see
-    // SecurityConfiguration).
     @PostMapping(value = "/notes/{id}/reminders", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(description = "Plans a reminder for a note at a point in time.")

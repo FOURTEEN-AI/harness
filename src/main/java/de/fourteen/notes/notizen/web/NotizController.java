@@ -58,8 +58,6 @@ class NotizController {
         return notizenAuflisten.all().stream().map(NotizResponse::of).toList();
     }
 
-    // JSON only: a cross-site form cannot send it, which is the CSRF protection (see
-    // SecurityConfiguration).
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(description = "Creates a note from its text.")
