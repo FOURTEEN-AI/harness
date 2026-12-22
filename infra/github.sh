@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The required checks of the branch protection of main and the Dependabot security updates, from
 # the list below. A new check is added here, in the commit that adds it. The environments `agent`
-# (the keys of the agents, infra/github-app.sh) and `production` (Fly, DNS, login, repository settings),
-# only for jobs of main.
+# (the keys of the agents), `review` (the key of the App of the review agents, .github/apps/README.md)
+# and `production` (Fly, DNS, login, repository settings), only for jobs of main.
 # Needs: GH_TOKEN (administration: write), GH_REPO. Prints "changed: ..." per change.
 set -euo pipefail
 : "${GH_TOKEN:?}" "${GH_REPO:?}"
@@ -22,7 +22,7 @@ gh api -X PUT "repos/$GH_REPO/automated-security-fixes" > /dev/null
 # anybody has read it and must not get them. GitHub makes an environment without a rule when a job names
 # one that does not exist, so the rule is checked on every run.
 policy='{"protected_branches":false,"custom_branch_policies":true}'
-for name in agent production; do
+for name in agent production review; do
   path="repos/$GH_REPO/environments/$name"
   env=$(gh api "$path" 2> /dev/null || echo '{}')
   if [ "$(jq -cS '.deployment_branch_policy // {} | {custom_branch_policies, protected_branches}' <<< "$env")" != "$(jq -cS . <<< "$policy")" ]; then

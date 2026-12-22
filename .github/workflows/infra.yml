@@ -29,7 +29,7 @@ jobs:
     uses: ./.github/workflows/migrate-copy.yml
     secrets: inherit
 
-  # The GitHub App of the agents is as .github/apps/author.json says (infra/github-app.sh). A job of
+  # The GitHub App that writes for the agents is as .github/apps/author.json says (infra/github-app.sh). A job of
   # its own: the key of the App (environment agent, only for main) is never on the runner that holds
   # the org token of Fly. It also warns before the OAuth token of the agents expires
   # (infra/agent-token.sh). Only reports; the issue of the job infra gets the lines.
@@ -60,8 +60,34 @@ jobs:
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
           EXPIRES: ${{ vars.CLAUDE_CODE_OAUTH_TOKEN_EXPIRES }}
 
+  # The same for the App of the review agents (.github/apps/reviewer.json). A job of its own, because
+  # its key is in another environment: no job holds the keys of both Apps.
+  github-app-review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: review
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.check.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compare the App with its manifest
+        id: check
+        run: |
+          report=$(infra/github-app.sh)
+          { echo "report<<EOF"; echo "$report"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+        env:
+          APP_ID: ${{ secrets.REVIEWER_APP_ID }}
+          APP_KEY: ${{ secrets.REVIEWER_APP_KEY }}
+          GH_REPO: ${{ github.repository }}
+          MANIFEST: .github/apps/reviewer.json
+
   infra:
-    needs: [restore, github-app]
+    needs: [restore, github-app, github-app-review]
     # workflow_dispatch can start any branch, and this job holds the org token and the admin token.
     # It runs whatever became of the restore, which is skipped on most runs, and of the check of the App.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
@@ -100,6 +126,7 @@ jobs:
         if: always()
         env:
           APP_REPORT: ${{ needs.github-app.outputs.report }}
+          REVIEW_APP_REPORT: ${{ needs.github-app-review.outputs.report }}
         run: |
           number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
             --jq "[.[] | select(.title == \"$TITLE\")] | first | .number // empty")
@@ -113,7 +140,11 @@ jobs:
           if [ "${{ needs.github-app.result }}" != success ]; then
             echo "- the check of the GitHub App of the agents failed: $run" >> "$REPORT"
           fi
+          if [ "${{ needs.github-app-review.result }}" != success ]; then
+            echo "- the check of the GitHub App of the review agents failed: $run" >> "$REPORT"
+          fi
           [ -z "$APP_REPORT" ] || echo "$APP_REPORT" >> "$REPORT"
+          [ -z "$REVIEW_APP_REPORT" ] || echo "$REVIEW_APP_REPORT" >> "$REPORT"
           if [ -s "$REPORT" ]; then
             { echo "Run $run:"; echo; cat "$REPORT"; } > "$RUNNER_TEMP/body.md"
             if [ -n "$number" ]; then gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
