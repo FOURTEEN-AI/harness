@@ -216,7 +216,7 @@ for f in .github/workflows/ci.yml .githooks/pre-commit .githooks/pre-push build.
   .github/dast.sh .github/dast/Dockerfile .github/iast.sh .github/iast-findings.sh .github/iast.test.sh .github/iast-accepted.tsv .github/iast/Dockerfile \
   src/iast/java/de/fourteen/notes/iastprobe/IastProbeController.java \
   .shellcheckrc .github/shellcheck.sh .github/shellcheck.test.sh .devcontainer/install-shellcheck.sh \
-  .github/dependency-fix.sh .github/dependency-fix.test.sh .github/adr-review.test.sh .github/adr-check.sh .github/adr-check.test.sh .github/workflows/adr-review.yml .github/workflows/dependency-fix.yml .claude/skills/dependency-fix/SKILL.md \
+  .github/dependency-fix.sh .github/dependency-fix.test.sh .github/dependabot-sweep.sh .github/dependabot-sweep.test.sh .github/workflows/dependabot-rebase.yml .github/adr-review.test.sh .github/adr-check.sh .github/adr-check.test.sh .github/workflows/adr-review.yml .github/workflows/dependency-fix.yml .claude/skills/dependency-fix/SKILL.md \
   .github/adr-review.sh .github/adr-review/prompt.md docs/adr/0001-business-rules-in-the-decider.md; do
   if grep -qxF "$f" "$T/list"; then check "protected: $f" ok; else check "protected: $f" no; fi
 done
