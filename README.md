@@ -154,7 +154,8 @@ the issue gets a comment and the label `needs-human`. The deterministic part is 
 selects the ADRs that apply; without one the check `adr-review` is green at once. Otherwise Claude Code judges the
 change, one call per ADR, with nothing but read access to a copy of the files. A job without an LLM
 (`.github/adr-check.sh`) closes the check as the GitHub App `fourteen-harness-reviewer` and comments on a finding.
-A review that fails does not block: the check says "not checked". The check is not required yet.
+A review that fails does not block: the check says "not checked". The check is required, and counts only
+from that App (`infra/github.sh`).
 
 ## Infrastructure
 

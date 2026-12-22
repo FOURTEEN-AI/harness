@@ -5,7 +5,7 @@ description: Add, remove or rename a required status check of the branch protect
 
 # Required checks of main
 
-The source of truth is the list `checks` in `infra/github.sh`, not the GitHub settings. The Infra
+The source of truth are the lists `jobs` and `reviews` in `infra/github.sh`, not the GitHub settings. The Infra
 workflow (`infra.yml`, nightly and on every push to `main` that touches `infra/**`) resets the
 branch protection to that list and reports each reset in the issue "Infrastructure drift". A change
 made by hand in GitHub lasts until the next run.
@@ -15,10 +15,9 @@ made by hand in GitHub lasts until the next run.
 1. **Check the name.** A required check must be named exactly like the job in the workflow
    (`jobs.<id>.name`, or the id if there is no name). A name that never reports blocks every pull
    request. Look at a recent run of a pull request (`gh pr checks`) to see the real names.
-2. **Edit the list** `checks='[...]'` in `infra/github.sh`. Keep it sorted alphabetically: the
-   script compares it with `jq 'sort'`.
-3. **Edit the test** `infra/test/run.sh`: the same list is in
-   `t_github_changes_nothing_when_the_checks_are_right`. Adjust the other `t_github_*` test if it
+2. **Edit the list** in `infra/github.sh`: `jobs` for a job of a workflow, `reviews` for a check that the
+   review App sets. The script binds each check to the App of its list, so that no other one can set it.
+3. **Edit the test** `infra/test/run.sh`: the same list is in `checks_right`. Adjust another `t_github_*` test if it
    relies on the removed or added name.
 4. Run `infra/test/run.sh`.
 5. **Commit on a branch** and open a pull request. Do not push to `main`: that starts the deploy to

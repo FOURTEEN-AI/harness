@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
 # The required checks of the branch protection of main and the Dependabot security updates, from
-# the list below. A new check is added here, in the commit that adds it. The environments `agent`
+# the lists below. A new check is added here, in the commit that adds it. Each check counts only from the App
+# that sets it: a workflow of a pull request can set a check of any name with its GITHUB_TOKEN. The environments `agent`
 # (the keys of the agents), `review` (the key of the App of the review agents, .github/apps/README.md)
 # and `production` (Fly, DNS, login, repository settings), only for jobs of main.
 # Needs: GH_TOKEN (administration: write), GH_REPO. Prints "changed: ..." per change.
 set -euo pipefail
 : "${GH_TOKEN:?}" "${GH_REPO:?}"
-checks='["analyze (java-kotlin)","analyze (javascript-typescript)","build","commit-messages","dast","harness-integrity","iast","image-scan","license-scan","policy","secret-scan","smells"]'
+# The jobs of the workflows (the App GitHub Actions), and the checks of the review App
+# fourteen-harness-reviewer (.github/apps/reviewer.json).
+actions_app=15368
+review_app=6349923
+jobs='["analyze (java-kotlin)","analyze (javascript-typescript)","build","commit-messages","dast","harness-integrity","iast","image-scan","license-scan","policy","secret-scan","smells"]'
+reviews='["adr-review"]'
+checks=$(jq -cn --argjson j "$jobs" --argjson r "$reviews" --argjson a "$actions_app" --argjson b "$review_app" \
+  '[($j[] | {context: ., app_id: $a}), ($r[] | {context: ., app_id: $b})] | sort_by(.context)')
 
 current=$(gh api "repos/$GH_REPO/branches/main/protection/required_status_checks")
-if [ "$(jq -c '.contexts | sort' <<< "$current")" != "$checks" ]; then
-  jq -cn --argjson c "$checks" --argjson s "$(jq '.strict' <<< "$current")" '{strict: $s, contexts: $c}' \
+if [ "$(jq -c '[.checks[] | {context, app_id}] | sort_by(.context)' <<< "$current")" != "$checks" ]; then
+  jq -cn --argjson c "$checks" --argjson s "$(jq '.strict' <<< "$current")" '{strict: $s, checks: $c}' \
     | gh api -X PATCH "repos/$GH_REPO/branches/main/protection/required_status_checks" --input - > /dev/null
-  echo "changed: required checks of main are now $checks"
+  echo "changed: required checks of main are now $(jq -r 'map("\(.context) (App \(.app_id))") | join(", ")' <<< "$checks")"
 fi
 # Both calls do nothing when the setting is already on.
 gh api -X PUT "repos/$GH_REPO/vulnerability-alerts" > /dev/null
