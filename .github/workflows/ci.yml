@@ -7,6 +7,11 @@ on:
   # Started by dependency-updates.yml after it merged a pull request of Dependabot: a push made
   # with the GITHUB_TOKEN starts no workflow, so the deploy would not run.
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run every check, also when a pull request has passed them on the same content
+        type: boolean
+        default: false
 
 # A new push to a pull request cancels the run before it. Runs on main are never cancelled: each one
 # deploys a commit (the group of a run that is not a pull request is its own).
@@ -15,9 +20,56 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A check runs in the pull request or on main, not in both. When the content of main is exactly the
+  # one that a merged pull request has passed the CI with (.github/proven.sh compares the Git trees),
+  # `run` is the id of that CI run and the jobs with `if: needs.proven.outputs.run == ''` are skipped.
+  # Everything else runs in full: a direct push, a pull request that was behind main, and any doubt.
+  # The jar is always built here; a jar of a pull request is never deployed. In a pull request the
+  # job does nothing. It is not skipped there, because GitHub skips every job after a skipped one.
+  proven:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.proven.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name != 'pull_request' && !inputs.full
+      - id: proven
+        if: github.event_name != 'pull_request' && !inputs.full
+        run: .github/proven.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+      # The Pages workflow reads the results of the scenarios from the run of main.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: steps.proven.outputs.run != ''
+        with:
+          pattern: '*jgiven*'
+          path: ${{ runner.temp }}/results
+          run-id: ${{ steps.proven.outputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.proven.outputs.run != ''
+        with:
+          name: jgiven-results
+          path: ${{ runner.temp }}/results/jgiven-results
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.proven.outputs.run != ''
+        with:
+          name: cucumber-jgiven
+          path: ${{ runner.temp }}/results/cucumber-jgiven
+          retention-days: 1
+
   # No secret in the history and none in the text of the pull request. Needs no secrets itself
   # and never runs code of the pull request.
   secret-scan:
+    needs: proven
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -52,6 +104,7 @@ jobs:
   # Not ubuntu-latest in the jobs that install browsers or tools of the build: that is Ubuntu 26.04
   # now, and Playwright cannot install its browsers there.
   gradle:
+    needs: proven
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -74,17 +127,25 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       # Without it `typosCheck` of `./gradlew build` is skipped with a warning.
       - name: Install typos
+        if: needs.proven.outputs.run == ''
         run: .devcontainer/install-typos.sh "$HOME/.local/bin"
       # Without it `proseLint` of `./gradlew build` is skipped with a warning.
       - name: Install Vale
+        if: needs.proven.outputs.run == ''
         run: .devcontainer/install-vale.sh "$HOME/.local/bin"
       # Relative links and anchors of the Markdown files, offline.
       - name: Install lychee
+        if: needs.proven.outputs.run == ''
         run: .devcontainer/install-lychee.sh "$HOME/.local/bin"
       # A new PMD version (Dependabot, .devcontainer/pmd) needs its checksum in install-habit-hooks.sh.
       - name: PMD checksum
+        if: needs.proven.outputs.run == ''
         run: .devcontainer/install-habit-hooks.sh "$RUNNER_TEMP/bin" --verify-only
       - run: ./gradlew build
+        if: needs.proven.outputs.run == ''
+      - name: Only the jar, a pull request has passed the checks
+        if: needs.proven.outputs.run != ''
+        run: ./gradlew bootJar
       # Events change only additively; a break needs a migration of the outbox in this pull request.
       - name: Event evolution
         if: github.event_name == 'pull_request'
@@ -92,19 +153,36 @@ jobs:
         env:
           EVOLUTION_BASE: origin/${{ github.base_ref }}
       - run: infra/test/run.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/links.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/pre-push.test.sh
+        if: needs.proven.outputs.run == ''
+      - run: .github/passed-checks.test.sh
+        if: needs.proven.outputs.run == ''
+      - run: .github/proven.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/release.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/adr-review.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/adr-check.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/ui-prose.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/iast.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/links.sh offline
+        if: needs.proven.outputs.run == ''
       - run: .github/na-premises.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/na-premises.sh
+        if: needs.proven.outputs.run == ''
       # The PostgreSQL version of infra/postgres/production must exist on Fly: the merge upgrades production to it.
       - run: .github/postgres-fly-image.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/postgres-fly-image.sh
+        if: needs.proven.outputs.run == ''
       # The SBOM that Spring Boot embeds (CycloneDX) must be in the jar: it is what `attest` signs.
       - name: SBOM in the jar
         run: unzip -p build/libs/notes.jar META-INF/sbom/application.cdx.json | jq -e '.components | length > 0'
@@ -115,20 +193,25 @@ jobs:
           retention-days: 1
       # The results of the JGiven scenarios of the backend; the Pages workflow renders them together
       # with the browser scenarios (artifact cucumber-jgiven of the e2e job) and publishes the report.
+      # Kept until the pull request is merged; without them main runs everything (.github/proven.sh).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: needs.proven.outputs.run == ''
         with:
           name: jgiven-results
           path: build/jgiven-results/test
-          retention-days: 1
+          retention-days: 14
       # The API description that the tests write; the DAST scan attacks every operation in it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: needs.proven.outputs.run == ''
         with:
           name: openapi
           path: build/openapi/openapi.json
           retention-days: 1
       # The agent and the jar with the vulnerable routes for the IAST scan; never deployed.
       - run: ./gradlew iastFiles
+        if: needs.proven.outputs.run == ''
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: needs.proven.outputs.run == ''
         with:
           name: iast-files
           path: build/iast
@@ -136,6 +219,8 @@ jobs:
 
   # Mutation testing of the core (domain and application): every mutant must be killed (100 %).
   pitest:
+    needs: proven
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -159,6 +244,8 @@ jobs:
 
   # All mutators, only a hint (pitest-all-baseline.txt): it never fails on survivors.
   pitest-all:
+    needs: proven
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -186,6 +273,8 @@ jobs:
   # branch changes no migration. On a push to main the base is the commit before the push: a branch
   # merged without being up to date is checked there, before the deploy.
   schema-compat:
+    needs: proven
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -216,6 +305,8 @@ jobs:
   # Playwright starts the application (`./gradlew bootTestRun`, PostgreSQL in Docker) and Vite. The
   # axe-core tests answer the API inside the test.
   e2e:
+    needs: proven
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -250,11 +341,11 @@ jobs:
         with:
           name: cucumber-jgiven
           path: build/cucumber/jgiven
-          retention-days: 1
+          retention-days: 14
 
   # The check that branch protection requires, and the one the jobs after the build wait for.
   build:
-    needs: [gradle, pitest, pitest-all, schema-compat, e2e]
+    needs: [proven, gradle, pitest, pitest-all, schema-compat, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -263,7 +354,11 @@ jobs:
       - name: Every part of the build succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: echo "$NEEDS" | jq -e 'to_entries | map(.value.result) | all(. == "success")'
+        # Skipped counts only with a proof, and never for the job that builds the jar.
+        run: |
+          echo "$NEEDS" | jq -e '(.proven.outputs.run // "") as $run | to_entries
+            | all(.value.result == "success"
+              or ($run != "" and .value.result == "skipped" and .key != "gradle"))'
 
   # Structural smells (habit-hooks) in the files that the pull request changed. It runs tools over
   # code of the pull request (ESLint and knip load configuration files of it), so it has a read-only
@@ -355,6 +450,8 @@ jobs:
   # The policies have tests of their own. Needs no secrets. A change of the policies is a change of
   # the harness: harness-integrity makes it visible.
   policy:
+    needs: proven
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -380,7 +477,8 @@ jobs:
   # for a HIGH or CRITICAL vulnerability, and the Dockerfile. The base image is pinned by digest, so
   # the build of Fly gets the same one. Needs no secrets.
   image-scan:
-    needs: gradle
+    needs: [proven, gradle]
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -401,7 +499,8 @@ jobs:
   # reason. The reports are kept as an artifact. Needs no secret; the only login is the dev login
   # of compose.yaml.
   dast:
-    needs: gradle
+    needs: [proven, gradle]
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -448,7 +547,8 @@ jobs:
   # IAST: the Java agent of Datadog watches the running application from the inside while every
   # operation is called once (.github/iast.sh). No account and no secret.
   iast:
-    needs: gradle
+    needs: [proven, gradle]
+    if: needs.proven.outputs.run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -574,7 +674,8 @@ jobs:
   # (migrate-copy.yml); a failure stops the deploy, and production is never touched.
   migrate-copy:
     needs: [build, pending-migrations]
-    if: needs.pending-migrations.outputs.changed == 'true'
+    # With !cancelled(), or GitHub skips it because a job before `build` was skipped.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.pending-migrations.outputs.changed == 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/migrate-copy.yml
@@ -585,8 +686,12 @@ jobs:
 
   deploy:
     needs: [build, image-scan, dast, iast, policy, attest, pending-migrations, migrate-copy]
-    # migrate-copy is skipped when no migration changed; a skipped job is no failure.
-    if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+    # A skipped job is no failure: the checks that a pull request has passed, and migrate-copy, which may
+    # be skipped only when no migration changed.
+    if: >-
+      ${{ !cancelled() && !failure() && needs.build.result == 'success'
+      && (needs.migrate-copy.result == 'success' || needs.pending-migrations.outputs.changed == 'false')
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment: production
     concurrency: deploy
