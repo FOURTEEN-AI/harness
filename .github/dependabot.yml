@@ -34,7 +34,8 @@ updates:
       prefix: build
       include: scope
   # The PostgreSQL image of the harness. The pull request for a new major version stays red
-  # (PostgresVersionTest) until production runs it and infra/postgres/production says so.
+  # (PostgresVersionTest) until it sets infra/postgres/production to that version as well; after the
+  # merge infra/reconcile.sh upgrades production (infra/postgres-upgrade.sh).
   - package-ecosystem: docker
     directory: /infra/postgres
     schedule:

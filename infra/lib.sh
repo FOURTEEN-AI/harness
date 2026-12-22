@@ -27,6 +27,42 @@ app_exists() {
 }
 
 # The PostgreSQL image of the harness (infra/postgres/Dockerfile) and the major version that
-# production runs (infra/postgres/production, changed after the upgrade of production).
+# production is to run (infra/postgres/production; reconcile.sh upgrades production to it, see
+# postgres-upgrade.sh). POSTGRES_PRODUCTION_MAJOR stands in for the file in the integration test.
 postgres_image() { sed -n 's/^FROM //p' "$(dirname "${BASH_SOURCE[0]}")/postgres/Dockerfile"; }
-postgres_production_major() { tr -d '[:space:]' < "$(dirname "${BASH_SOURCE[0]}")/postgres/production"; }
+postgres_production_major() {
+  if [ -n "${POSTGRES_PRODUCTION_MAJOR:-}" ]; then echo "$POSTGRES_PRODUCTION_MAJOR"; return; fi
+  tr -d '[:space:]' < "$(dirname "${BASH_SOURCE[0]}")/postgres/production"
+}
+
+# The Postgres clusters of an app: <app>-db, built from nothing, and <app>-db-<major>, built by an
+# upgrade. The one whose machine is started is the one in use; an upgrade stops the old one and
+# keeps it for 30 days (reconcile.sh removes it then).
+db_clusters() {
+  local json
+  json=$(flyctl apps list --org "$FLY_ORG" --json) || { echo "flyctl apps list failed" >&2; exit 1; }
+  jq -r --arg a "$1-db" '.[] | (.Name // .name) | select(. == $a or test("^" + $a + "-[0-9]+$"))' <<< "$json"
+}
+db_started() {
+  local json
+  json=$(flyctl machines list --app "$1" --json) || { echo "flyctl machines list --app $1 failed" >&2; exit 1; }
+  jq -e 'any(.[]; .state == "started")' <<< "$json" > /dev/null
+}
+# active_db_app <app>: prints the cluster in use. Exit 1 when flyctl fails, 2 when none is started,
+# 3 when more than one is (an upgrade that stopped half-way: only a human can tell which one
+# DATABASE_URL names).
+active_db_app() {
+  local cluster clusters in_use=()
+  clusters=$(db_clusters "$1") || return 1
+  for cluster in $clusters; do
+    if db_started "$cluster"; then in_use+=("$cluster"); fi
+  done
+  [ "${#in_use[@]}" -gt 0 ] || return 2
+  [ "${#in_use[@]}" -eq 1 ] || { echo "${in_use[*]}"; return 3; }
+  echo "${in_use[0]}"
+}
+# db_major <cluster>: the major version that the cluster runs, empty when it cannot be read.
+db_major() {
+  flyctl ssh console --app "$1" --command "postgres --version" 2> /dev/null \
+    | tr -d '\r' | sed -nE 's/^postgres \(PostgreSQL\) ([0-9]+).*/\1/p' | tail -1 || true
+}

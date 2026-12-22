@@ -61,7 +61,7 @@ cd frontend && pnpm dev
 
 | Check | What fails the build |
 |-------|----------------------|
-| PostgreSQL version | `PostgresVersionTest`: the image of the tests, `compose.yaml` and `infra/` is the one `FROM` line of `infra/postgres/Dockerfile`, and its major version is the one production runs (`infra/postgres/production`). Dependabot proposes a new version in that Dockerfile; the pull request stays red until production is upgraded and `production` says so. No other file names a Postgres image |
+| PostgreSQL version | `PostgresVersionTest`: the image of the tests, `compose.yaml` and `infra/` is the one `FROM` line of `infra/postgres/Dockerfile`, and its major version is the one production is to run (`infra/postgres/production`). Dependabot proposes a new version in that Dockerfile; the pull request stays red until it sets `production` to the same major version. After the merge, `infra/reconcile.sh` upgrades production to it (`infra/postgres-upgrade.sh`: a new cluster, the database read-only for a minute or two, a check of the rows, the switch of `DATABASE_URL`, back to the old cluster when the app is not healthy). No other file names a Postgres image |
 | Tests | JUnit, the API against PostgreSQL (Testcontainers), JGiven acceptance tests (German Stufe and Szenario classes, `src/test/java/.../acceptance`), Cucumber scenarios of the browser (German Gherkin in `frontend/features`, run by Playwright in the `e2e` job; `frontend/cucumber/cucumber-to-jgiven.ts` converts their results so that the JGiven report shows both) |
 | Formatting | Spotless (google-java-format, AOSP style) and Prettier; `./gradlew format` fixes both |
 | Lint | Error Prone (errors in `src/main`, warnings in `src/test`), ESLint and knip for the frontend |

@@ -11,7 +11,6 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 : "${FLY_ORG:?}"
 APP=${APP:-harness-fourteen-it}
-DB_APP=$APP-db
 # The workflows give each run a name of its own (migrate-copy.yml), so two runs never share one.
 SCRATCH=${SCRATCH:-$APP-restore}
 REGION=${REGION:-fra}
@@ -36,12 +35,17 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 if app_exists "$SCRATCH"; then flyctl apps destroy "$SCRATCH" --yes; fi
 
+# The cluster in use, and its major version: a snapshot runs only on the version that wrote it, which
+# is not the one of infra/postgres/production while an upgrade waits (postgres-upgrade.sh).
+DB_APP=$(active_db_app "$APP") || { echo "no single Postgres cluster of $APP is in use" >&2; exit 1; }
+major=$(db_major "$DB_APP")
+[ -n "$major" ] || { echo "could not read the PostgreSQL version of $DB_APP" >&2; exit 1; }
 volume=$(flyctl volumes list --app "$DB_APP" --json | jq -r 'first | .id')
 snapshot=$(flyctl volumes snapshots list "$volume" --app "$DB_APP" --json | jq -r '[.[] | select(.status == "created")] | sort_by(.created_at) | last | .id // empty')
 [ -n "$snapshot" ] || { echo "no snapshot of $volume" >&2; exit 1; }
 
 flyctl postgres create --name "$SCRATCH" --org "$FLY_ORG" --region "$REGION" --initial-cluster-size 1 \
-  --image-ref "flyio/postgres-flex:$(postgres_production_major)" --vm-size shared-cpu-1x --volume-size 1 --snapshot-id "$snapshot" > /dev/null
+  --image-ref "flyio/postgres-flex:$major" --vm-size shared-cpu-1x --volume-size 1 --snapshot-id "$snapshot" > /dev/null
 db=${APP//-/_}
 count=$(flyctl ssh console --app "$SCRATCH" --command \
   "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/$db -Atc \"select count(*) from note\"'" \
