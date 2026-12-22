@@ -525,6 +525,7 @@ jobs:
             build/zap/*.html
             build/zap/*.json
             build/zap/app.log
+            build/zap/dom-xss.log
           retention-days: 7
       # The test of the scan itself (.github/dast.test.sh) runs the scan a second time, so it runs only
       # when something changed that it depends on: the scan and its rules, the way the application
