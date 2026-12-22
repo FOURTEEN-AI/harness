@@ -5,7 +5,7 @@
 # Needs: GH_TOKEN (administration: write), GH_REPO. Prints "changed: ..." per change.
 set -euo pipefail
 : "${GH_TOKEN:?}" "${GH_REPO:?}"
-checks='["analyze (java-kotlin)","analyze (javascript-typescript)","build","commit-messages","dast","harness-integrity","image-scan","license-scan","policy","secret-scan","smells"]'
+checks='["analyze (java-kotlin)","analyze (javascript-typescript)","build","commit-messages","dast","harness-integrity","iast","image-scan","license-scan","policy","secret-scan","smells"]'
 
 current=$(gh api "repos/$GH_REPO/branches/main/protection/required_status_checks")
 if [ "$(jq -c '.contexts | sort' <<< "$current")" != "$checks" ]; then

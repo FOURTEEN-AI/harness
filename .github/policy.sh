@@ -7,5 +7,5 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 conftest verify --policy policy
 conftest test --policy policy --namespace workflow .github/workflows/*.yml
-conftest test --policy policy --namespace dockerfile Dockerfile
+conftest test --policy policy --namespace dockerfile Dockerfile .github/iast/Dockerfile
 conftest test --policy policy --namespace fly fly.toml

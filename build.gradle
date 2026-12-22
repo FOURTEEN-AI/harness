@@ -32,6 +32,20 @@ configurations.configureEach {
 	}
 }
 
+// The IAST scan (.github/iast.sh): src/iast holds routes that are vulnerable on purpose, the self-test
+// of the scan. They are in the jar of `iastProbeJar` only, never in the one of `bootJar`.
+sourceSets {
+	iast {
+		compileClasspath += main.output
+		runtimeClasspath += main.output
+	}
+}
+configurations {
+	iastImplementation.extendsFrom implementation
+	iastRuntimeOnly.extendsFrom runtimeOnly
+	iastAgent
+}
+
 dependencies {
 	implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
 	// Boot 4.2.1 has Jackson 3.1.9; CVE-2026-142546, -142547 and -150521 are fixed in 3.1.10. The
@@ -60,6 +74,13 @@ dependencies {
 	// commit, at least once.
 	implementation platform('org.springframework.modulith:spring-modulith-bom:2.2.0')
 	implementation 'org.springframework.modulith:spring-modulith-starter-jdbc'
+
+	// The Java agent of the IAST scan. Here so that Dependabot updates it; on no classpath.
+	iastAgent 'com.datadoghq:dd-java-agent:1.70.0'
+	// The agent follows a JSON body through Jackson 2 only, not through the Jackson 3 of Boot 4. In the
+	// jar of the scan the bodies are read with Jackson 2 (iast.sh sets the property); the self-test
+	// (POST /iast-probe/body) fails without it. Remove it when the agent knows Jackson 3.
+	iastRuntimeOnly 'org.springframework.boot:spring-boot-jackson2'
 
 	// JSpecify: @NullMarked packages and @Nullable, which NullAway enforces (see compileJava).
 	implementation 'org.jspecify:jspecify:1.0.1'
@@ -112,6 +133,10 @@ tasks.named('compileJava') {
 		check('UnicodeInCode', net.ltgt.gradle.errorprone.CheckSeverity.OFF)
 		option('NullAway:OnlyNullMarked', 'true')
 	}
+}
+
+tasks.named('compileIastJava') {
+	options.errorprone.check('NullAway', net.ltgt.gradle.errorprone.CheckSeverity.OFF)
 }
 
 tasks.named('compileTestJava') {
@@ -255,6 +280,28 @@ tasks.named('jar') {
 }
 tasks.named('bootJar') {
 	archiveFileName = 'notes.jar'
+}
+
+// The agent and the libraries of the probe jar are not a part of the application: not in the SBOM.
+tasks.named('cyclonedxDirectBom') {
+	skipConfigs = ['iast.*']
+}
+
+// What .github/iast.sh needs besides notes.jar: the application plus the vulnerable routes of src/iast,
+// and the agent.
+tasks.register('iastProbeJar', org.springframework.boot.gradle.tasks.bundling.BootJar) {
+	mainClass = 'de.fourteen.notes.Application'
+	targetJavaVersion = java.toolchain.languageVersion.map { JavaVersion.toVersion(it.asInt()) }
+	classpath = sourceSets.iast.runtimeClasspath
+	archiveFileName = 'probe.jar'
+	destinationDirectory = layout.buildDirectory.dir('iast-probe')
+}
+tasks.register('iastFiles', Copy) {
+	from tasks.named('iastProbeJar')
+	from(configurations.iastAgent) {
+		rename { 'dd-java-agent.jar' }
+	}
+	into layout.buildDirectory.dir('iast')
 }
 
 // The React frontend is built with pnpm and served by Spring Boot from classpath:/static.
