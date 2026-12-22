@@ -47,6 +47,7 @@ done
 echo "== 1. from nothing"
 reconcile
 expect_report 'created app'; expect_report 'created Postgres'; expect_report 'attached'
+expect_report 'allocated an IPv6 address'; expect_report 'allocated a shared IPv4 address'
 app_exists "$APP" && app_exists "$APP-db" || fail "app or database missing"
 [ "$(db_memory)" = 512 ] || fail "memory of the database is $(db_memory)"
 
