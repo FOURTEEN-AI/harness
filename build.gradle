@@ -80,6 +80,8 @@ dependencies {
 	// The agent follows a JSON body through Jackson 2 only, not through the Jackson 3 of Boot 4. In the
 	// jar of the scan the bodies are read with Jackson 2 (iast.sh sets the property); the self-test
 	// (POST /iast-probe/body) fails without it. Remove it when the agent knows Jackson 3.
+	// CVE-2026-142546, -142547 and -150521 are fixed in 2.21.10, Boot 4.2.1 has 2.21.9.
+	iastRuntimeOnly platform('com.fasterxml.jackson:jackson-bom:2.21.10')
 	iastRuntimeOnly 'org.springframework.boot:spring-boot-jackson2'
 
 	// JSpecify: @NullMarked packages and @Nullable, which NullAway enforces (see compileJava).
