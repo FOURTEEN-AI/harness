@@ -136,7 +136,8 @@ of Gradle, pnpm, the base image and the GitHub Actions. `dependency-updates.yml`
 the required checks are green and starts the deploy; a red one gets a comment and is not merged.
 `dependabot-rebase.yml` asks Dependabot to rebase a red pull request that is behind `main` and was based on a
 commit of `main` without green CI, once the CI of `main` has passed, so that a fix of `main` reaches the pull
-requests without a human. It runs every night as well. A pull request that is red on a green base fails because
+requests without a human. It also merges a green update that `dependency-updates.yml` left behind because its CI took
+too long, one per run, and asks for a rebase when a required check is newer than the pull request. It runs every night as well. A pull request that is red on a green base fails because
 of its own update: the workflow opens an issue for it, one per pull request, as the GitHub App
 `fourteen-harness-author`.
 

@@ -367,6 +367,7 @@ jobs:
       - run: .github/policy.sh
       # Here and not in `gradle`, because it needs Conftest.
       - run: .github/dependency-fix.test.sh
+      - run: .github/dependabot-sweep.test.sh
       - name: Install actionlint
         run: .devcontainer/install-actionlint.sh "$RUNNER_TEMP/bin"
       - run: .github/actionlint.sh

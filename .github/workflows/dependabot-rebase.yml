@@ -6,12 +6,17 @@ name: Dependabot rebase
 # whose base commit on `main` had no green CI, or on whose base `main` has had a commit that is not a
 # Dependabot update since (a fix for it). A pull request that is red on a green base without such a
 # commit is red because of its own update; a rebase would not help, so the job `issue` opens an issue for the
-# agent (dependency-fix.yml), one per pull request. A green one is left
-# alone (dependency-updates.yml merges it), and so is one that was asked already and that
-# Dependabot has not rebased yet. The nightly run is for days on which nothing reaches `main`.
+# agent (dependency-fix.yml), one per pull request. One that was
+# asked already and that Dependabot has not rebased yet is left alone. The nightly run is for days on which
+# nothing reaches `main`.
+#
+# dependency-updates.yml merges a green one, but gives up when the CI takes too long. What it left behind is
+# merged by the job `merge`; one that never ran a required check, because the check is newer, is rebased.
+# The decisions are in .github/dependabot-sweep.sh (with a test).
 #
 # workflow_run runs the code of `main` and has a token that can comment; no job checks out
-# or runs code of a pull request. The job `rebase` only comments `@dependabot rebase`.
+# or runs code of a pull request. The job `rebase` only comments `@dependabot rebase`, and only the job
+# `merge` may write to the repository.
 #
 # Dependabot refuses the command from `github-actions[bot]`, the author of a comment made with the
 # GITHUB_TOKEN, and says nothing: the step would succeed and nothing would be rebased. So the comment
@@ -43,6 +48,7 @@ jobs:
       pull-requests: write
     outputs:
       broken: ${{ steps.rebase.outputs.broken }}
+      ready: ${{ steps.rebase.outputs.ready }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -54,58 +60,40 @@ jobs:
             echo "::error::The secret DEPENDABOT_REBASE_TOKEN is not set: Dependabot ignores a comment of the GITHUB_TOKEN."
             exit 1
           fi
-      - name: Ask Dependabot to rebase the red pull requests that are behind main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Ask Dependabot to rebase, and find the updates that are broken or were left behind
         id: rebase
+        run: .github/dependabot-sweep.sh
+
+  # One update that is green and that nobody merged: its CI took longer than dependency-updates.yml waits, or
+  # that run failed. Only one, the first that merges: the CI of `main`, started here because a merge with the
+  # GITHUB_TOKEN starts none, begins the next round. No secret and no code of the pull request.
+  merge:
+    needs: rebase
+    if: needs.rebase.outputs.ready != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge one green update and deploy
         run: |
-          broken="$RUNNER_TEMP/broken"
-          : > "$broken"
-          # shellcheck disable=SC2016 # the jq programs are in single quotes on purpose
-          gh pr list --author 'app/dependabot' --state open --limit 100 \
-            --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"' |
-          while read -r pr branch; do
-            behind=$(gh api "repos/$GH_REPO/compare/main...$branch" --jq .behind_by)
-            failed=$(gh pr checks "$pr" --required --json bucket \
-              --jq '[.[] | select(.bucket == "fail" or .bucket == "cancel")] | length' 2>/dev/null || echo 0)
-            if [ "$failed" = 0 ]; then
-              echo "#$pr: behind main by $behind, no failed required check"
-              continue
+          for update in $READY; do
+            if gh pr merge "${update%@*}" --squash --match-head-commit "${update#*@}"; then
+              gh workflow run ci.yml --ref main
+              exit 0
             fi
-            # Red on a green base: the update itself breaks the build, a rebase changes nothing.
-            base=$(gh api "repos/$GH_REPO/compare/main...$branch" --jq .merge_base_commit.sha)
-            runs=$(gh run list --workflow ci.yml --branch main --commit "$base" --json status,conclusion)
-            if [ "$(jq 'any(.[]; .conclusion == "success")' <<< "$runs")" = true ]; then
-              # Only a commit that is not a Dependabot update can have fixed what the update breaks.
-              fixes=$(gh api "repos/$GH_REPO/compare/$base...main" \
-                --jq '[.commits[] | select(.commit.message | startswith("build(deps") | not)] | length')
-              if [ "$fixes" = 0 ]; then
-                echo "#$pr: red on a green base ${base:0:7}, and main has no fix since: its own update fails, the agent takes over"
-                echo "$pr" >> "$broken"
-                continue
-              fi
-              echo "#$pr: red on a green base ${base:0:7}, but main has $fixes commit(s) that are no update since"
-            fi
-            if [ "$behind" = 0 ]; then
-              echo "#$pr: red, but not behind main, whose CI is not green"
-              continue
-            fi
-            if [ "$(jq 'any(.[]; .status != "completed")' <<< "$runs")" = true ]; then
-              echo "#$pr: the CI of its base ${base:0:7} is still running"
-              continue
-            fi
-            # Asked already, and Dependabot has not pushed since: the last request is newer than the head commit.
-            # shellcheck disable=SC2016 # $asked and $head are jq variables, not shell ones
-            pending=$(gh pr view "$pr" --json comments,commits --jq '
-              ([.comments[] | select(.body == "@dependabot rebase") | .createdAt] | max // "") as $asked
-              | (.commits[-1].committedDate) as $head
-              | ($asked != "" and $asked > $head)')
-            if [ "$pending" = true ]; then
-              echo "#$pr: asked already, Dependabot has not rebased yet"
-              continue
-            fi
-            echo "#$pr: behind main by $behind, red, base ${base:0:7}: asking Dependabot to rebase"
-            GH_TOKEN="$REBASE_TOKEN" gh pr comment "$pr" --body "@dependabot rebase"
+            echo "::warning::#${update%@*} is green but could not be merged"
           done
-          echo "broken=$(paste -sd ' ' "$broken")" >> "$GITHUB_OUTPUT"
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          READY: ${{ needs.rebase.outputs.ready }}
 
   # A job of its own: the key of the App (environment agent) is not in the job above. The issue is
   # written with the token of the App, because one of the GITHUB_TOKEN would not start the agent.
