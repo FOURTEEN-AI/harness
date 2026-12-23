@@ -22,7 +22,7 @@ if [ -z "$browser" ]; then
   done
 fi
 if [ -z "$browser" ]; then
-  browser="$(find "$HOME/.cache/ms-playwright" -type f \( -name chrome -o -name headless_shell \) -perm -u+x 2> /dev/null | sort | tail -1)"
+  browser="$(find "$HOME/.cache/ms-playwright" -type f \( -name chrome -o -name chrome-headless-shell -o -name headless_shell \) -perm -u+x 2> /dev/null | sort | tail -1)"
 fi
 if [ -z "$browser" ]; then
   echo "diagrams: no Chrome or Chromium found (set PUPPETEER_EXECUTABLE_PATH)." >&2

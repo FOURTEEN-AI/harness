@@ -21,7 +21,7 @@ sudo apt-get install -y -qq libnspr4 libnss3 libdbus-1-3 libatk1.0-0t64 libatk-b
   libatspi2.0-0t64 libx11-6 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 \
   libxcb1 libxkbcommon0 libasound2t64 fonts-liberation
 
-browser="$(find "$HOME/.cache/ms-playwright" -type f -name headless_shell -perm -u+x | sort | tail -1)"
+browser="$(find "$HOME/.cache/ms-playwright" -type f \( -name chrome-headless-shell -o -name headless_shell \) -perm -u+x | sort | tail -1)"
 [ -n "$browser" ] || { echo "chromium: the download failed" >&2; exit 1; }
 if ldd "$browser" | grep 'not found'; then
   echo "chromium: libraries are missing" >&2
