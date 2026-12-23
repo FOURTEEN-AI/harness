@@ -6,14 +6,15 @@
 #     (build/openapi/openapi.json) and attacks every operation actively (injection, XSS, ...);
 #   - the baseline scan: ZAP crawls the page and judges what it sees passively (headers, cookies,
 #     leaked information). No attack;
-#   - the DOM XSS scan (.github/dast/dom-xss.yaml): ZAP attacks the script of the page in a browser. A
+#   - the DOM XSS scan (.github/dast/dom-xss.yaml): ZAP attacks the script of the pages in a browser. A
 #     scan of its own, because the rule is slow and has nothing to find in the JSON of the API. It
-#     opens only /: a further page with an address of its own has to be added here.
+#     opens every page that .github/dast-pages.sh lists; that script fails for a page it cannot list.
 # Every finding fails, unless .github/zap-rules.tsv ignores its rule with a reason. Needs Docker, the
 # jar (./gradlew bootJar) and the API description (./gradlew test). Reports: build/zap/.
 #   dast.sh                   the three scans
 #   RULES=<file> dast.sh      another rules file (for dast.test.sh)
-#   DOM_PAGE=<file> dast.sh   the DOM XSS scan attacks this HTML file, not the application (for dast.test.sh)
+#   DOM_PAGE=<file> dast.sh   the DOM XSS scan attacks a site with this HTML file as its second page, not
+#                             the application (for dast.test.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -26,6 +27,7 @@ rules=${RULES:-.github/zap-rules.tsv}
 for f in build/libs/notes.jar build/openapi/openapi.json "$rules"; do
   [ -f "$f" ] || { echo "dast: $f is missing (./gradlew bootJar test)" >&2; exit 1; }
 done
+pages=$(.github/dast-pages.sh)
 
 rm -rf "$out"
 mkdir -p "$out"
@@ -33,7 +35,6 @@ cp build/openapi/openapi.json "$out/"
 cp "$rules" "$out/rules.tsv"
 # With a rules file the API scan runs every active rule of ZAP, also the one of the DOM XSS scan.
 { cat "$rules"; printf '40026\tIGNORE\tDOM XSS, which has a scan of its own\n'; } > "$out/api-rules.tsv"
-cp .github/dast/dom-xss.yaml "$out/"
 # The scan runs as the user zap (1000) and writes its reports into this directory.
 chmod 777 "$out"
 
@@ -106,10 +107,10 @@ scan() { # name, rules file, command and arguments
 # that the rule ran. -silent: no update of the add-ons, the rule is the one of the pinned image.
 # The add-on client is removed: it waits more than 10 s for an extension of the browser that the rule
 # does not need.
-dom_xss() { # address of the page
+dom_xss() {
   local code=0 log=$out/dom-xss.log
   # shellcheck disable=SC2016 # expanded in the container
-  zap_run -e TARGET="$1" --entrypoint sh "$zap" -c \
+  zap_run -e SITE="$site" --entrypoint sh "$zap" -c \
     'code=0; "$@" || code=$?; cp /home/zap/.ZAP/zap.log /zap/wrk/dom-xss.log; exit "$code"' _ \
     zap.sh -cmd -silent -autorun /zap/wrk/dom-xss.yaml -addonuninstall client "${zap_config[@]}" || code=$?
   echo "dast: dom-xss scan exit status $code"
@@ -127,22 +128,30 @@ dom_xss() { # address of the page
 }
 
 # One note, so that the page also shows what it draws for a note.
-page=http://dom-app:8080/
+site=http://dom-app:8080
 zap_run --entrypoint curl "$zap" -fsS -o /dev/null -u dev:dev -b XSRF-TOKEN=dast -H 'X-XSRF-TOKEN: dast' \
-  --json '{"text":"dast"}' "${page}api/notes"
+  --json '{"text":"dast"}' "$site/api/notes"
 if [ -n "${DOM_PAGE:-}" ]; then
   mkdir "$out/page"
-  cp "$DOM_PAGE" "$out/page/index.html"
+  echo '<!doctype html><title>First page</title>' > "$out/page/index.html"
+  cp "$DOM_PAGE" "$out/page/second.html"
   zap_run -d --network-alias page --entrypoint python3 "$zap" -m http.server 8000 -d /zap/wrk/page > /dev/null
-  page=http://page:8000/
+  site=http://page:8000
+  pages=$'/\n/second.html'
 fi
+# The plan of the scan with one request for each page.
+echo "dast: the DOM XSS scan opens ${pages//$'\n'/ }"
+while IFS= read -r page; do
+  printf '      - {url: "%s%s", method: GET, responseCode: 200}\n' "$site" "$page"
+done <<< "$pages" > "$out/requests.yaml"
+sed -e "/# PAGES/{r $out/requests.yaml" -e 'd}' .github/dast/dom-xss.yaml > "$out/dom-xss.yaml"
 
 # The scans run at the same time; the output of each is printed in one piece.
 scan api api-rules.tsv zap-api-scan.py -t openapi.json -f openapi -O http://app:8080 > "$out/api.out" 2>&1 &
 api=$!
 scan baseline rules.tsv zap-baseline.py -t http://app:8080/ > "$out/baseline.out" 2>&1 &
 baseline=$!
-dom_xss "$page" > "$out/dom-xss.out" 2>&1 &
+dom_xss > "$out/dom-xss.out" 2>&1 &
 dom=$!
 
 status=0

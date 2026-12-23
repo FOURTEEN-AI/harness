@@ -1,22 +1,21 @@
 # The DOM XSS scan of .github/dast.sh (plan of the ZAP Automation Framework): one active rule, 40026,
-# on one page. TARGET is the address of the page. dast.sh judges the report and the log.
+# on every page of the frontend. SITE is the address of the application; dast.sh puts one request for
+# each page in the place of the line PAGES, and judges the report and the log.
 env:
   contexts:
-    - name: page
-      urls: ["${TARGET}"]
+    - name: site
+      urls: ["${SITE}"]
   parameters:
     failOnError: true
     progressToStdout: true
 jobs:
   - type: requestor
     requests:
-      - url: "${TARGET}"
-        method: GET
-        responseCode: 200
+      # PAGES
   - type: activeScan
     parameters:
-      context: page
-      # Every thread opens a browser of its own; more of them only cost memory for a single page.
+      context: site
+      # Every thread opens a browser of its own; more of them only cost memory for a few pages.
       threadPerHost: 2
     policyDefinition:
       defaultThreshold: "off"

@@ -170,6 +170,8 @@ jobs:
         if: needs.proven.outputs.run == ''
       - run: .github/ui-prose.test.sh
         if: needs.proven.outputs.run == ''
+      - run: .github/dast-pages.test.sh
+        if: needs.proven.outputs.run == ''
       - run: .github/iast.test.sh
         if: needs.proven.outputs.run == ''
       - run: .github/links.sh offline
@@ -536,7 +538,7 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          paths=(.github/dast.sh .github/dast .github/dast.test.sh .github/zap-rules.tsv compose.yaml Dockerfile
+          paths=(.github/dast.sh .github/dast-pages.sh .github/dast .github/dast.test.sh .github/zap-rules.tsv compose.yaml Dockerfile
             src/main/java/de/fourteen/notes/SecurityConfiguration.java)
           if [ -n "${BASE//0/}" ] && git cat-file -e "$BASE^{commit}" 2> /dev/null; then
             changed=$(git diff --name-only "$BASE" HEAD -- "${paths[@]}")
