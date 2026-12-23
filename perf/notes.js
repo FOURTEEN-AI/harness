@@ -23,7 +23,7 @@ const profiles = {
     scenarios: { smoke: { executor: "constant-vus", vus: 1, duration: "30s", exec: "mix" } },
     thresholds: {
       http_req_failed: ["rate<0.01"],
-      http_req_duration: ["p(95)<300"],
+      http_req_duration: ["p(95)<100"],
     },
   },
   load: {
@@ -39,13 +39,14 @@ const profiles = {
         exec: "mix",
       },
     },
-    // Measured with 20 users: p95 1.28 s (create), 1.28 s (list), 1.15 s (count); the budget is
-    // about 1.5 times that.
+    // Measured with 20 users on the GitHub runner (5 valid runs, 2026-12-20 to 2026-12-22), worst p95:
+    // 738 ms (create), 762 ms (list), 724 ms (count); the budget is 1.5 times that, rounded to 50 ms.
+    // Locally p95 reached 1.28 s, so a local run can miss these.
     thresholds: {
       http_req_failed: ["rate<0.01"],
-      "http_req_duration{op:create}": ["p(95)<2000"],
-      "http_req_duration{op:list}": ["p(95)<2000"],
-      "http_req_duration{op:count}": ["p(95)<1800"],
+      "http_req_duration{op:create}": ["p(95)<1100"],
+      "http_req_duration{op:list}": ["p(95)<1150"],
+      "http_req_duration{op:count}": ["p(95)<1100"],
     },
   },
   volume: {
@@ -57,7 +58,7 @@ const profiles = {
     },
     thresholds: {
       http_req_failed: ["rate<0.01"],
-      "http_req_duration{op:list}": ["p(95)<1500"],
+      "http_req_duration{op:list}": ["p(95)<250"],
     },
   },
 };
