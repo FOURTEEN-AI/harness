@@ -34,7 +34,8 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; echo "report:" >&2; cat "$REPORT" >&2; exit 1; }
 expect_report() { grep -q -- "$1" "$REPORT" || fail "the report has no line matching: $1"; }
-reconcile() { : > "$REPORT"; echo "::group::reconcile"; infra/reconcile.sh; echo "::endgroup::"; }
+# "|| return": where the caller handles the failure, set -e is off and the last echo would hide it.
+reconcile() { : > "$REPORT"; echo "::group::reconcile"; infra/reconcile.sh || return; echo "::endgroup::"; }
 db_machine() { flyctl machines list --app "$APP-db" --json | jq -r 'first | .id'; }
 db_memory() { flyctl machines list --app "$APP-db" --json | jq -r 'first | .config.guest.memory_mb'; }
 psql_in() { flyctl ssh console --app "${DB:-$APP-db}" --command "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/${APP//-/_} -c \"$1\"'"; }
@@ -45,7 +46,16 @@ for old in $(flyctl apps list --org "$FLY_ORG" --json | jq -r '.[] | (.Name // .
 done
 
 echo "== 1. from nothing"
-reconcile
+# Fly sometimes times out while it creates the Postgres and leaves a half-made app behind. Only then
+# that app goes and a second run creates it again, once; it adds to the report of the first.
+if ! reconcile; then
+  echo "::endgroup::"
+  expect_report 'allocated a shared IPv4 address'  # the step before the Postgres
+  if grep -q 'created Postgres' "$REPORT"; then fail "reconcile.sh failed after it created the Postgres"; fi
+  echo "::warning::could not create the Postgres $APP-db, trying once more"
+  destroy "$APP-db"
+  infra/reconcile.sh
+fi
 expect_report 'created app'; expect_report 'created Postgres'; expect_report 'attached'
 expect_report 'allocated an IPv6 address'; expect_report 'allocated a shared IPv4 address'
 app_exists "$APP" && app_exists "$APP-db" || fail "app or database missing"
