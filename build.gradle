@@ -29,6 +29,9 @@ configurations.configureEach {
 		if (details.requested.group == 'org.ow2.asm') {
 			details.useVersion '9.11.1' // CVE-2026-112046, fixed in 9.11.1
 		}
+		if (details.requested.group == 'org.apache.commons' && details.requested.name == 'commons-lang3') {
+			details.useVersion '3.22.0' // CVE-2026-159123, -159125 and -159126, fixed in 3.22.0
+		}
 	}
 }
 
