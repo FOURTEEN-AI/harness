@@ -2,7 +2,8 @@
 // 512 MB like on Fly); PROFILE selects the scenario:
 //   smoke   1 user, 30 s: every operation works and is fast on an empty database
 //   load    ramps to 20 users, 2 min: write and read mix; the 3 connections of the pool are the limit
-//   volume  seeds VOLUME notes (default 5000), then reads the list: the cost of GET /api/notes grows with the data
+//   seed    creates VOLUME notes (default 5000, in batches of 100): perf.sh runs it before volume and waits for the outbox
+//   volume  reads the list of the seeded notes: the cost of GET /api/notes grows with the data
 // The thresholds fail the run (exit code 99). They are the budget of the API; a change needs a
 // reason (Harness-Change), like every gate.
 import http from "k6/http";
@@ -12,6 +13,8 @@ import encoding from "k6/encoding";
 const base = __ENV.BASE_URL || "http://app:8080";
 const profile = __ENV.PROFILE || "smoke";
 const volume = Number(__ENV.VOLUME || 5000);
+const batch = 100;
+const batches = Math.ceil(volume / batch);
 const auth = `Basic ${encoding.b64encode("dev:dev")}`;
 // A write needs the CSRF cookie and the same value in the header (SecurityConfiguration).
 const csrf = "perf";
@@ -49,10 +52,19 @@ const profiles = {
       "http_req_duration{op:count}": ["p(95)<1100"],
     },
   },
-  volume: {
+  seed: {
     // Seeding through the API runs at about 8 notes/s on the CI runner (5000 notes: about 10 minutes,
     // the run of 2026-12-22 timed out with 10m at about 4800); the limit leaves room to double that.
-    setupTimeout: "20m",
+    scenarios: {
+      seed: { executor: "shared-iterations", vus: 1, iterations: batches, maxDuration: "20m", exec: "seed" },
+    },
+    // k6 ends at maxDuration without an error, so the number of batches shows that the seed is complete.
+    thresholds: {
+      http_req_failed: ["rate<0.01"],
+      iterations: [`count>=${batches}`],
+    },
+  },
+  volume: {
     scenarios: {
       read: { executor: "constant-vus", vus: 5, duration: "1m", exec: "read" },
     },
@@ -66,19 +78,15 @@ const profiles = {
 export const options = profiles[profile];
 if (!options) throw new Error(`unknown PROFILE ${profile}: ${Object.keys(profiles).join(", ")}`);
 
-export function setup() {
-  if (profile !== "volume") return;
+export function seed() {
   // The seed goes through the API, so the outbox is exercised as well.
-  const batch = 100;
-  for (let done = 0; done < volume; done += batch) {
-    const requests = Array.from({ length: Math.min(batch, volume - done) }, (_, i) => [
-      "POST",
-      `${base}/api/notes`,
-      JSON.stringify({ text: `seed ${done + i}` }),
-      json,
-    ]);
-    for (const r of http.batch(requests)) check(r, { "seeded": (x) => x.status === 201 });
-  }
+  const requests = Array.from({ length: batch }, (_, i) => [
+    "POST",
+    `${base}/api/notes`,
+    JSON.stringify({ text: `seed ${__ITER * batch + i}` }),
+    json,
+  ]);
+  for (const r of http.batch(requests)) check(r, { "seeded": (x) => x.status === 201 });
 }
 
 export function mix() {
