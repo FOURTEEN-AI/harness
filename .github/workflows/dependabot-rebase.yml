@@ -28,6 +28,9 @@ name: Dependabot rebase
 # `merge`) raises no workflow_run. The job `sweep` of ci.yml starts this workflow then.
 #
 # The job `close` closes the issues whose Dependabot pull request is merged or closed.
+#
+# The job `postgres` asks every night whether Fly has published the image of a new major version of PostgreSQL
+# that waits for it, and then starts the agent once more. A human still merges its pull request.
 
 on:
   workflow_run:
@@ -150,6 +153,25 @@ jobs:
           persist-credentials: false
       - name: Close the issues of updates that are done
         run: .github/dependency-fix.sh close-done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  postgres:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Start the agent when Fly has the new PostgreSQL
+        run: .github/dependency-fix.sh retry-postgres
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

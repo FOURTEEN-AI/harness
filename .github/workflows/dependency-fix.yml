@@ -13,7 +13,8 @@ name: Dependency fix
 # When the CI of that pull request is red, the agent runs once more, on its branch. After that, and
 # whenever a run gives nothing, the issue gets a comment and the label needs-human.
 # A human starts it again for an open issue by hand, with its number (Actions, "Run workflow"): when a run
-# failed for a reason outside the update, or when what was missing is there now.
+# failed for a reason outside the update, or when what was missing is there now. dependabot-rebase.yml does the
+# same, once per issue, when Fly has published the image of a new PostgreSQL.
 # The logic is in .github/dependency-fix.sh (with a test).
 
 on:
