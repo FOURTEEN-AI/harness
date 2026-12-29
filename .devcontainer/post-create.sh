@@ -60,3 +60,7 @@ git config rebase.autoStash true
 # standard library (no shlex), so that comes first.
 sudo apt-get install -y -qq libpython3.14-stdlib
 .devcontainer/install-habit-hooks.sh "$HOME/.local/bin"
+
+# bubblewrap and socat: the sandbox in which Claude Code runs commands without its credential
+# (CLAUDE_CODE_SUBPROCESS_ENV_SCRUB in .github/workflows/dependency-fix.yml).
+sudo apt-get install -y -qq bubblewrap socat

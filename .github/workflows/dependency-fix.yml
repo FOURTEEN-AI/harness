@@ -104,6 +104,15 @@ jobs:
         run: |
           npm install -g @devcontainers/cli@0.93.0
           devcontainer up --workspace-folder .
+      # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB runs every command of the agent in bubblewrap, which needs user
+      # namespaces. AppArmor of Ubuntu 24.04 denies them to a program without a profile, in the container
+      # too. The runner is a VM for this job alone. The second command shows that it works, before the
+      # agent costs anything.
+      - name: Let the sandbox of the agent start
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          devcontainer exec --workspace-folder . \
+            bwrap --unshare-user --unshare-pid --dev-bind / / --proc /proc true
       # The allowed tools are listed; nobody is there to answer a question, so every other one is denied.
       # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB keeps the credential of Claude out of the commands that the agent
       # runs (scripts of new package versions among them). The output is the result, not the
