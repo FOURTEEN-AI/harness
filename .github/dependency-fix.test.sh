@@ -79,6 +79,36 @@ echo '{"state":"closed","merged":false}' > "$T/pull.json"
 reset; "$script" close-done > "$T/out" 2>&1
 has "it is closed when its pull request was closed" 'PATCH repos/o/r/issues/12 .*state_reason=not_planned' "$T/calls"
 
+# --- retry-postgres ---
+printf '#!/bin/sh\necho "$*" >> "$T/calls"\nprintf "${HUB:-200}"\n' > "$T/bin/curl"; chmod +x "$T/bin/curl"
+cp "$T/issues.json" "$T/issues.before"
+echo '[{"number":12,"state":"open","body":"<!-- dependency-fix pr=50 dependency=\"postgres in /infra/postgres\" -->"},
+ {"number":13,"state":"open","body":"<!-- dependency-fix pr=51 dependency=\"vite in /frontend\" -->"}]' > "$T/issues.json"
+# retry LABELS VERSION HUB
+retry() {
+  jq -n --argjson l "$1" '{labels: $l}' > "$T/issue.json"
+  jq -n --arg v "$2" '{title: "build(deps): Bump postgres from 18-alpine to \($v) in /infra/postgres"}' > "$T/pull.json"
+  reset; HUB=$3 FLY_IMAGE_RETRY_DELAY=0 "$script" retry-postgres > "$T/out" 2>&1 || check "retry-postgres $*: exit code" no
+}
+human='[{"name":"needs-human"}]' waits='[{"name":"needs-human"},{"name":"waits-for-fly-image"}]'
+start='workflow run' change='workflow run|-X '
+retry "$human" 99-alpine 404
+has "an update without an image on Fly waits for it" 'issues/12/labels .*waits-for-fly-image' "$T/calls"
+has "for the version of the update" 'postgres-flex/tags/99$' "$T/calls"
+lacks "and the agent does not start" "$start" "$T/calls"
+retry "$waits" 99-alpine 404; lacks "it is marked once" "$change" "$T/calls"
+retry "$waits" 99-alpine 200
+has "the agent starts when the image is there" 'workflow run dependency-fix.yml --ref main -f issue=12' "$T/calls"
+has "and only once: the mark is gone" 'DELETE repos/o/r/issues/12/labels/waits-for-fly-image' "$T/calls"
+lacks "another update does not start" 'issue=13' "$T/calls"
+retry "$human" 99-alpine 200; lacks "a handover for another reason stays with the human" "$change" "$T/calls"
+retry "$human" 99-alpine 500; lacks "no answer of Docker Hub is no missing image" "$change" "$T/calls"
+retry "$waits" 99-alpine 500; lacks "and no image" "$change" "$T/calls"
+retry '[]' 99-alpine 404; lacks "nothing happens while the agent works on it" "$change" "$T/calls"
+retry "$waits" 1-alpine 200; lacks "nor for the version that production has" "$change" "$T/calls"
+retry "$waits" latest 200; lacks "nor without a version" "$change" "$T/calls"
+mv "$T/issues.before" "$T/issues.json"
+
 # --- start ---
 issue() { # issue <login> <state> <body> <labels>
   jq -n --arg u "$1" --arg s "$2" --arg b "$3" --argjson l "$4" '{user:{login:$u},state:$s,body:$b,labels:$l}' > "$T/issue.json"

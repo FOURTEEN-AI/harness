@@ -9,8 +9,13 @@
 #       GITHUB_TOKEN starts no workflow.
 #   dependency-fix.sh close-done
 #       Closes every open issue whose Dependabot pull request is merged or closed: nothing is left to do.
+#   dependency-fix.sh retry-postgres
+#       For a new major version of PostgreSQL that the agent gave back to a human. While Fly has no image
+#       of it, the issue gets the label waits-for-fly-image. When the image is there, an issue with that
+#       label starts the agent once more and loses it. One that was handed over with the image there
+#       has another reason, and stays with the human.
 #   dependency-fix.sh start
-#       Decides whether the agent runs, for ISSUE (first run, or started again by hand) or for BRANCH and SHA (its pull
+#       Decides whether the agent runs, for ISSUE (first run, or started again) or for BRANCH and SHA (its pull
 #       request is red: once more, then a human). Only for open issues of the App with the marker.
 #       Outputs: go, issue, pr, attempt, base (the commit the agent starts from), billing.
 #   dependency-fix.sh collect <result.json> <dir> <base>
@@ -33,6 +38,7 @@ app='fourteen-harness-author[bot]'
 marker_re='<!-- dependency-fix pr=([0-9]+) dependency="([^"]*)" -->'
 retry_label=agent-retry
 human_label=needs-human
+fly_label=waits-for-fly-image
 bundle_ref=refs/heads/dependency-fix-result
 
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/stdout}"; }
@@ -118,6 +124,33 @@ close_done() {
   done <<< "$issues"
 }
 
+retry_postgres() {
+  local issues number state pr dependency title major labels production answer
+  production=$(tr -d '[:space:]' < "$root/infra/postgres/production")
+  issues=$(agent_issues)
+  while IFS=$'\t' read -r number state pr dependency; do
+    [ "$state" = open ] && [ "$dependency" = "postgres in /infra/postgres" ] || continue
+    labels=$(gh api "repos/$GH_REPO/issues/$number" --jq '.labels[].name')
+    # Without needs-human the agent still works on it, or its pull request waits for the review.
+    if ! grep -qx "$human_label" <<< "$labels"; then echo "#$number: not with a human"; continue; fi
+    title=$(gh api "repos/$GH_REPO/pulls/$pr" --jq .title)
+    if ! [[ $title =~ \ to\ ([0-9]+)[^\ ]*\ in\ /infra/postgres$ ]]; then echo "#$number: no version in the title of #$pr"; continue; fi
+    major=${BASH_REMATCH[1]}
+    if [ "$major" -le "$production" ]; then echo "#$number: production has PostgreSQL $production already"; continue; fi
+    if answer=$(POSTGRES_PRODUCTION_MAJOR=$major "$root/.github/postgres-fly-image.sh" 2>&1); then
+      if ! grep -qx "$fly_label" <<< "$labels"; then echo "#$number: did not wait for the image, a human decides"; continue; fi
+      gh workflow run dependency-fix.yml --ref main -f "issue=$number"
+      gh api -X DELETE "repos/$GH_REPO/issues/$number/labels/$fly_label" > /dev/null
+      echo "#$number: Fly has PostgreSQL $major, started the agent"
+    elif [[ $answer != *"does not exist (yet)"* ]]; then
+      echo "#$number: Docker Hub did not answer, the next run asks again"
+    else
+      grep -qx "$fly_label" <<< "$labels" || label "$number" "$fly_label" "The agent starts again when Fly has the image"
+      echo "#$number: waits for the image of PostgreSQL $major"
+    fi
+  done <<< "$issues"
+}
+
 start() {
   local number=${ISSUE:-} attempt=1 base issue billing name
   if [ -n "${BRANCH:-}" ]; then
@@ -164,7 +197,7 @@ start() {
   fi
   if [ "$attempt" = 2 ]; then label "$number" "$retry_label" "The agent has had its second run"
   else
-    # Started again by hand: without the labels of the run before, or the second run would not happen.
+    # Started again, by hand or by retry-postgres: without the labels of the run before, or the second run would not happen.
     for name in "$human_label" "$retry_label"; do
       if jq -e --arg l "$name" 'any(.labels[]; .name == $l)' <<< "$issue" > /dev/null; then
         gh api -X DELETE "repos/$GH_REPO/issues/$number/labels/$name" > /dev/null
@@ -278,11 +311,12 @@ publish() {  # publish <dir>; needs ISSUE, PR, ATTEMPT, and check before it
 }
 
 : "${GH_REPO:?}"
-command=${1:?usage: dependency-fix.sh issue|close-done|start|collect|check|publish|give-up}
+command=${1:?usage: dependency-fix.sh issue|close-done|retry-postgres|start|collect|check|publish|give-up}
 shift
 case $command in
   issue) : "${APP_TOKEN:?}"; for pr in "$@"; do create_issue "$pr"; done ;;
   close-done) close_done ;;
+  retry-postgres) retry_postgres ;;
   start) start ;;
   collect) collect "$@" ;;
   check) check "$@" ;;
