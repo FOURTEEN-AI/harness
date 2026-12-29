@@ -66,6 +66,19 @@ reset; "$script" issue 62 > "$T/out" 2>&1
 has "another title is the goal, without a dependency" 'dependency="" -->.*Take over the update "Bump the x -- group with 2 updates"' "$T/calls"
 lacks "and closes nothing" 'PATCH' "$T/calls"
 
+# --- close-done ---
+echo '{"state":"open","merged":false}' > "$T/pull.json"
+reset; "$script" close-done > "$T/out" 2>&1
+lacks "an issue stays open while its pull request is open" '-X ' "$T/calls"
+echo '{"state":"closed","merged":true}' > "$T/pull.json"
+reset; "$script" close-done > "$T/out" 2>&1
+has "it is closed when its pull request is merged" 'PATCH repos/o/r/issues/12 .*state=closed .*state_reason=completed' "$T/calls"
+has "with the reason" 'POST repos/o/r/issues/12/comments .*#50 is merged' "$T/calls"
+lacks "a closed issue, one of somebody else and a pull request are left alone" '-X [A-Z]+ repos/o/r/issues/1[456]' "$T/calls"
+echo '{"state":"closed","merged":false}' > "$T/pull.json"
+reset; "$script" close-done > "$T/out" 2>&1
+has "it is closed when its pull request was closed" 'PATCH repos/o/r/issues/12 .*state_reason=not_planned' "$T/calls"
+
 # --- start ---
 issue() { # issue <login> <state> <body> <labels>
   jq -n --arg u "$1" --arg s "$2" --arg b "$3" --argjson l "$4" '{user:{login:$u},state:$s,body:$b,labels:$l}' > "$T/issue.json"

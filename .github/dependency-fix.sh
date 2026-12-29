@@ -7,6 +7,8 @@
 #       One issue per red Dependabot pull request, never a second one. An open issue for an older
 #       version of the same dependency is closed. Written with APP_TOKEN: an issue made with the
 #       GITHUB_TOKEN starts no workflow.
+#   dependency-fix.sh close-done
+#       Closes every open issue whose Dependabot pull request is merged or closed: nothing is left to do.
 #   dependency-fix.sh start
 #       Decides whether the agent runs, for ISSUE (first run) or for BRANCH and SHA (its pull
 #       request is red: once more, then a human). Only for open issues of the App with the marker.
@@ -96,6 +98,23 @@ stays open; Dependabot closes it when the update is on \`main\`.")
       -f "body=Replaced by #$number, which is for a newer version. A pull request for this issue is not needed any more." > /dev/null
     GH_TOKEN="$APP_TOKEN" gh api -X PATCH "repos/$GH_REPO/issues/$old" -f state=closed -f state_reason=not_planned > /dev/null
     echo "#$pr: closed issue #$old, an older version of $dependency"
+  done <<< "$issues"
+}
+
+close_done() {
+  local issues number state pr dependency pull reason why
+  issues=$(agent_issues)
+  while IFS=$'\t' read -r number state pr dependency; do
+    [ "$state" = open ] || continue
+    pull=$(gh api "repos/$GH_REPO/pulls/$pr" --jq 'if .merged then "merged" else .state end')
+    case $pull in
+      merged) reason=completed why="#$pr is merged, the update is on \`main\`." ;;
+      closed) reason=not_planned why="#$pr was closed without a merge. This issue is not needed any more." ;;
+      *) continue ;;
+    esac
+    gh api -X POST "repos/$GH_REPO/issues/$number/comments" -f "body=$why" > /dev/null
+    gh api -X PATCH "repos/$GH_REPO/issues/$number" -f state=closed -f "state_reason=$reason" > /dev/null
+    echo "closed issue #$number: #$pr is $pull"
   done <<< "$issues"
 }
 
@@ -250,10 +269,11 @@ publish() {  # publish <dir>; needs ISSUE, PR, ATTEMPT, and check before it
 }
 
 : "${GH_REPO:?}"
-command=${1:?usage: dependency-fix.sh issue|start|collect|check|publish|give-up}
+command=${1:?usage: dependency-fix.sh issue|close-done|start|collect|check|publish|give-up}
 shift
 case $command in
   issue) : "${APP_TOKEN:?}"; for pr in "$@"; do create_issue "$pr"; done ;;
+  close-done) close_done ;;
   start) start ;;
   collect) collect "$@" ;;
   check) check "$@" ;;

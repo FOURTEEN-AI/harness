@@ -787,3 +787,21 @@ jobs:
           echo "Released v$version." | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # After a merge of a Dependabot update by a workflow. That run of the CI raises no workflow_run, so the other
+  # updates would wait for the night: dependabot-rebase.yml is started here. A run that a human started
+  # raises it.
+  sweep:
+    needs: [deploy, release]
+    if: >-
+      ${{ !cancelled() && needs.deploy.result == 'success' && github.event_name == 'workflow_dispatch'
+      && github.triggering_actor == 'github-actions[bot]' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run dependabot-rebase.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

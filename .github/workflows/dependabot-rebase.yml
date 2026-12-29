@@ -24,6 +24,11 @@ name: Dependabot rebase
 # repository (this repository only, permission Pull requests: Read and write). The rest of the job
 # keeps the read-only GITHUB_TOKEN.
 
+# A CI that a workflow started with the GITHUB_TOKEN (after a merge by dependency-updates.yml or the job
+# `merge`) raises no workflow_run. The job `sweep` of ci.yml starts this workflow then.
+#
+# The job `close` closes the issues whose Dependabot pull request is merged or closed.
+
 on:
   workflow_run:
     workflows: [CI]
@@ -128,3 +133,23 @@ jobs:
           APP_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
           BROKEN: ${{ needs.rebase.outputs.broken }}
+
+  # After the job `merge`, so that the issue of what it merged is closed as well.
+  close:
+    needs: [rebase, merge]
+    if: ${{ !cancelled() && needs.rebase.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Close the issues of updates that are done
+        run: .github/dependency-fix.sh close-done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
