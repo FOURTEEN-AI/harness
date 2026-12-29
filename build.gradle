@@ -22,7 +22,7 @@ repositories {
 	mavenCentral()
 }
 
-// Security fixes that the Spring Boot BOM does not carry yet (FOSSA, license-scan). Remove them as
+// Security fixes that the Spring Boot BOM does not carry yet (FOSSA, vulnerability-scan). Remove them as
 // soon as Boot ships these versions or newer.
 configurations.configureEach {
 	resolutionStrategy.eachDependency { details ->

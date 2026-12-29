@@ -12,7 +12,7 @@ set -euo pipefail
 # fourteen-harness-reviewer (.github/apps/reviewer.json).
 actions_app=15368
 review_app=6349923
-jobs='["analyze (java-kotlin)","analyze (javascript-typescript)","build","commit-messages","dast","harness-integrity","iast","image-scan","license-scan","policy","secret-scan","smells"]'
+jobs='["analyze (java-kotlin)","analyze (javascript-typescript)","build","commit-messages","dast","harness-integrity","iast","image-scan","license-scan","policy","secret-scan","smells","vulnerability-scan"]'
 reviews='["adr-review"]'
 checks=$(jq -cn --argjson j "$jobs" --argjson r "$reviews" --argjson a "$actions_app" --argjson b "$review_app" \
   '[($j[] | {context: ., app_id: $a}), ($r[] | {context: ., app_id: $b})] | sort_by(.context)')
