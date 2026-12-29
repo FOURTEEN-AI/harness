@@ -31,6 +31,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -78,6 +79,15 @@ jobs:
         run: |
           gh pr merge "$PR" --rebase --match-head-commit "$HEAD_SHA"
           gh workflow run ci.yml --ref main
+      # The code of main, never the one of the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.checks.outputs.failed == '' && steps.checks.outputs.later != 'true'
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Close the issue of the update, if it has one
+        if: steps.checks.outputs.failed == '' && steps.checks.outputs.later != 'true'
+        run: .github/dependency-fix.sh close-done
       - name: Wait for a human
         if: steps.checks.outputs.failed != ''
         run: |
