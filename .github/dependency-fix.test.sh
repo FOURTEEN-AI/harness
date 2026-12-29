@@ -114,6 +114,13 @@ has "there is no third run" '^go=false$' "$T/output"
 has "but a human" 'labels\[\]=needs-human' "$T/calls"
 issue "$bot" open "$good" '[{"name":"agent-retry"},{"name":"needs-human"}]'; begin BRANCH=agent/dependency-12 SHA=headsha
 lacks "who is called once" '-X POST' "$T/calls"
+begin ISSUE=12
+has "a human can start it again" '^go=true$' "$T/output"
+has "and the second run is possible again" 'DELETE repos/o/r/issues/12/labels/agent-retry' "$T/calls"
+has "also without the label for a human" 'DELETE repos/o/r/issues/12/labels/needs-human' "$T/calls"
+begin ISSUE=12/comments
+has "only with a number" '^go=false$' "$T/output"
+lacks "and nothing is asked" 'repos/' "$T/calls"
 begin BRANCH=agent/dependency-12x SHA=headsha
 has "another branch does not start it" '^go=false$' "$T/output"
 

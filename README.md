@@ -157,7 +157,8 @@ checks the form of the bundle, pushes it to `agent/dependency-<issue>` and opens
 human reviews and merges. Because a pull request runs its own workflows before anybody has read them, that job
 pushes a changed workflow only when it gets no more rights: a version of an action from the pull request of
 Dependabot, or other inputs of an action (`policy/agent_workflow.rego`). Any other change of a workflow goes to a human. When its CI is red, the agent runs once more. After that, or when a run gives nothing,
-the issue gets a comment and the label `needs-human`. The deterministic part is `.github/dependency-fix.sh`.
+the issue gets a comment and the label `needs-human`. For an open issue a human can start the agent again
+by hand: `gh workflow run dependency-fix.yml -f issue=<number>`. The deterministic part is `.github/dependency-fix.sh`.
 
 ### Review of the decisions
 
