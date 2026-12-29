@@ -13,12 +13,13 @@ broken="" ready=""
 
 ask_for_rebase() {  # ask_for_rebase <pull request> <why>
   # Asked already, and Dependabot has not pushed since: the last request is newer than the head commit.
+  # It gets a day; Dependabot sometimes never reacts, so an older request is made again.
   # One of the GITHUB_TOKEN does not count, Dependabot refused it.
   # shellcheck disable=SC2016 # $asked and $head are jq variables, not shell ones
   if [ "$(gh pr view "$1" --json comments,commits --jq '
     ([.comments[] | select(.body == "@dependabot rebase" and .author.login != "github-actions") | .createdAt] | max // "") as $asked
     | (.commits[-1].committedDate) as $head
-    | ($asked != "" and $asked > $head)')" = true ]; then
+    | ($asked != "" and $asked > $head and now - ($asked | fromdate) < 86400)')" = true ]; then
     echo "#$1: $2, asked already, Dependabot has not rebased yet"
     return
   fi
