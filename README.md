@@ -90,8 +90,8 @@ Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment with the real
 A check runs in the pull request or on `main`, not in both. The job `proven` (`.github/proven.sh`) compares the Git
 tree of `main` with the one of the merged pull request. When they are the same and its CI was green, `main` only
 builds and signs the jar, checks the migrations and deploys. A direct push, or a pull request that was behind
-`main` when it was merged, runs every check on `main`. CodeQL and `license-scan` run in both: they keep the state of
-`main` in GitHub and in FOSSA. To run everything by hand: `gh workflow run ci.yml --ref main -f full=true`.
+`main` when it was merged, runs every check on `main`. CodeQL and the scans of FOSSA (`license-scan`,
+`vulnerability-scan`) run in both: they keep the state of `main` in GitHub and in FOSSA. To run everything by hand: `gh workflow run ci.yml --ref main -f full=true`.
 
 | Job | Required | What it does |
 |-----|----------|--------------|
@@ -103,7 +103,8 @@ builds and signs the jar, checks the migrations and deploys. A direct push, or a
 | `iast` | yes | the Java agent of Datadog watches the running application from the inside (`.github/iast.sh`) while every operation of the API description is called once, and reports input that reaches SQL, a file or a command. No account and no secret: the findings go to a receiver in the same Docker network. Every finding fails unless `.github/iast-accepted.tsv` accepts it with a reason; so does an operation that the script does not call. Each run tests itself: the routes of `src/iast` are vulnerable on purpose (only in the jar of the scan) and the agent must report them. Locally: `./gradlew bootJar iastFiles test`, then `.github/iast.sh` (needs Docker) |
 | `policy` | yes | OPA policies (`policy/*.rego`, run by Conftest in `.github/policy.sh`) over the workflows (permissions stated, no `pull_request_target`, actions pinned to a commit, a secret only in a job with an environment), the Dockerfile (base image by digest, not root) and `fly.toml` (HTTPS only, health check). The policies have tests of their own (`policy/*_test.rego`). A change of a policy is a change of the harness (`harness-integrity`) |
 | `harness-integrity` | yes | `.github/harness-integrity.sh` (script and list of files from `main`) compares the files of the gates (CI, hooks, policies, check configuration, Vale rules, glossaries, thresholds, baselines) with `main`. Every change needs `Harness-Change: <reason>` in a commit message, and so does every suppression that is added in the code (`@SuppressWarnings`, `eslint-disable`, ...); the review checks the reason. The exception lists (`.github/fossa-accepted.tsv`, `.trivyignore`) are guarded like the other files. The script has a test of its own. Skipped for Dependabot |
-| `license-scan` | yes | FOSSA (`.fossa.yml`): analyzes the Gradle and pnpm dependencies and fails on a violation of the license policy. Needs the secret `FOSSA_API_KEY`, also as Dependabot secret. An accepted finding is listed in `.github/fossa-accepted.tsv` with a reason, and `.github/fossa-ignore.sh` ignores it in FOSSA before the test, also for a new version of the package with the same licence; a new licence or package fails until it is listed |
+| `license-scan` | yes | the licences of the Gradle and pnpm dependencies against the policy in FOSSA (`.fossa.yml`). The job `dependency-analysis` uploads the dependencies once for this check and `vulnerability-scan`; `.github/fossa-issues.sh` reads the issues by category and fails when the analysis did not finish. Needs the secret `FOSSA_API_KEY`, also as Dependabot secret. An accepted finding is listed in `.github/fossa-accepted.tsv` with a reason, and `.github/fossa-ignore.sh` ignores it in FOSSA before the check, also for a new version of the package with the same licence; a new licence or package fails until it is listed |
+| `vulnerability-scan` | yes | the known vulnerabilities (and the quality issues, if switched on) that FOSSA finds in the same dependencies, transitive ones too. Trivy does not replace it: its database lacked known vulnerabilities of Maven packages that FOSSA reports |
 | `commit-messages` | | every commit of a pull request is a Conventional Commit (`.github/release.sh lint`). Skipped for Dependabot |
 | `deploy` | | on `main` only, after `build`, `image-scan`, `dast`, `iast` and `policy`: `flyctl deploy` |
 | `release` | | on `main` only, after `deploy`: tags the deployed commit with the next Semantic Version and creates the GitHub release (see Versions) |
@@ -134,7 +135,7 @@ release with generated notes. `version` in `build.gradle` stays a development pl
 
 | Workflow | What it does |
 |----------|--------------|
-| `image-scan-nightly.yml` | scans the pinned base image and keeps one issue "Vulnerabilities in the base image" while there are findings |
+| `vulnerabilities-nightly.yml` | scans the pinned base image (Trivy) and the dependencies of `main` (FOSSA) and keeps one issue "Known vulnerabilities" while there are findings |
 | `links-nightly.yml` | checks every URL of the Markdown files and the live app (logged in) and keeps one issue "Broken links" while there are findings |
 
 ### Dependencies

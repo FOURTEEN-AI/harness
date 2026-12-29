@@ -580,17 +580,18 @@ jobs:
             build/iast/app.log
           retention-days: 7
 
-  # Licenses of the dependencies (Gradle and pnpm) against the policy in FOSSA: analyzes the
-  # project, uploads the dependency list and fails on a policy violation. Needs the secret
-  # FOSSA_API_KEY (a full access API token of FOSSA), also as a Dependabot secret, which is the only
-  # store that Dependabot's pull requests can read. An accepted finding is listed in
-  # .github/fossa-accepted.tsv with a reason, and fossa-ignore.sh ignores it in FOSSA. A new version
-  # of a listed package with the same licence is ignored too; a new licence or a new package fails
-  # the scan until someone lists it.
-  license-scan:
+  # The dependencies (Gradle and pnpm) in FOSSA: uploads the list once and waits for the issues.
+  # license-scan and vulnerability-scan judge them. Needs the secret FOSSA_API_KEY (a full access
+  # API token of FOSSA), also as a Dependabot secret, which is the only store that Dependabot's pull
+  # requests can read. An accepted licence is listed in .github/fossa-accepted.tsv with a reason, and
+  # fossa-ignore.sh ignores it in FOSSA. A new version of a listed package with the same licence is
+  # ignored too; a new licence or a new package fails license-scan until someone lists it.
+  dependency-analysis:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      test: ${{ steps.test.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -602,8 +603,8 @@ jobs:
         with:
           api-key: ${{ secrets.FOSSA_API_KEY }}
       # FOSSA computes the issues after the upload; this test waits for them. Its result does not
-      # count: the findings in .github/fossa-accepted.tsv are ignored next, and the test after
-      # that decides.
+      # count: the accepted licences are ignored next. The outcome of the test after that goes to
+      # fossa-issues.sh: a failed test for which FOSSA lists no issue fails both checks.
       - uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
         continue-on-error: true
         with:
@@ -614,9 +615,46 @@ jobs:
         env:
           FOSSA_API_TOKEN: ${{ secrets.FOSSA_API_KEY }}
       - uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
+        id: test
+        continue-on-error: true
         with:
           api-key: ${{ secrets.FOSSA_API_KEY }}
           run-tests: true
+
+  # The licences of the dependencies against the policy in FOSSA. Not skipped when the analysis fails,
+  # because GitHub counts a skipped required check as passed: without its outcome the script fails.
+  license-scan:
+    needs: dependency-analysis
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: .github/fossa-issues.test.sh
+      - run: .github/fossa-issues.sh licensing | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        env:
+          FOSSA_API_TOKEN: ${{ secrets.FOSSA_API_KEY }}
+          TEST_OUTCOME: ${{ needs.dependency-analysis.outputs.test }}
+
+  # Known vulnerabilities of the dependencies, and what FOSSA calls quality (when the project has it
+  # switched on), so that no category is left out. main is scanned again every night
+  # (vulnerabilities-nightly.yml).
+  vulnerability-scan:
+    needs: dependency-analysis
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: .github/fossa-issues.test.sh
+      - run: .github/fossa-issues.sh vulnerability quality | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        env:
+          FOSSA_API_TOKEN: ${{ secrets.FOSSA_API_KEY }}
+          TEST_OUTCOME: ${{ needs.dependency-analysis.outputs.test }}
 
   # Signs the jar that deploy ships: SLSA build provenance (which workflow, commit and runner built
   # it) and its SBOM, both as attestations of GitHub (Sigstore). Only on main, never for the code

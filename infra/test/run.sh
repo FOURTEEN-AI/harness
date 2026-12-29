@@ -154,7 +154,7 @@ t_reconcile_adds_the_certificate() {
 
 # checks_right [jq]: the required checks as they should be, changed by a jq filter.
 checks_right() {
-  on gh 'api repos/*required_status_checks' "$(jq -cn '["smells","analyze (javascript-typescript)","analyze (java-kotlin)","build","secret-scan","policy","license-scan","image-scan","harness-integrity","iast","dast","commit-messages"]
+  on gh 'api repos/*required_status_checks' "$(jq -cn '["smells","analyze (javascript-typescript)","analyze (java-kotlin)","build","secret-scan","policy","license-scan","image-scan","harness-integrity","iast","dast","commit-messages","vulnerability-scan"]
     | {strict: false, checks: (map({context: ., app_id: 15368}) + [{context: "adr-review", app_id: 6349923}])} | '"${1:-.}")"
 }
 environment_right() {

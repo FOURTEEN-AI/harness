@@ -1,0 +1,85 @@
+name: Vulnerabilities nightly
+
+# New vulnerabilities appear against unchanged code. Trivy scans the base image that the Dockerfile
+# pins by digest (the jar adds no OS packages), FOSSA the dependencies of main (Gradle and pnpm).
+# Opens or updates one issue while there are findings and closes it when they are gone; when a scan
+# fails, the issue stays as it is. Licences are not here: they change only with a dependency, and
+# license-scan checks every pull request. Never touches a deploy.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: Known vulnerabilities
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Trivy
+        run: .devcontainer/install-trivy.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Scan the pinned base image
+        run: |
+          image=$(sed -n 's/^FROM \([^ ]*\).*/\1/p' Dockerfile | head -1)
+          trivy image --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore --no-progress --format json --output "$RUNNER_TEMP/trivy.json" "$image"
+          jq -r '.Results[]?.Vulnerabilities[]?
+            | "- \(.Severity) \(.VulnerabilityID): `\(.PkgName)` \(.InstalledVersion), fixed in \(.FixedVersion)"' \
+            "$RUNNER_TEMP/trivy.json" > "$RUNNER_TEMP/image.md"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Analyze the dependencies
+        uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
+        with:
+          api-key: ${{ secrets.FOSSA_API_KEY }}
+      # Waits for the issues; fossa-issues.sh reads them.
+      - name: Wait for the issues of FOSSA
+        id: test
+        continue-on-error: true
+        uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # v2
+        with:
+          api-key: ${{ secrets.FOSSA_API_KEY }}
+          run-tests: true
+      - name: Read the vulnerabilities of the dependencies
+        env:
+          FOSSA_API_TOKEN: ${{ secrets.FOSSA_API_KEY }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+        run: |
+          # 0 no issue, 1 issues, anything else is a failure of the scan itself.
+          status=0
+          .github/fossa-issues.sh vulnerability quality > "$RUNNER_TEMP/dependencies.md" || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+      - name: Open, update or close the issue
+        run: |
+          cd "$RUNNER_TEMP"
+          section() { # <title> <file> <fix>
+            [ -s "$2" ] || return 0
+            printf '## %s\n\n%s\n\nFix: %s\n\n' "$1" "$(cat "$2")" "$3"
+          }
+          {
+            section "Base image (Trivy)" image.md \
+              "a newer base image (Dependabot opens the pull request), or an entry with reason and expiry in \`.trivyignore\`."
+            section "Dependencies (FOSSA)" dependencies.md \
+              "the fixed version. For a transitive dependency, pin it in \`build.gradle\` or in the overrides of pnpm."
+          } > findings.md
+          { echo "Nightly scan of \`main\` ($GITHUB_SHA)."; echo; cat findings.md; } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+          export GH_REPO="$GITHUB_REPOSITORY"
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")] | first | .number // empty")
+          if [ ! -s findings.md ]; then
+            [ -z "$number" ] || gh issue close "$number" --comment "No findings in the last nightly scan."
+          elif [ -n "$number" ]; then
+            gh issue edit "$number" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md
+          fi
