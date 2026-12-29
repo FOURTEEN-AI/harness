@@ -1,9 +1,9 @@
 ---
-name: grill-me
-description: Interview the user relentlessly about a plan or design until reaching shared understanding, resolving each branch of the decision tree. Use when user wants to stress-test a plan, get grilled on their design, or mentions "grill me".
+name: "grill-me"
+description: Interview the user relentlessly about a goal, plan or design until reaching shared understanding, resolving each branch of the decision tree. Use when user wants to concretize a goal, stress-test a plan, get grilled on their design, or mentions "grill me".
 ---
 
-Interview the user relentlessly about every aspect of their plan until you reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one.
+Interview the user relentlessly about every aspect of their goal or plan until you reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one.
 
 ## How to ask questions
 
