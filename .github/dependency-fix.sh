@@ -10,7 +10,7 @@
 #   dependency-fix.sh close-done
 #       Closes every open issue whose Dependabot pull request is merged or closed: nothing is left to do.
 #   dependency-fix.sh start
-#       Decides whether the agent runs, for ISSUE (first run) or for BRANCH and SHA (its pull
+#       Decides whether the agent runs, for ISSUE (first run, or started again by hand) or for BRANCH and SHA (its pull
 #       request is red: once more, then a human). Only for open issues of the App with the marker.
 #       Outputs: go, issue, pr, attempt, base (the commit the agent starts from), billing.
 #   dependency-fix.sh collect <result.json> <dir> <base>
@@ -119,12 +119,13 @@ close_done() {
 }
 
 start() {
-  local number=${ISSUE:-} attempt=1 base issue billing
+  local number=${ISSUE:-} attempt=1 base issue billing name
   if [ -n "${BRANCH:-}" ]; then
     [[ $BRANCH =~ ^agent/dependency-([0-9]+)$ ]] || { echo "$BRANCH is no branch of the agent"; output go false; return; }
     number=${BASH_REMATCH[1]}
     attempt=2
   fi
+  [[ $number =~ ^[1-9][0-9]*$ ]] || { echo "\"$number\" is no number of an issue"; output go false; return 1; }
   issue=$(gh api "repos/$GH_REPO/issues/$number")
   # The repository is public: everybody can open an issue, and only the App starts the agent.
   if [ "$(jq -r .user.login <<< "$issue")" != "$app" ] || [ "$(jq -r .state <<< "$issue")" != open ] \
@@ -161,7 +162,15 @@ start() {
     output go false
     exit 1
   fi
-  [ "$attempt" = 1 ] || label "$number" "$retry_label" "The agent has had its second run"
+  if [ "$attempt" = 2 ]; then label "$number" "$retry_label" "The agent has had its second run"
+  else
+    # Started again by hand: without the labels of the run before, or the second run would not happen.
+    for name in "$human_label" "$retry_label"; do
+      if jq -e --arg l "$name" 'any(.labels[]; .name == $l)' <<< "$issue" > /dev/null; then
+        gh api -X DELETE "repos/$GH_REPO/issues/$number/labels/$name" > /dev/null
+      fi
+    done
+  fi
   output billing "$billing"
   output base "$base"
   output go true
