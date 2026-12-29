@@ -7,7 +7,7 @@ name: Dependabot rebase
 # Dependabot update since (a fix for it). A pull request that is red on a green base without such a
 # commit is red because of its own update; a rebase would not help, so the job `issue` opens an issue for the
 # agent (dependency-fix.yml), one per pull request. One that was
-# asked already and that Dependabot has not rebased yet is left alone. The nightly run is for days on which
+# asked already and that Dependabot has not rebased yet is left alone for a day, then asked again. The nightly run is for days on which
 # nothing reaches `main`.
 #
 # dependency-updates.yml merges a green one, but gives up when the CI takes too long. What it left behind is

@@ -32,7 +32,7 @@ expect() {
   : > "$T/calls"; : > "$T/output"
   jq -n '{list: [{number: 5, headRefName: "dependabot/x"}], checks: [{bucket: "pass"}], runs: [{status: "completed"}],
     view: {headRefOid: "abc", mergeStateStatus: "CLEAN", comments: [],
-      commits: [{committedDate: "2026-01-02", authors: [{login: "dependabot[bot]"}]}]},
+      commits: [{committedDate: "2026-01-02T00:00:00Z", authors: [{login: "dependabot[bot]"}]}]},
     main_runs: [{status: "completed", conclusion: "success"}],
     compare: {behind_by: 2, merge_base_commit: {sha: "basesha"}}, since: {commits: []}}' | jq "$5" > "$T/state.json"
   local asked=no code
@@ -43,6 +43,7 @@ expect() {
   else echo "FAIL $1"; cat "$T/out" "$T/output" | sed 's/^/  /'; failed=1; fi
 }
 red='.checks = [{bucket: "fail"}]'
+ago() { jq -nr --argjson hours "$1" 'now - $hours * 3600 | floor | todate'; }
 request() { echo ".view.comments = [{body: \"@dependabot rebase\", createdAt: \"$1\", author: {login: \"$2\"}}]"; }
 
 expect "a green one that was left behind is merged" "" "5@abc" no .
@@ -54,9 +55,10 @@ expect "one with a conflict is left alone" "" "" no '.view.mergeStateStatus = "D
 expect "a state that stays unknown is left alone" "" "" no '.view.mergeStateStatus = "UNKNOWN"'
 expect "a missing required check asks for a rebase" "" "" yes '.view.mergeStateStatus = "BLOCKED"'
 expect "but not while a workflow runs" "" "" no '.view.mergeStateStatus = "BLOCKED" | .runs[0].status = "queued"'
-expect "and only once" "" "" no ".view.mergeStateStatus = \"BLOCKED\" | $(request 2026-01-03 somebody)"
-expect "a request that Dependabot refused does not count" "" "" yes ".view.mergeStateStatus = \"BLOCKED\" | $(request 2026-01-03 github-actions)"
-expect "a request before the last push does not count" "" "" yes ".view.mergeStateStatus = \"BLOCKED\" | $(request 2026-01-01 somebody)"
+expect "and only once a day" "" "" no ".view.mergeStateStatus = \"BLOCKED\" | $(request "$(ago 23)" somebody)"
+expect "a request that Dependabot ignored for a day is made again" "" "" yes ".view.mergeStateStatus = \"BLOCKED\" | $(request "$(ago 25)" somebody)"
+expect "a request that Dependabot refused does not count" "" "" yes ".view.mergeStateStatus = \"BLOCKED\" | $(request "$(ago 1)" github-actions)"
+expect "a request before the last push does not count" "" "" yes ".view.mergeStateStatus = \"BLOCKED\" | $(request "$(ago 1)" somebody) | .view.commits[0].committedDate = \"$(ago 0)\""
 expect "red on a green base goes to the agent" "5" "" no "$red"
 expect "red with a fix on main is rebased" "" "" yes "$red | .since.commits = [{commit: {message: \"fix: x\"}}]"
 expect "another update on main is no fix" "5" "" no "$red | .since.commits = [{commit: {message: \"build(deps): y\"}}]"
