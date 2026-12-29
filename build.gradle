@@ -115,7 +115,7 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	// OpenApiSpecTest writes the API description that frontend/src/api.d.ts is generated from. Test
 	// classpath only: production serves no API description.
-	testImplementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0'
+	testImplementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.1'
 	// @Operation, @Tag and @OpenAPIDefinition describe the API (api-contract-lint). Compile time only:
 	// production serves no API description, and a missing annotation class is ignored at run time.
 	compileOnly 'io.swagger.core.v3:swagger-annotations:3.0.0'
