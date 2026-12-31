@@ -136,7 +136,7 @@ release with generated notes. `version` in `build.gradle` stays a development pl
 | Workflow | What it does |
 |----------|--------------|
 | `vulnerabilities-nightly.yml` | scans the pinned base image (Trivy) and the dependencies of `main` (FOSSA) and keeps one issue "Known vulnerabilities" while there are findings |
-| `links-nightly.yml` | checks every URL of the Markdown files and the live app (logged in) and keeps one issue "Broken links" while there are findings |
+| `links-nightly.yml` | checks every URL of the Markdown files and the live app (logged in) and keeps one issue "Broken links" while there are findings or the check itself fails |
 
 ### Dependencies
 
