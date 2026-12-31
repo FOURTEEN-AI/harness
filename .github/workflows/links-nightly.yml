@@ -2,7 +2,8 @@ name: Links nightly
 
 # Links rot without a commit. Checks every URL of the Markdown files and
 # the live app, logged in. Opens or updates one issue while there are
-# findings and closes it when they are gone. Never touches a deploy. Runs only code of `main`.
+# findings, or when the check itself failed, and closes it when all links work.
+# Never touches a deploy. Runs only code of `main`.
 
 on:
   schedule:
@@ -18,6 +19,7 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       TITLE: Broken links
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -38,12 +40,21 @@ jobs:
             2) echo "broken=true" >> "$GITHUB_ENV" ;;
             *) echo "lychee failed with status $status" >&2; exit 1 ;;
           esac
+      # Also after a failed step: then `broken` is not set.
       - name: Open, update or close the issue
+        if: ${{ !cancelled() }}
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
             --jq "[.[] | select(.title == \"$TITLE\")] | first | .number // empty")
           if [ "$broken" = false ]; then
             [ -z "$number" ] || gh issue close "$number" --comment "No broken links in the last nightly check."
+          elif [ "$broken" != true ]; then
+            # No result about the links: the findings of an open issue stay.
+            message="The nightly link check itself failed, so the links are not checked: $RUN_URL"
+            if [ -n "$number" ]; then gh issue comment "$number" --body "$message"
+            else gh issue create --title "$TITLE" --body "$message"; fi
           else
             {
               echo "Nightly check of the Markdown files and of the live app (\`.github/links.sh online\`)."

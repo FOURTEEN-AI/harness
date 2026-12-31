@@ -8,27 +8,34 @@ T=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$T"' EXIT
 
 # live: needs the login (user:secret), serves a page with a good and a dead link, one to the
-# external site and the report. external: free, records whether a login arrived.
+# external site and the report. external: free, records whether a login arrived. starting: the live
+# app after a cold start, the first two requests get a 503.
 cat > "$T/servers.mjs" <<'JS'
 import http from "node:http";
 import fs from "node:fs";
-const [dir, livePort, extPort] = process.argv.slice(2);
+const [dir, livePort, extPort, startingPort] = process.argv.slice(2);
 const login = "Basic " + Buffer.from("user:secret").toString("base64");
-http.createServer((req, res) => {
+const app = (req, res) => {
   if (req.headers.authorization !== login) { res.writeHead(401).end(); return; }
   const pages = {
     "/": `<a href="/missing">dead</a> <a href="http://127.0.0.1:${extPort}/ok">ext</a>`,
   };
   if (pages[req.url]) res.writeHead(200, { "content-type": "text/html" }).end(pages[req.url]);
   else res.writeHead(404).end();
-}).listen(Number(livePort), "127.0.0.1");
+};
+http.createServer(app).listen(Number(livePort), "127.0.0.1");
+let requests = 0;
+http.createServer((req, res) => {
+  if (++requests <= 2) res.writeHead(503).end();
+  else app(req, res);
+}).listen(Number(startingPort), "127.0.0.1");
 http.createServer((req, res) => {
   if (req.headers.authorization) fs.writeFileSync(`${dir}/leaked`, "yes");
   res.writeHead(req.url === "/ok" ? 200 : 404, { "content-type": "text/html" }).end("<p>ok</p>");
 }).listen(Number(extPort), "127.0.0.1");
 JS
-live=18431 ext=18432
-node "$T/servers.mjs" "$T" $live $ext &
+live=18431 ext=18432 starting=18433 closed=18434
+node "$T/servers.mjs" "$T" $live $ext $starting &
 for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$ext/ok" && break; sleep 0.1; done
 
 mkdir -p "$T/docs"
@@ -61,6 +68,16 @@ rm -f "$T/leaked"
 LIVE_URL="http://127.0.0.1:$live" LIVE_LOGIN_NAME=user LIVE_LOGIN_PASSWORD=secret \
   "$root/.github/links.sh" online "$T/docs/other.md" > /dev/null; status=$?
 [ $status -ne 0 ] && has '/missing' && ! has '/ok' && ! has 401 && check "$name" ok || check "$name" fail
+
+name="live app that is still starting: waits, then reports its dead link"
+LIVE_URL="http://127.0.0.1:$starting" LIVE_LOGIN_NAME=user LIVE_LOGIN_PASSWORD=secret \
+  "$root/.github/links.sh" online "$T/docs/other.md" > /dev/null; status=$?
+[ $status -eq 2 ] && has '/missing' && ! has 503 && check "$name" ok || check "$name" fail
+
+name="live app that never answers: the check fails, no finding"
+message=$(LIVE_WAIT=1 LIVE_URL="http://127.0.0.1:$closed" LIVE_LOGIN_NAME=user LIVE_LOGIN_PASSWORD=secret \
+  "$root/.github/links.sh" online "$T/docs/other.md" 2>&1 > /dev/null); status=$?
+[ $status -eq 1 ] && [[ $message == *"does not answer"* ]] && check "$name" ok || check "$name" fail
 
 name="the login is not sent to another host"
 [ ! -e "$T/leaked" ] && check "$name" ok || check "$name" fail
