@@ -13,6 +13,7 @@ export APP=${APP:-harness-infratest-${GITHUB_RUN_ID:-$RANDOM$RANDOM}}
 export LOGIN_NAME=test LOGIN_PASSWORD=test-not-real
 # The copy starts one major version below the file, so that step 7 can upgrade it.
 target_major=$(postgres_production_major)
+memory=$(postgres_memory)
 export POSTGRES_PRODUCTION_MAJOR=$((target_major - 1))
 REPORT=$(mktemp)
 export DOMAIN="" REPORT
@@ -59,19 +60,19 @@ fi
 expect_report 'created app'; expect_report 'created Postgres'; expect_report 'attached'
 expect_report 'allocated an IPv6 address'; expect_report 'allocated a shared IPv4 address'
 app_exists "$APP" && app_exists "$APP-db" || fail "app or database missing"
-[ "$(db_memory)" = 512 ] || fail "memory of the database is $(db_memory)"
+[ "$(db_memory)" = "$memory" ] || fail "memory of the database is $(db_memory)"
 
 echo "== 2. a second run changes nothing"
 reconcile
 [ ! -s "$REPORT" ] || fail "the second run changed something"
 
 echo "== 3. drift is repaired"
-flyctl machine update "$(db_machine)" --app "$APP-db" --vm-memory 256 --yes > /dev/null
+flyctl machine update "$(db_machine)" --app "$APP-db" --vm-memory $((memory + 256)) --yes > /dev/null
 for _ in 1 2; do flyctl machine run nginx:alpine --app "$APP" --region fra --vm-memory 256 > /dev/null; done
 [ "$(flyctl machines list --app "$APP" --json | jq length)" -eq 2 ] || fail "no second machine to repair"
 reconcile
 expect_report 'memory of'; expect_report 'extra machine'
-[ "$(db_memory)" = 512 ] || fail "memory of the database is $(db_memory)"
+[ "$(db_memory)" = "$memory" ] || fail "memory of the database is $(db_memory)"
 [ "$(flyctl machines list --app "$APP" --json | jq length)" -eq 1 ] || fail "more than one machine left"
 reconcile
 [ ! -s "$REPORT" ] || fail "the run after the repair changed something"

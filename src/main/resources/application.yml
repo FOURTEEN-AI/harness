@@ -10,7 +10,7 @@ spring:
   flyway:
     locations: classpath:de/fourteen/notes/*/migration
     baseline-on-migrate: true
-  # One small Postgres (512 MB RAM); keep the app's share small.
+  # One small Postgres (its memory: compose.yaml); keep the app's share small.
   datasource:
     hikari:
       maximum-pool-size: 3

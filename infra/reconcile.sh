@@ -40,15 +40,16 @@ else
   fi
 fi
 
-# 2. The Postgres cluster: one small machine, 1 GB volume, 512 MB RAM, snapshots for 30 days.
+# 2. The Postgres cluster: one small machine, 1 GB volume, the memory of compose.yaml, snapshots for 30 days.
 # The output holds credentials, so it is dropped; the app gets its own user in step 3. The cluster in
 # use is the one whose machine is started (db_clusters in lib.sh): <app>-db, or <app>-db-<major>
 # after an upgrade. A cluster on an older major version than infra/postgres/production is upgraded
 # (postgres-upgrade.sh: a move to a new cluster); on a newer one it is reported, there is no way back.
+memory=$(postgres_memory)
 if [ -z "$(db_clusters "$APP")" ]; then
   flyctl postgres create --name "$DB_APP" --org "$FLY_ORG" --region "$REGION" \
     --initial-cluster-size 1 --image-ref "flyio/postgres-flex:$(postgres_production_major)" \
-    --vm-size shared-cpu-1x --vm-memory 512 --volume-size 1 > /dev/null
+    --vm-size shared-cpu-1x --vm-memory "$memory" --volume-size 1 > /dev/null
   changed "created Postgres $DB_APP"
   status=0; active=$DB_APP
 else
@@ -74,9 +75,9 @@ if [ -n "$DB_APP" ]; then
 fi
 if [ -n "$DB_APP" ]; then
   machine=$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .id')
-  if [ "$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .config.guest.memory_mb')" != 512 ]; then
-    flyctl machine update "$machine" --app "$DB_APP" --vm-memory 512 --yes
-    changed "set the memory of $DB_APP to 512 MB"
+  if [ "$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .config.guest.memory_mb')" != "$memory" ]; then
+    flyctl machine update "$machine" --app "$DB_APP" --vm-memory "$memory" --yes
+    changed "set the memory of $DB_APP to $memory MB"
   fi
   volumes=$(flyctl volumes list --app "$DB_APP" --json)
   volume=$(jq -r 'first | .id' <<< "$volumes")

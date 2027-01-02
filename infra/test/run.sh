@@ -6,6 +6,7 @@
 set -uo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 failed=0
+memory=$(source "$root/infra/lib.sh"; postgres_memory) || exit 1
 
 setup() {
   T=$(mktemp -d); CALLS=$T/calls; RESPONSES=$T/responses; : > "$CALLS"; : > "$RESPONSES"; n=0
@@ -22,7 +23,7 @@ writes='apps create|postgres create|machine update|machines destroy|postgres att
 healthy() {
   on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"66.0.0.1","Type":"shared_v4"}]'
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":'"$memory"'}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
@@ -37,6 +38,16 @@ t_flyctl_is_repeated_after_a_401_and_not_after_another_error() {
   : > "$CALLS"; : > "$RESPONSES"; on flyctl 'apps list*' FAIL401
   flyctl apps list > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
   [ "$(grep -c 'apps list' "$CALLS")" -eq 3 ] || { echo "  not repeated three times: $(cat "$CALLS")"; return 1; }
+}
+
+t_the_memory_of_the_database_is_the_one_of_the_service_db_in_compose_yaml() {
+  mkdir -p "$T/infra"; cp "$root/infra/lib.sh" "$T/infra/"; source "$T/infra/lib.sh"
+  printf 'services:\n  app:\n    mem_limit: 1024m\n  db:\n    # a comment\n    mem_limit: 768m\n  other:\n    mem_limit: 128m\n' > "$T/compose.yaml"
+  [ "$(postgres_memory)" = 768 ] || { echo "  read: $(postgres_memory)"; return 1; }
+  for limit in '' 'mem_limit: 1g'; do
+    printf 'services:\n  app:\n    mem_limit: 1024m\n  db:\n    build: x\n    %s\n' "$limit" > "$T/compose.yaml"
+    if postgres_memory > /dev/null 2>&1; then echo "  accepted: '$limit'"; return 1; fi
+  done
 }
 
 t_scripts_are_executable() { for f in "$root"/infra/*.sh "$root"/infra/test/*.sh; do [ -x "$f" ] || { echo "  not executable: $f"; return 1; }; done; }
@@ -57,20 +68,20 @@ t_reconcile_reports_a_newer_postgres_version_than_the_file_says_and_does_not_dow
 t_reconcile_repairs_memory_and_extra_machine() {
   on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"66.0.0.1","Type":"shared_v4"}]'
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":'"$((memory + 256))"'}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
   on flyctl 'machines list --app notes-test --json' '[{"id":"b","created_at":"2026-02-01T00:00:00Z"},{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
   "$root/infra/reconcile.sh" > /dev/null || return 1
-  called 'machine update m1 --app notes-test-db --vm-memory 512' && called 'machines destroy b --app notes-test --force' \
+  called "machine update m1 --app notes-test-db --vm-memory $memory" && called 'machines destroy b --app notes-test --force' \
     && not_called 'machines destroy a ' && [ "$(wc -l < "$REPORT")" -eq 2 ]
 }
 
 t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
   on flyctl 'ips list --app notes-test *' '[{"Address":"2a09::1","Type":"v6"},{"Address":"66.0.0.1","Type":"shared_v4"}]'
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":'"$memory"'}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":5}]'
@@ -82,7 +93,7 @@ t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
 
 t_reconcile_builds_from_nothing_and_does_not_print_the_database_url() {
   on flyctl 'apps list*' '[]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":'"$((memory + 256))"'}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1"}]'
   on flyctl 'secrets list*' '[]'
@@ -90,7 +101,7 @@ t_reconcile_builds_from_nothing_and_does_not_print_the_database_url() {
   on flyctl 'postgres attach*' 'DATABASE_URL=postgres://user:secret@host:5432/db'
   on flyctl 'postgres create*' 'Username: postgres Password: secret'
   out=$("$root/infra/reconcile.sh" 2>&1) || { echo "$out"; return 1; }
-  called 'apps create notes-test --org o' && called 'postgres create --name notes-test-db .*--vm-memory 512' && called 'postgres attach notes-test-db --app notes-test' \
+  called 'apps create notes-test --org o' && called "postgres create --name notes-test-db .*--vm-memory $memory" && called 'postgres attach notes-test-db --app notes-test' \
     && called 'machine update m1' && called 'volumes update vol1 --app notes-test-db --scheduled-snapshots --snapshot-retention 30' \
     && called 'secrets set --app notes-test --stage' || return 1
   ! grep -q 'secret' <<< "$out" || { echo "  the output holds a secret: $out"; return 1; }
@@ -129,7 +140,7 @@ t_reconcile_removes_an_old_scratch_and_leaves_a_running_one() {
   on flyctl 'machines list --app notes-test-restore-1-1 *' '[{"id":"s1","created_at":"2026-01-01T00:00:00.123Z"}]'
   on flyctl 'machines list --app notes-test-restore-2-1 *' "[{\"id\":\"s2\",\"created_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
   on flyctl 'machines list --app notes-test-restore-3-1 *' '[]'
-  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","state":"started","config":{"guest":{"memory_mb":'"$memory"'}}}]'
   on flyctl 'ssh console --app notes-test-db*postgres --version*' 'postgres (PostgreSQL) '"$(source "$root/infra/lib.sh"; postgres_production_major)"'.6 (Ubuntu)'
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
@@ -403,7 +414,7 @@ t_upgrade_moves_to_a_new_cluster_and_switches_the_app() {
 public.note 3'
   out=$(upgrade 2>&1) || { echo "$out"; return 1; }
   called "docker manifest inspect flyio/postgres-flex:$wanted" \
-    && called "postgres create --name notes-test-db-$wanted .*--image-ref flyio/postgres-flex:$wanted .*--vm-memory 512" \
+    && called "postgres create --name notes-test-db-$wanted .*--image-ref flyio/postgres-flex:$wanted .*--vm-memory $memory" \
     && called 'step=readonly .*--port 15434' && called 'step=create .*--port 15435' \
     && called 'pg_dump --format custom --dbname notes_test .*--port 15434' \
     && called 'pg_restore --no-owner --no-privileges --role notes_test --exit-on-error --dbname notes_test .*--port 15435' \
@@ -470,12 +481,12 @@ t_reconcile_upgrades_an_older_postgres_and_goes_on_with_the_new_cluster() {
   export PROXY_TRIES=0 HEALTH_DELAY=0
   on flyctl 'ssh console --app notes-test-db *postgres --version*' 'postgres (PostgreSQL) 17.2 (Ubuntu)'
   on flyctl 'ssh console*OPERATOR_PASSWORD*' operatorsecret
-  on flyctl "machines list --app notes-test-db-$wanted --json" '[{"id":"m2","state":"started","config":{"guest":{"memory_mb":256}}}]'
+  on flyctl "machines list --app notes-test-db-$wanted --json" '[{"id":"m2","state":"started","config":{"guest":{"memory_mb":'"$((memory + 256))"'}}}]'
   on flyctl "volumes list --app notes-test-db-$wanted*" '[{"id":"vol2"}]'
   on docker '*step=count*' 'public.note 3'
   healthy
   "$root/infra/reconcile.sh" > /dev/null 2>&1 || { cat "$REPORT"; return 1; }
-  grep -q 'upgraded the Postgres' "$REPORT" && called "machine update m2 --app notes-test-db-$wanted --vm-memory 512" \
+  grep -q 'upgraded the Postgres' "$REPORT" && called "machine update m2 --app notes-test-db-$wanted --vm-memory $memory" \
     && called "volumes update vol2 --app notes-test-db-$wanted --scheduled-snapshots --snapshot-retention 30" \
     && not_called 'postgres attach' || { echo "  report: $(cat "$REPORT")"; return 1; }
 }
@@ -499,7 +510,7 @@ t_reconcile_removes_an_old_cluster_30_days_after_it_stopped() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"},{"Name":"notes-test-db-98"},{"Name":"notes-test-db-99"}]'
   on flyctl 'machines list --app notes-test-db --json' '[{"id":"o","state":"stopped","updated_at":"2026-01-01T00:00:00.5Z"}]'
   on flyctl 'machines list --app notes-test-db-98 --json' "[{\"id\":\"y\",\"state\":\"stopped\",\"updated_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
-  on flyctl 'machines list --app notes-test-db-99 --json' '[{"id":"n","state":"started","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test-db-99 --json' '[{"id":"n","state":"started","config":{"guest":{"memory_mb":'"$memory"'}}}]'
   on flyctl 'ssh console --app notes-test-db-99 *postgres --version*' "postgres (PostgreSQL) $wanted.1"
   healthy
   "$root/infra/reconcile.sh" > /dev/null || return 1

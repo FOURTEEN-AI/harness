@@ -43,7 +43,7 @@ Start the app on <http://localhost:8080> with a throwaway database, login dev/de
 ./gradlew bootTestRun
 ```
 
-Production-like: the image from the `Dockerfile` with a Postgres next to it (512 MB each, like on Fly), on
+Production-like: the image from the `Dockerfile` with a Postgres next to it (each with its memory on Fly), on
 <http://localhost:8080>, login dev/dev:
 
 ```sh
@@ -179,7 +179,7 @@ this order:
 
 | Script | What it ensures |
 |--------|-----------------|
-| `infra/reconcile.sh` | the Fly app `harness-fourteen-it` with a public IPv6 and a shared IPv4 address, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
+| `infra/reconcile.sh` | the Fly app `harness-fourteen-it` with a public IPv6 and a shared IPv4 address, the unmanaged Postgres `harness-fourteen-it-db` (one machine, 1 GB volume, the memory of the service `db` in `compose.yaml`, snapshots kept 30 days), `DATABASE_URL`, the login of the app, the DNS record and the certificate of <https://harness.fourteen-it.de>, exactly one app machine |
 | `infra/dns.sh` | `harness` is a `CNAME` to `harness-fourteen-it.fly.dev` at IONOS; every other record is left alone |
 | `infra/github.sh` | the required checks of `main`, the merge method of pull requests (only rebase), auto-merge (allowed), the Dependabot security updates, and the environments `agent`, `review` and `production` (only for `main`; they hold the secrets). A new required check is added here, in the commit that adds it |
 | `infra/github-app.sh` | reports only, in a job per App with the environment of its key: each GitHub App of the agents has the permissions and events of its manifest ([`.github/apps/`](.github/apps/README.md)), is private, is installed once in the organization for selected repositories with the same permissions, and its token sees this repository only. The permissions of an App can only be changed in the settings of the organization |

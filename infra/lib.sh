@@ -35,6 +35,16 @@ postgres_production_major() {
   tr -d '[:space:]' < "$(dirname "${BASH_SOURCE[0]}")/postgres/production"
 }
 
+# The memory of the database in MB: mem_limit of the service db in compose.yaml, so the performance
+# test runs with the memory of production.
+postgres_memory() {
+  local mb
+  mb=$(awk '/^  [^ #]/ { db = ($1 == "db:") } db && $1 == "mem_limit:" { print $2 }' \
+    "$(dirname "${BASH_SOURCE[0]}")/../compose.yaml" | sed -nE 's/^([0-9]+)m$/\1/p')
+  [ -n "$mb" ] || { echo "compose.yaml has no mem_limit in MB (like 256m) for the service db" >&2; return 1; }
+  echo "$mb"
+}
+
 # The Postgres clusters of an app: <app>-db, built from nothing, and <app>-db-<major>, built by an
 # upgrade. The one whose machine is started is the one in use; an upgrade stops the old one and
 # keeps it for 30 days (reconcile.sh removes it then).

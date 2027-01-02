@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Performance test: runs perf/notes.js (k6) against the production image (compose.yaml: the jar plus
-# a Postgres with 512 MB, like on Fly), logged in with the dev login of compose.yaml. After the run
+# a Postgres, each with its memory on Fly), logged in with the dev login of compose.yaml. After the run
 # the outbox of the domain events must be empty: a backlog means the delivery does not keep up.
 # The volume test seeds its notes in a k6 run of its own and reads once the outbox is empty.
 # The thresholds of the scenarios are in perf/notes.js; a miss fails the run. Needs Docker and the
