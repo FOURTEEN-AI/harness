@@ -1,5 +1,5 @@
 // k6 load test of the notes API. Run through .github/perf.sh (production image, Postgres with
-// 512 MB like on Fly); PROFILE selects the scenario:
+// its memory on Fly); PROFILE selects the scenario:
 //   smoke   1 user, 30 s: every operation works and is fast on an empty database
 //   load    ramps to 20 users, 2 min: write and read mix; the 3 connections of the pool are the limit
 //   seed    creates VOLUME notes (default 5000, in batches of 100): perf.sh runs it before volume and waits for the outbox

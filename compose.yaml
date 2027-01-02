@@ -9,7 +9,9 @@ services:
       test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 2s
       retries: 30
-    mem_limit: 512m
+    # The one place for the memory of the database: infra/reconcile.sh gives production the same
+    # (postgres_memory in infra/lib.sh). Whole MB; Fly takes multiples of 256.
+    mem_limit: 256m
   app:
     build: .
     depends_on:
